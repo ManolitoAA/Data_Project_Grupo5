@@ -1,0 +1,14 @@
+Pefil admin
+- Puedo crear países
+- Perfiles por cada país
+- Módulos por cada perfil
+
+- Dashboard con el estado de las candidaturas
+    - Tanto a nivel general, como más específico
+
+Alumnos
+Pantalla inicio
+- Poder ver el status del proceso
+
+General
+- App web que sea responsive (se ajuste a ordenador y móvil)

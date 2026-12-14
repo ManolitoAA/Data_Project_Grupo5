@@ -1,0 +1,25 @@
+Perfiles a la hora de hacer el alta Informada
+Creché
+
+Primaria (Vivo en españa)
+Primaria (Vivo en IRL) -> Trabaja en una Creché
+
+Secundaria (Vivo en españa)
+Secundaria (Vivo en IRL)
+
+Hay que hacer esto de la forma más replicable posible para que después se 
+puedan añadir 
+
+
+
+Cada perfil tiene distinas Módulos 
+- Cómo mudarte
+- Cómo sacar papeles
+...
+
+En cada módulo vamos a tener vídeos, o documentos.
+Estos tienen que ser descargables o que se abran. 
+Tiene que tener un botón al lado que diga si lo ha visto o no, etc (Accesibilidad)
+
+En los módulos de los documentos, se pueden subir ahí varios archivos y 
+tal 

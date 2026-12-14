@@ -1,0 +1,22 @@
+HAPPY PATH LEAD
+1- Formulario
+    - Se rellena el form en la página web
+2- 1er contacto - CRM
+    - Primer contacto automatizado según las respuestas del test
+    - Automatizado con el CRM, el CRM no se toca. 
+        Podemos utilizar las apis que tiene
+        Es GoHighLevel
+3- Ver videos (3 videos)
+    - Manda las 3 master class de una en una
+    - Tienen distinta info así básica 
+    Los videos los vamos a alojar en la web. 
+    Podemos poner un hash en cada video que mandamos a cada persona, 
+    para así saber quién ha visto los vídeos y poder avisar al CRM y que 
+    se mande el segundo vídeo
+4- On boarding (PAGO)
+    4.1- Alta Informada
+    4.2- Credenciales
+
+
+
+    
