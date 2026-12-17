@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modelo de datos · Profes Nómadas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#eef0f3);--mut:light-dark(#5b6170,#9aa3b2);--line:light-dark(#e3e5ea,#262c36);--card:light-dark(#f6f7f9,#161b23);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+code{font:600 .92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:6px solid var(--blue)}
+.top{padding:28px 0 18px;display:grid;gap:10px}
+.top h1{font-size:clamp(30px,5vw,50px)}
+.top p{margin:0;max-width:72ch;color:var(--mut);font-size:17px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+</style>
+<header>
+ <div class="wrap top">
+  <h1>Modelo de datos del MVP: 8 tablas, dos ramas y un cruce</h1>
+  <p>La plantilla dice <b>cómo es el camino</b> (País → Programa → Fase → Tarea). La profe dice <b>dónde va</b> (Usuario → Profesor). <b>Progreso</b> une las dos y guarda las fechas de las que salen duraciones y percentiles. Pulsa cualquier tabla del mapa para ver sus atributos y por qué está así.</p>
+  <div class="legend">
+   <span style="--c:var(--blue)">Plantilla del recorrido</span>
+   <span style="--c:var(--red)">Personas</span>
+   <span style="--c:var(--amber)">Avance</span>
+   <span style="--c:var(--green)">Contenido</span>
+  </div>
+ </div>
+</header>
+
+<style>
+.explorer{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;padding:24px 0 40px;align-items:start}
+@media(max-width:900px){.explorer{grid-template-columns:minmax(0,1fr)}}
+#map{width:100%;height:auto;display:block}
+#map .ent{cursor:pointer}
+#map .ent rect{fill:var(--bg);stroke-width:3;transition:fill .15s}
+#map .ent text{fill:var(--ink);font:800 22px Figtree,sans-serif}
+#map .ent .sub{font:400 15px Figtree,sans-serif;fill:var(--mut)}
+#map .ent.on rect{fill:var(--c)}
+#map .ent.on text{fill:#fff}
+#map .ent:hover rect{fill:var(--card)}
+#map .ent.on:hover rect{fill:var(--c)}
+#map .ed{fill:none;stroke:var(--mut);stroke-width:2.5}
+#map .ed.hi{stroke:var(--ink);stroke-width:4}
+#map .card{font:800 19px Figtree,sans-serif;fill:var(--red)}
+#map .vb{font:400 12px Figtree,sans-serif;fill:var(--mut)}
+.panel{border:2px solid var(--line);border-radius:14px;padding:20px;position:sticky;top:16px}
+@media(max-width:900px){.panel{position:static}}
+.panel .kind{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.panel .kind i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.panel h2{font-size:34px;margin:4px 0 8px}
+.panel .def{margin:0 0 12px;font-size:17px}
+.why{background:var(--card);border-left:5px solid var(--c);padding:12px 14px;border-radius:8px;margin:0 0 16px}
+.why b{display:block;font-size:14px;margin-bottom:2px}
+.attrs{width:100%;border-collapse:collapse;font-size:15px}
+.attrs th{text-align:start;font-size:13px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:2px solid var(--line)}
+.attrs td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.attrs td:first-child{white-space:nowrap}
+.k{display:inline-block;font:800 11px Figtree,sans-serif;padding:2px 6px;border-radius:5px;color:#fff;margin-left:4px;vertical-align:1px}
+.k.PK{background:var(--ink);color:var(--bg)}.k.FK{background:var(--blue)}.k.UK{background:var(--green)}
+.ty{color:var(--mut);font-size:13px}
+.rels{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.rels button{background:none;border:0;padding:0;color:var(--blue);font-weight:600;text-decoration:underline}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:18px}
+.nav button{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+@media(max-width:600px){.attrs td:first-child{white-space:normal}}
+</style>
+<main class="wrap">
+ <section class="explorer" aria-label="Mapa de entidades">
+  <svg id="map" viewBox="0 0 1000 600" role="img" aria-label="Mapa de las 8 tablas y sus relaciones"></svg>
+  <article class="panel" id="panel" aria-live="polite"></article>
+ </section>
+</main>
+
+<style>
+.band{border-top:6px solid var(--c);padding:36px 0}
+.band h2{font-size:clamp(26px,3.6vw,38px);margin-bottom:6px}
+.band .lead{color:var(--mut);margin:0 0 20px;max-width:70ch}
+.dec{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.dec article{background:var(--card);border-radius:12px;padding:16px 18px}
+.dec h3{font-size:19px;margin-bottom:6px}
+.dec p{margin:0 0 6px}
+.dec .alt{font-size:14px;color:var(--mut);margin:0}
+.filt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filt button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section class="band" style="--c:var(--blue)" id="decisiones">
+ <div class="wrap">
+  <h2>Por qué el modelo es así</h2>
+  <p class="lead">Cada decisión con lo que descartamos y el motivo. Filtra por tabla para ver solo las que la afectan.</p>
+  <div class="filt" id="filt"></div>
+  <div class="dec" id="dec"></div>
+ </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.list{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.list li{border-bottom:1px solid var(--line);padding-bottom:10px}
+.list b{display:block}
+.list span{color:var(--mut);font-size:15px}
+</style>
+<section class="band" style="--c:var(--amber)" id="pendiente">
+ <div class="wrap two">
+  <div>
+   <h2>Fuera del MVP</h2>
+   <p class="lead">Ideas válidas que dejamos para una fase 2 para llegar a tiempo al 21/12.</p>
+   <ul class="list" id="out"></ul>
+  </div>
+  <div>
+   <h2>Por decidir en grupo</h2>
+   <p class="lead">Preguntas abiertas que cambian algún atributo o regla.</p>
+   <ul class="list" id="open"></ul>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const G={plantilla:['Plantilla del recorrido','var(--blue)'],personas:['Personas','var(--red)'],avance:['Avance','var(--amber)'],contenido:['Contenido','var(--green)']};
+const E=[
+{id:'usuario',n:'Usuario',g:'personas',x:30,y:30,sub:'quién entra a la app',
+ def:'Toda persona que inicia sesión: Sonia, su empleada y cada profe.',
+ why:'Un solo login para todos y los datos personales aislados en una tabla. El resto del modelo trabaja con ids, así la analítica nunca ve nombres ni emails (seudonimización, RGPD).',
+ a:[['id','int','PK','Identificador.'],['email','varchar','UK','Usuario de acceso. Único para que nadie se registre dos veces.'],['nombre','varchar','','Para mostrar en el panel.'],['rol','varchar','','staff | profe. Decide qué pantallas ve. Admin no es tabla: Sonia y su empleada comparten rol.'],['activo','boolean','','Desactivar en vez de borrar, para no romper el histórico.'],['creado_en','timestamptz','','Cuándo se dio de alta.']]},
+{id:'profesor',n:'Profesor',g:'personas',x:330,y:50,sub:'el caso de seguimiento',
+ def:'Cada profe que acompaña Profes Nómadas en su proceso hacia Irlanda. Sin datos personales.',
+ why:'Separado de Usuario porque el staff entra a la app pero no tiene caso que seguir. Aquí vive lo que se mide: qué ruta sigue, desde cuándo y cómo terminó.',
+ a:[['id','int','PK','Identificador.'],['usuario_id','int','FK','Su usuario de acceso (relación 1 – 0..1).'],['programa_id','int','FK','La ruta que sigue. De aquí salen sus fases y tareas.'],['fecha_inicio','date','','Cuándo empezó con Profes Nómadas. Punto de partida de todas las duraciones.'],['estado','varchar','','activa | llegó | abandono | pausada. Todas terminan en un estado final.'],['origen','varchar','','histórico | app. Distingue lo que vino del CSV de lo que entra por la app.'],['codigo_historico','varchar','','El id de la profe en el CSV, para poder trazar el ETL.'],['ciudad','varchar','','Opcional. Dónde termina trabajando o viviendo; se rellena al final del proceso.'],['creado_en','timestamptz','','Cuándo se creó el registro.']]},
+{id:'pais',n:'País',g:'plantilla',x:760,y:20,sub:'destino',
+ def:'País de destino al que se lleva a las profes. Hoy solo Irlanda.',
+ why:'El reto pide añadir países sin tocar código. Es una tabla mínima que ahorra rehacer el modelo después. Es la raíz del recorrido: no depende de nadie.',
+ a:[['id','int','PK','Identificador.'],['codigo','char(2)','UK','Código ISO, por ejemplo IE.'],['nombre','varchar','UK','Irlanda.'],['activo','boolean','','Si se ofrece hoy.'],['creado_en','timestamptz','','Alta del registro.']]},
+{id:'programa',n:'Programa',g:'plantilla',x:760,y:160,sub:'la ruta',
+ def:'La ruta que sigue la profe dentro de un país: Crèche, Primaria o Secundaria.',
+ why:'La profe se inscribe en un programa, no en una ciudad. Cada programa tiene su propio recorrido de fases.',
+ a:[['id','int','PK','Identificador.'],['pais_id','int','FK','A qué país pertenece.'],['nombre','varchar','','Crèche, Primaria, Secundaria.'],['activo','boolean','','Si se ofrece hoy.'],['creado_en','timestamptz','','Alta del registro.']]},
+{id:'fase',n:'Fase',g:'plantilla',x:760,y:300,sub:'etapa grande',
+ def:'Etapa grande del recorrido, la que ve la profe en «Mi proceso». Ejemplo: «Busco crèche».',
+ why:'Aquí se calcula el semáforo y el «¿voy bien?»: días en la fase frente al p75/p90 de esa fase. Sustituye a la antigua Subfase, que solo agrupaba tareas.',
+ a:[['id','int','PK','Identificador.'],['programa_id','int','FK','A qué ruta pertenece.'],['nombre','varchar','','Lo que ve la profe.'],['orden','int','','Posición en el recorrido. Único por programa.'],['creado_en','timestamptz','','Alta del registro.']]},
+{id:'tarea',n:'Tarea',g:'plantilla',x:760,y:440,sub:'lo que se marca',
+ def:'Cada cosa concreta que la profe marca dentro de una fase. Ejemplo: «Primera oferta».',
+ why:'Es el nivel donde se marca y se mide. Con es_hito distinguimos el simple check de los momentos con fecha que trae el histórico y de los que salen las duraciones.',
+ a:[['id','int','PK','Identificador.'],['fase_id','int','FK','A qué fase pertenece.'],['nombre','varchar','','Lo que ve la profe en su checklist.'],['descripcion','text','','Cómo hacerla.'],['orden','int','','Orden dentro de la fase.'],['es_hito','boolean','','Si tiene fecha que se mide. Las duraciones se calculan entre hitos.'],['obligatoria','boolean','','Si se puede saltar.'],['requiere_validacion','boolean','','Si el equipo debe dar el OK (por ejemplo, revisar el CV).'],['creado_en','timestamptz','','Alta del registro.']]},
+{id:'progreso',n:'Progreso',g:'avance',x:330,y:420,sub:'el cruce',
+ def:'Que una profe completó una tarea concreta. Una fila por pareja profe-tarea.',
+ why:'Profe y Tarea son muchos a muchos: la tabla intermedia guarda lo que pertenece al cruce (fechas, fiabilidad, validación). Solo hay fila cuando pasa algo: si no hay fila, la tarea está pendiente. Fase y país se deducen siguiendo las relaciones, no se repiten aquí.',
+ a:[['id','int','PK','Identificador.'],['profesor_id','int','FK','Quién.'],['tarea_id','int','FK','Qué tarea. Única junto con profesor_id.'],['estado','varchar','','completada | validada | rechazada.'],['fecha_real','date','','Cuándo pasó de verdad. Base de duraciones y percentiles.'],['fiabilidad','varchar','','alta | media | baja. Viene del histórico; lo que entra por la app es alta.'],['completada_en','timestamptz','','Cuándo se marcó en la app. Distinto de fecha_real.'],['validada_por','int','FK','Quién del staff dio el OK (Usuario).'],['validada_en','timestamptz','','Cuándo se validó.'],['nota','text','','Por ejemplo, el motivo de un rechazo.']]},
+{id:'material',n:'Material',g:'contenido',x:30,y:500,sub:'vídeos y archivos',
+ def:'Vídeo o archivo de apoyo asociado a una tarea.',
+ why:'Sonia pidió poder subir y descargar archivos en el MVP. El archivo vive en un bucket de Cloud Storage; la tabla solo guarda la ruta. Un vídeo es un tipo de material, no una tabla aparte.',
+ a:[['id','int','PK','Identificador.'],['tarea_id','int','FK','En qué tarea se muestra.'],['titulo','varchar','','Nombre visible.'],['tipo','varchar','','video | pdf | imagen.'],['ruta_gcs','varchar','','Dónde está guardado en el bucket.'],['subido_por','int','FK','Quién lo subió (Usuario).'],['creado_en','timestamptz','','Cuándo se subió.']]}
+];
+const R=[
+ ['usuario','profesor','accede como','1','0..1','M230 70 H330'],
+ ['pais','programa','ofrece','1','N','M860 76 V160'],
+ ['programa','fase','se divide en','1','N','M860 216 V300'],
+ ['fase','tarea','agrupa','1','N','M860 356 V440'],
+ ['programa','profesor','sigue','1','N','M760 188 H600 V80 H530'],
+ ['profesor','progreso','avanza','1','N','M430 106 V420'],
+ ['tarea','progreso','se registra en','1','N','M760 468 H530'],
+ ['usuario','progreso','valida','1','N','M170 86 V448 H330'],
+ ['usuario','material','sube','1','N','M80 86 V500'],
+ ['tarea','material','apoya','1','N','M810 496 V580 H130 V556']
+];
+const D=[
+ {t:'Plantilla separada del avance',e:['pais','programa','fase','tarea','progreso'],p:'El recorrido (qué pasos existen) va en unas tablas y el avance de cada profe en otras. Así el admin cambia países, programas o tareas sin tocar código ni los datos de las profes.',a:'Descartado: guardar los pasos dentro de cada profe.'},
+ {t:'Sin Subfase',e:['fase','tarea'],p:'Fase → Tarea basta. La subfase solo agrupaba tareas y eso ya lo hace la fase, igual que en el prototipo de Sonia (fase + checklist).',a:'Descartado: Fase → Subfase → Tarea (tres niveles).'},
+ {t:'El hito es un atributo, no una tabla',e:['tarea'],p:'es_hito en Tarea marca qué tareas se miden. Las duraciones se calculan entre tareas que son hito.',a:'Descartado: tabla Hito aparte.'},
+ {t:'Progreso cuelga solo de Tarea',e:['progreso','tarea','fase'],p:'La fase se deduce por tarea.fase_id. Guardarla también en Progreso duplicaría un dato que podría contradecirse.',a:'Descartado: fase_id en Progreso.'},
+ {t:'Dos fechas y fiabilidad',e:['progreso'],p:'fecha_real (cuándo pasó) y completada_en (cuándo se marcó) son cosas distintas: la profe puede marcar hoy algo que pasó hace una semana. La fiabilidad conserva la calidad del dato histórico.',a:'Descartado: una sola fecha.'},
+ {t:'Fila solo cuando pasa algo',e:['progreso'],p:'Si no hay fila, la tarea está pendiente. Evita miles de filas vacías al dar de alta a cada profe.',a:'Descartado: precrear todas las tareas como pendientes.'},
+ {t:'Un login para todos',e:['usuario','profesor'],p:'Usuario guarda email y nombre; Profesor solo ids. Usuario 1 – 0..1 Profesor: el staff no tiene fila en Profesor. Admin es un rol, no una tabla.',a:'Descartado: tablas Staff y Admin separadas; email vacío para las profes.'},
+ {t:'Ciudad como texto, no como tabla',e:['profesor','pais'],p:'Te inscribes para un país; la ciudad (guardería, vivienda) se conoce al final. Basta un campo opcional en Profesor.',a:'Descartado: entidad Ciudad con FK.'},
+ {t:'Archivos en Cloud Storage',e:['material'],p:'La base de datos guarda la ruta, no el archivo. Vídeo, PDF o imagen son tipos del mismo Material.',a:'Descartado: tablas Video y Material separadas; archivos dentro de la BBDD.'},
+ {t:'Percentiles como vista',e:['progreso','fase'],p:'p50/p75/p90 se calculan desde Progreso. Guardarlos en una tabla los dejaría desactualizados.',a:'Descartado: tabla de benchmarks.'}
+];
+const OUT=[
+ ['Evento (log de cambios)','Trazabilidad de desmarcados y correcciones. Progreso ya cubre lo que pide el reto.'],
+ ['Documento subido por la profe','Permisos y RGPD (DNI, títulos). En el MVP el equipo valida a mano.'],
+ ['Lead y vídeo de captación','Es la parte de venta, antes de ser clienta. Mete datos personales del CRM.'],
+ ['Mi aula completa y material visto','No forma parte del seguimiento que pide el reto.'],
+ ['Estancia por fase','Se calcula desde las fechas de Progreso; guardarla sería duplicar.'],
+ ['Perfil, versión de programa, biblioteca de pasos','Útiles para escalar, pero añaden complejidad antes del 21/12.']
+];
+const OPEN=[
+ ['Profes del histórico y usuario_id','Con la relación 1 – 0..1, cada profe necesita usuario. Propuesta: crear un usuario técnico inactivo para las 120 del CSV.'],
+ ['Lista exacta de estados','De Profesor (activa, llegó, abandono, pausada) y de Progreso. ¿Cuándo una profe pasa a abandono?'],
+ ['Qué cuenta como «llegó a Irlanda»','Qué tarea hito marca el éxito. Validarlo con Sonia.'],
+ ['Primaria y secundaria','En el CSV van juntas; en la app serían dos programas. ¿A cuál va cada profe histórica?'],
+ ['Datos fuera de orden o fiabilidad baja','5 profes con hitos fuera de orden y 6 filas dudosas: ¿se cargan, se marcan o se descartan?']
+];
+const by=Object.fromEntries(E.map(e=>[e.id,e]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=document.getElementById('map'),panel=document.getElementById('panel');
+const W=200,H=56;
+const pts=d=>{let x=0,y=0,o=[];const t=d.match(/[MHV]|-?\d+/g);let i=0;while(i<t.length){const c=t[i++];if(c==='M'){x=+t[i++];y=+t[i++]}else if(c==='H')x=+t[i++];else y=+t[i++];o.push([x,y])}return o};
+const lab=(a,b,txt)=>{const dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]);const x=a[0]+dx*22+(dy?8:0),y=a[1]+dy*26+(dx?-8:0);return `<text class="card" x="${x}" y="${y}" text-anchor="${dx<0?'end':'start'}">${txt}</text>`};
+svg.innerHTML=R.map((r,i)=>{const p=pts(r[5]),n=p.length;return `<path class="ed" data-r="${i}" d="${r[5]}"/>`+lab(p[0],p[1],r[3])+lab(p[n-1],p[n-2],r[4])}).join('')+
+ E.map(e=>`<g class="ent" tabindex="0" role="button" aria-label="${e.n}" data-id="${e.id}" style="--c:${G[e.g][1]}"><rect x="${e.x}" y="${e.y}" width="${W}" height="${H}" rx="12" stroke="${G[e.g][1]}"/><text x="${e.x+14}" y="${e.y+27}">${e.n}</text><text class="sub" x="${e.x+14}" y="${e.y+47}">${e.sub}</text></g>`).join('');
+function show(id){
+ const e=by[id]||E[0],c=G[e.g][1],i=E.indexOf(e);
+ svg.querySelectorAll('.ent').forEach(g=>g.classList.toggle('on',g.dataset.id===e.id));
+ svg.querySelectorAll('.ed').forEach(p=>{const r=R[p.dataset.r];p.classList.toggle('hi',r[0]===e.id||r[1]===e.id)});
+ const rel=R.filter(r=>r[0]===e.id||r[1]===e.id).map(r=>{const me=r[0]===e.id,o=by[me?r[1]:r[0]];return `<li>${esc(by[r[0]].n)} <b>${r[3]}</b> – <b>${r[4]}</b> ${esc(by[r[1]].n)} · <i>${esc(r[2])}</i> · <button data-go="${o.id}">ver ${esc(o.n)}</button></li>`}).join('');
+ panel.style.setProperty('--c',c);
+ panel.innerHTML=`<div class="kind"><i></i>${G[e.g][0]}</div><h2>${esc(e.n)}</h2><p class="def">${esc(e.def)}</p><p class="why"><b>Por qué existe así</b>${esc(e.why)}</p>
+ <div class="scroll"><table class="attrs"><thead><tr><th>Atributo</th><th>Para qué</th></tr></thead><tbody>${e.a.map(a=>`<tr><td><code>${a[0]}</code>${a[2]?`<span class="k ${a[2]}">${a[2]}</span>`:''}<br><span class="ty">${a[1]}</span></td><td>${esc(a[3])}</td></tr>`).join('')}</tbody></table></div>
+ <ul class="rels">${rel}</ul>
+ <div class="nav"><button data-go="${E[(i+E.length-1)%E.length].id}">← ${esc(E[(i+E.length-1)%E.length].n)}</button><button data-go="${E[(i+1)%E.length].id}">${esc(E[(i+1)%E.length].n)} →</button></div>`;
+ if(location.hash!=='#'+e.id)history.replaceState(null,'','#'+e.id);
+}
+svg.addEventListener('click',ev=>{const g=ev.target.closest('.ent');if(g)show(g.dataset.id)});
+svg.addEventListener('keydown',ev=>{const g=ev.target.closest('.ent');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();show(g.dataset.id)}});
+panel.addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){show(b.dataset.go);if(innerWidth<900)panel.scrollIntoView({block:'start'})}});
+addEventListener('keydown',ev=>{if(ev.target.closest('input,textarea'))return;const cur=E.findIndex(e=>'#'+e.id===location.hash);if(ev.key==='ArrowRight')show(E[(cur+1)%E.length].id);if(ev.key==='ArrowLeft')show(E[(cur+E.length-1)%E.length].id)});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1)||'progreso');
+const filt=document.getElementById('filt'),dec=document.getElementById('dec');
+let f='todas';
+function drawDec(){
+ filt.innerHTML=['todas',...E.map(e=>e.id)].map(k=>`<button aria-pressed="${k===f}" data-f="${k}">${k==='todas'?'Todas':esc(by[k].n)}</button>`).join('');
+ dec.innerHTML=D.filter(d=>f==='todas'||d.e.includes(f)).map(d=>`<article><h3>${esc(d.t)}</h3><p>${esc(d.p)}</p><p class="alt">${esc(d.a)}</p></article>`).join('');
+}
+filt.addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(b){f=b.dataset.f;drawDec()}});
+drawDec();
+document.getElementById('out').innerHTML=OUT.map(o=>`<li><b>${esc(o[0])}</b><span>${esc(o[1])}</span></li>`).join('');
+document.getElementById('open').innerHTML=OPEN.map(o=>`<li><b>${esc(o[0])}</b><span>${esc(o[1])}</span></li>`).join('');
+}
+</script>
+</body>
+</html>
