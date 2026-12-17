@@ -1,0 +1,77 @@
+# --- Secretos y entorno (nunca al repo) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Claves de cuentas de servicio de GCP
+*-sa.json
+*service-account*.json
+credentials.json
+.claude/settings.local.json
+
+# --- Sistema / editores ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+.ipynb_checkpoints/
+
+# --- Node / frontend ---
+node_modules/
+.npm/
+.pnpm-store/
+.astro/
+.next/
+.vite/
+dist-ssr/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# --- Terraform ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.auto.tfvars
+terraform.tfvars
+# .terraform.lock.hcl SÍ se versiona (fija versiones de providers)
+
+# --- Docker / datos locales ---
+# Dumps de BBDD (los volúmenes de Docker deben ser named volumes, no carpetas del repo)
+*.dump
+*.sql.gz
+
+# --- Obsidian (vault personal y local, no se versiona) ---
+.obsidian/
+docs/.obsidian/
+.trash/
+
+# --- Graphify (se regenera en local con `graphify update .`) ---
+graphify-out/
