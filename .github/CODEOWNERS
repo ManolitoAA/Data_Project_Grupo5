@@ -1,0 +1,12 @@
+# CODEOWNERS
+# Qué es: fichero que asigna responsables (code owners) a cada parte del código.
+# Para qué sirve: cuando una PR modifica archivos, GitHub pide automáticamente la
+# revisión de sus dueños. Con "Require review from Code Owners" activado en las
+# ramas protegidas, esa aprobación es obligatoria para mergear.
+#
+# En este equipo revisa quien NO ha hecho la tarea (ver CONTRIBUTING.md), por eso
+# todo el equipo es code owner de todo el repositorio. GitHub no cuenta la
+# aprobación del autor de la PR, así que siempre aprueba otra persona.
+# Nota: si varias reglas coinciden, manda la última.
+
+*    @ManolitoAA @Javier277 @rbrotonsc-pixel @joacovillamauriz-1993 @laurabenisuera98-cpu
