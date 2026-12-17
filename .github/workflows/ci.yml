@@ -1,0 +1,333 @@
+name: CI
+
+# Se ejecuta en cada push a cualquier rama y en cada pull request hacia las
+# ramas permanentes. Al mergear una PR se produce un push a la rama destino,
+# por lo que el CI vuelve a ejecutarse sobre el resultado.
+# Documentación: docs/ci.md
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [develop, main]
+
+# Permisos mínimos a nivel global: solo lectura del código.
+# El job `report` declara sus propios permisos (pull-requests: write) para
+# poder comentar en la PR; el resto de jobs no recibe ese permiso.
+permissions:
+  contents: read
+
+# Cancela ejecuciones anteriores de la misma rama/PR si llega un push nuevo.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Los jobs de comprobación son independientes (sin `needs`) para que un fallo
+# en uno no oculte los errores de los demás. Solo `report` depende de ellos.
+#
+# Activación automática: cada job detecta si existe el código que comprueba.
+# Si todavía no existe, termina en verde con un aviso y queda como `Pendiente`
+# en el informe; en cuanto se añade el código, pasa a `Activo` sin tocar el
+# workflow. Así los jobs siempre informan de su estado y pueden exigirse como
+# checks obligatorios en los rulesets.
+#
+# Las acciones se fijan por SHA completo del commit (referencia inmutable).
+# Para actualizarlas, sustituye el SHA y el comentario con la versión.
+# Las herramientas de Python (ruff, pip-audit, pytest) se fijan por versión.
+env:
+  BACKEND_DIR: src/backend
+
+jobs:
+  actionlint:
+    name: Validación del workflow (actionlint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      active: "true"
+    env:
+      ACTIONLINT_VERSION: "1.7.12"
+      ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Descargar actionlint (versión fijada y checksum verificado)
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "${RUNNER_TEMP}/${archive}" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
+          echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check --strict
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" actionlint
+      - name: Ejecutar actionlint
+        run: |
+          "${RUNNER_TEMP}/actionlint" -color
+
+  format:
+    name: Formato de código
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      active: ${{ steps.detect.outputs.active }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detectar código Python del backend
+        id: detect
+        run: |
+          if find "${BACKEND_DIR}" -name '*.py' -print -quit 2>/dev/null | grep -q .; then
+            echo "active=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "active=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning title=Formato pendiente::No hay código Python en ${BACKEND_DIR}; no hay nada que comprobar."
+          fi
+      - name: Configurar Python 3.12
+        if: steps.detect.outputs.active == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Instalar Ruff (versión fijada)
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          python -m pip install --no-cache-dir "ruff==0.17.7"
+      # Solo comprueba: nunca reescribe ficheros.
+      - name: Comprobar formato del backend (ruff format --check)
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          ruff format --check "${BACKEND_DIR}"
+      # Se ejecuta aunque falle el paso anterior, para ver todos los problemas
+      # de una vez.
+      - name: Comprobar reglas de código del backend (ruff check)
+        if: ${{ !cancelled() && steps.detect.outputs.active == 'true' }}
+        run: |
+          ruff check "${BACKEND_DIR}"
+
+  security:
+    name: Vulnerabilidades de seguridad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      active: ${{ steps.detect.outputs.active }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detectar dependencias del backend
+        id: detect
+        run: |
+          if [ -f "${BACKEND_DIR}/requirements.txt" ]; then
+            echo "active=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "active=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning title=Seguridad pendiente::No existe ${BACKEND_DIR}/requirements.txt; no hay dependencias que auditar."
+          fi
+      - name: Configurar Python 3.12
+        if: steps.detect.outputs.active == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Instalar pip-audit (versión fijada)
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          python -m pip install --no-cache-dir "pip-audit==2.10.1"
+      # Busca vulnerabilidades conocidas en las dependencias; no analiza el
+      # código. Con --strict, una dependencia que no se pueda auditar también
+      # hace fallar el job.
+      - name: Auditar dependencias del backend (pip-audit --strict)
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          pip-audit --strict -r "${BACKEND_DIR}/requirements.txt"
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      active: ${{ steps.detect.outputs.active }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detectar tests del backend
+        id: detect
+        run: |
+          if find "${BACKEND_DIR}" \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit 2>/dev/null | grep -q .; then
+            echo "active=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "active=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning title=Tests pendientes::No hay tests en ${BACKEND_DIR} (test_*.py o *_test.py)."
+          fi
+      - name: Configurar Python 3.12
+        if: steps.detect.outputs.active == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias del backend y pytest (versión fijada)
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          if [ -f "${BACKEND_DIR}/requirements.txt" ]; then
+            python -m pip install --no-cache-dir -r "${BACKEND_DIR}/requirements.txt"
+          fi
+          python -m pip install --no-cache-dir "pytest==9.2.0"
+      - name: Ejecutar tests (pytest)
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          python -m pytest "${BACKEND_DIR}"
+
+  integration:
+    name: Integración (Docker Compose)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      active: ${{ steps.detect.outputs.active }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detectar docker-compose.yml
+        id: detect
+        run: |
+          if [ -f docker-compose.yml ] || [ -f compose.yml ]; then
+            echo "active=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "active=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning title=Integración pendiente::No existe docker-compose.yml; no hay servicios que levantar."
+          fi
+      # El CI no tiene .env: si hay .env.example, se usa como .env para que
+      # docker compose tenga las variables (solo valores de ejemplo).
+      - name: Preparar variables de entorno de ejemplo
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          if [ -f .env.example ] && [ ! -f .env ]; then
+            cp .env.example .env
+          fi
+      - name: Validar la configuración (docker compose config)
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          docker compose config --quiet
+      # --wait espera a que los servicios con healthcheck estén sanos: si la
+      # base de datos no arranca o el esquema/seed fallan, el job falla.
+      - name: Levantar los servicios (docker compose up --wait)
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          docker compose up -d --build --wait --wait-timeout 180
+      - name: Mostrar estado de los servicios
+        if: steps.detect.outputs.active == 'true'
+        run: |
+          docker compose ps --all
+      - name: Mostrar logs de los servicios (solo si algo falla)
+        if: failure() && steps.detect.outputs.active == 'true'
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color
+      - name: Apagar los servicios y borrar volúmenes
+        if: always() && steps.detect.outputs.active == 'true'
+        run: |
+          docker compose down -v
+
+  # Informe automático de los resultados del CI en la PR (ver docs/ci.md).
+  report:
+    name: Informe en la PR
+    needs: [actionlint, format, security, tests, integration]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Publicar resultado del CI
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CI_RESULTS: ${{ toJSON(needs) }}
+        with:
+          script: |
+            const needs = JSON.parse(process.env.CI_RESULTS);
+
+            const icon = {
+              success: '✅ OK',
+              failure: '❌ Fallido',
+              cancelled: '⏹️ Cancelado',
+              skipped: '⏭️ Omitido',
+            };
+
+            // Qué comprueba cada job, para indicar exactamente qué ha fallado.
+            const checks = {
+              actionlint: 'validación del propio workflow',
+              format: 'formato y reglas de código del backend (Ruff)',
+              security: 'vulnerabilidades conocidas en las dependencias del backend (pip-audit)',
+              tests: 'tests del backend (pytest)',
+              integration: 'arranque de los servicios con Docker Compose',
+            };
+
+            // Cada job publica `active` según haya detectado o no el código
+            // que comprueba. Si falla antes de detectarlo, no hay dato.
+            const isActive = (r) => r.outputs?.active === 'true';
+            const label = (r) => (isActive(r) ? 'Activo' : 'Pendiente');
+
+            const jobs = Object.entries(needs);
+            const rows = jobs.map(([job, r]) =>
+              `| ${job} | ${icon[r.result] ?? r.result} | ${label(r)} |`
+            );
+
+            const allPassed = jobs.every(([, r]) => r.result === 'success');
+            const active = jobs.filter(([, r]) => isActive(r)).map(([job]) => job);
+            const pending = jobs.filter(([, r]) => !isActive(r)).map(([job]) => job);
+            const failed = jobs.filter(([, r]) => r.result !== 'success');
+
+            let summary;
+            if (!allPassed) {
+              summary = [
+                '❌ CI con comprobaciones no superadas:',
+                '',
+                ...failed.map(([job, r]) =>
+                  `- **${job}**: ${icon[r.result] ?? r.result} · ${checks[job] ?? 'sin descripción'}`
+                ),
+              ].join('\n');
+            } else if (pending.length > 0) {
+              summary = `✅ Comprobaciones activas superadas (${active.join(', ')}) · ⏳ Pendientes (aún no hay código que comprobar): ${pending.join(', ')}`;
+            } else {
+              summary = '✅ Todas las comprobaciones superadas';
+            }
+
+            const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const marker = '<!-- ci-report -->';
+
+            const body = [
+              marker,
+              '## Resultado del CI',
+              '',
+              summary,
+              '',
+              '| Job | Ejecución | Implementación |',
+              '|---|---|---|',
+              ...rows,
+              '',
+              'Los jobs `Pendiente` se activan solos cuando aparece el código que comprueban (ver `docs/ci.md`).',
+              '',
+              `Commit: ${context.payload.pull_request.head.sha.slice(0, 7)}`,
+              '',
+              `[Ver ejecución completa](${url})`,
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+
+            const old = comments.find(c =>
+              c.user?.login === 'github-actions[bot]' && c.body?.includes(marker)
+            );
+
+            if (old) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: old.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
