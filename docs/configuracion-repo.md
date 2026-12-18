@@ -51,7 +51,7 @@ También se pueden importar desde *Settings → Rules → Rulesets → New rules
 | Checks del CI en verde y rama actualizada | ✅ | ✅ |
 | Check «Rama origen de la promoción» (solo desde `develop`) | — | ✅ |
 
-**Aprobación del profesor en `main`:** GitHub no permite exigir la aprobación de una persona concreta solo en una rama. Es una norma del equipo (ver `CONTRIBUTING.md`): no se mergea a `main` sin ella.
+**Aprobación de Javi en `main`:** GitHub no permite exigir la aprobación de una persona concreta solo en una rama. Es una norma del equipo (ver `CONTRIBUTING.md`): no se mergea a `main` sin ella.
 
 Para comprobar que se han aplicado:
 

@@ -28,10 +28,10 @@ Formato: `tipo/<nº-issue>-descripcion-corta`, en minúsculas y con guiones.
 
 | Prefijo | Uso | Ejemplo |
 |---|---|---|
-| `feature/` | Nueva funcionalidad | `feature/5-vista-profesor` |
-| `fix/` | Arreglo de un bug | `fix/27-error-formulario` |
-| `docs/` | Solo documentación | `docs/31-readme-instalacion` |
-| `chore/` | Configuración (CI, repo, dependencias) | `chore/3-configurar-repo` |
+| `feature/` | Nueva funcionalidad | `feature/5-teacher-view` |
+| `fix/` | Arreglo de un bug | `fix/27-form-error` |
+| `docs/` | Solo documentación | `docs/31-readme-setup` |
+| `chore/` | Configuración (CI, repo, dependencias) | `chore/3-repo-setup` |
 
 No se usa `hotfix/`: un bug urgente es un `fix/` que recorre el flujo normal.
 
@@ -45,7 +45,7 @@ Revisa quien **no ha hecho la tarea**. Si la han hecho tres personas del equipo,
 |---|:---:|:---:|
 | Aprobaciones mínimas | 1 | 2 |
 | De code owner (`.github/CODEOWNERS`) | ✅ | ✅ |
-| Del profesor | — | ✅ |
+| De Javi (capitán del equipo) | — | ✅ (norma del equipo) |
 | CI en verde | ✅ | ✅ |
 | Sin conflictos | ✅ | ✅ |
 | Conversaciones resueltas | — | ✅ |
@@ -59,7 +59,7 @@ En todas: nadie aprueba su propia PR, y si se suben commits después de una apro
 
 ## 5. Commits
 
-Mensajes con [Conventional Commits](https://www.conventionalcommits.org/es/) y descripción en español: `tipo(ámbito): descripción`. Por ejemplo `feat(db): añade esquema inicial` o `chore(ci): fija versión de ruff`. Cada commit es un cambio completo y aislado.
+Mensajes con [Conventional Commits](https://www.conventionalcommits.org/es/): `tipo(ámbito): descripción`. **El título va en inglés y el cuerpo en español**, igual que en PRs e issues. Por ejemplo `feat(db): add initial schema` o `chore(ci): pin ruff version`. Cada commit es un cambio completo y aislado.
 
 Al hacer squash en `develop`, el título del commit debe seguir este formato y el cuerpo debe conservar el `Closes #N`.
 
