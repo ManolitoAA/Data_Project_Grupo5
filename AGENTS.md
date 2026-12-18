@@ -1,73 +1,144 @@
-# AGENTS.md
+# AGENTS.md — Data Project Grupo 5 · Profes Nómadas
 
-Instrucciones para agentes de IA que trabajen en este repositorio (Data Project del Grupo 5). Las reglas completas están en [CONTRIBUTING.md](CONTRIBUTING.md); este resumen es de lectura obligatoria antes de proponer o hacer cambios.
+> **Cómo se trabaja en este repo**, para personas y agentes de IA (Claude Code, Cursor, Copilot, Codex, Gemini…).
+> **Qué es el proyecto** (negocio, glosario, hitos, equipo, enlaces): lee primero `PROJECT_INFO.md`.
+> Cada dato vive en un solo fichero: si algo cambia, se cambia en su fichero y en el ADR correspondiente.
+> Marcado como `⏳ PENDIENTE` = decisión aún abierta; no la inventes, pregunta o mira `docs/decisiones/`.
 
-## Estructura del repo
+---
 
-| Carpeta | Contenido |
-|---|---|
-| `src/frontend/` | Frontend |
-| `src/backend/` | Backend (API) |
-| `db/` | Esquema de PostgreSQL y datos simulados (seed) |
-| `infra/` | Terraform para GCP (a partir del hito del 14/01) |
-| `docs/` | Documentación, decisiones (ADR) y anotaciones del equipo |
-| `.github/` | CI, plantilla de PR, CODEOWNERS y rulesets |
+## 1. Stack
 
-Las carpetas se crean cuando se necesitan; si una no existe todavía, créala siguiendo esta tabla en lugar de inventar otra ubicación.
+Cada decisión tiene su ADR en `docs/decisiones/` (índice: `docs/decisiones/Decisiones.md`). **No añadas librerías fuera de esta tabla sin ADR o acuerdo del equipo.**
 
-## Stack
-
-| Área | Decisión | Estado |
+| Capa | Tecnología | Estado |
 |---|---|---|
-| Base de datos | PostgreSQL en Docker | Decidido |
-| Nube | Google Cloud Platform (GCP) | Decidido |
-| Infraestructura | Terraform | Decidido |
-| Backend | Pendiente | Por decidir |
-| Frontend | Pendiente | Por decidir |
-| Gráficas | Pendiente | Por decidir |
+| Backend / API | **Python + FastAPI** (OpenAPI autogenerado en `/docs`) | ✅ acordado |
+| Base de datos | **PostgreSQL** (+ JSONB para lo semiestructurado). Local: Docker. GCP: Cloud SQL | ✅ aceptado — ADR-001 |
+| ORM / migraciones | ⏳ PENDIENTE (stack-tecnologico) | |
+| Frontend | ⏳ PENDIENTE (stack-tecnologico) | |
+| Librería de gráficas | ⏳ PENDIENTE — **una sola** para todo el proyecto | |
+| Auth / login | ⏳ PENDIENTE (hito 20/01) | |
+| Despliegue | GCP · Cloud Run (previsto) · ⏳ resto pendiente de ADR | 🟡 |
+| Infraestructura como código | Terraform | ✅ requisito |
+| Documentos | ⏳ PENDIENTE (GCS previsto) | |
+| CI/CD | GitHub Actions | ✅ requisito |
+| Integraciones | GoHighLevel (CRM, no se modifica, solo su API), Vimeo, Google Drive | contexto |
 
-No des por supuesta ninguna tecnología marcada como pendiente: pregunta o consulta el `README.md` de la carpeta correspondiente. Cuando se tome una decisión, se documenta con un ADR en `docs/` y se actualiza esta tabla.
+---
 
-## Convenciones de código
+## 2. Estructura del repositorio
 
-- Código, nombres de tablas y columnas en **inglés**. Documentación y mensajes de commit en **español**.
-- Solo datos **simulados o anonimizados**: nunca datos personales reales.
-- Secretos en `.env` (fuera del repo) y un `.env.example` sin valores reales.
+Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hito la necesita**, no antes (ver §4, sin sobreingeniería).
 
-## Comportamiento de los agentes
+```
+.
+├── AGENTS.md            ← este fichero
+├── PROJECT_INFO.md      ← qué es el proyecto: negocio, glosario, hitos, equipo
+├── CONTRIBUTING.md      ← ramas, PRs, aprobaciones y CI
+├── CLAUDE.md            ← importa PROJECT_INFO.md y AGENTS.md
+├── docker-compose.yml   ← entorno local completo (BBDD + API + front)
+├── .env.example         ← variables necesarias, sin valores reales
+├── db/                  ← esquema, migraciones y seed de datos simulados      (21/12) ⏳ lo define bbdd-docker
+├── src/backend/         ← API FastAPI (un servicio Cloud Run)                 (31/12)
+├── src/frontend/        ← web responsive, mobile-first                         (31/12)
+├── .github/             ← CI, plantilla de PR, CODEOWNERS y rulesets (ver CONTRIBUTING.md)
+├── infra/               ← Terraform de GCP                                     (14/01)
+├── data/                ← histórico anonimizado de Sonia (CSV) y carga         (cuando llegue el CSV)
+└── docs/                ← documentación en markdown: ADRs, arquitectura, negocio, Q&A
+```
 
-- **No hacer commits ni push sin autorización** expresa de la persona responsable.
-- **No modificar directamente las ramas permanentes** (`develop` y `main`): todo cambio va en una rama de trabajo y entra por pull request.
-- **No instalar ni añadir dependencias sin justificarlo** (para qué se necesita y por qué no basta lo que ya hay) y sin que lo apruebe una persona.
-- **Ejecutar las pruebas correspondientes** antes de entregar cambios, e indicar en la PR qué se ha ejecutado y el resultado. Si no hay pruebas aplicables, decirlo explícitamente.
-- No subir credenciales, tokens ni datos personales.
-- No modificar `.github/CODEOWNERS`, `.github/rulesets/` ni la configuración de CI sin una issue que lo pida.
-- No mezclar cambios no relacionados en una misma PR.
-- Ante la duda sobre una regla, consultar `CONTRIBUTING.md` en lugar de suponer.
+`docs/` sigue sus propias convenciones: ver `docs/00 Data Project.md`. ADRs en `docs/decisiones/ADR-NNN - Título.md` con la plantilla `docs/_plantillas/ADR.md`.
 
-## Ramas y commits
+---
 
-- Ramas permanentes: `develop` (integración) y `main` (producción).
-- Toda rama de trabajo sale de `develop` y se llama `tipo/<nº-issue>-descripcion-corta`, en minúsculas y con guiones.
-- Prefijos válidos: `feature/`, `fix/`, `docs/`, `chore/`. No usar `hotfix/`.
-- Una rama por tarea y un solo tipo de cambio por rama.
-- Commits con Conventional Commits y descripción en español (`feat(db): añade esquema inicial`), cada uno con un cambio completo y aislado.
+## 3. Comandos
 
-## Pull requests
-
-- Destino: `develop`. Solo `develop` se promociona a `main`.
-- Rellenar la plantilla de PR (`.github/pull_request_template.md`).
-- La descripción debe incluir `Closes #N` (issue relacionada), escrito en el texto de la descripción.
-- Revisa quien no ha hecho la tarea. Aprobaciones: 1 en PR hacia `develop`. En `develop` → `main` hacen falta 2, y **entre ellas debe estar obligatoriamente la del profesor**. Nadie aprueba su propia PR.
-- Para mergear: CI en verde y sin conflictos.
-- Merge a `develop`: **Squash and merge**. Merge a `main`: **Merge commit**. Nunca squash ni rebase en la promoción a `main`.
-
-## Comandos
+> ⏳ Se completan cuando exista el código. Mantén esta sección al día: es lo primero que lee un agente.
 
 | Qué | Comando |
 |---|---|
-| Levantar los servicios | `docker compose up -d` (cuando exista `docker-compose.yml`) |
-| Formato del backend | `ruff format src/backend && ruff check src/backend` (si el backend es Python) |
-| Tests del backend | `pytest src/backend` (si el backend es Python) |
+| Levantar todo en local | `docker compose up -d` |
+| Tests backend | `pytest src/backend` |
+| Lint / formato backend | `ruff format src/backend && ruff check src/backend` |
+| Arrancar frontend | ⏳ |
+| Plan de infraestructura | `cd infra && terraform plan` |
+| Actualizar grafo de conocimiento | `graphify update .` |
 
-Actualiza esta tabla cuando cambie la forma de arrancar o probar el proyecto.
+---
+
+## 4. Convenciones
+
+### Idioma
+- **Código en inglés**: variables, funciones, clases, tablas, columnas, endpoints, ramas.
+- **Títulos en inglés**: commits, PRs e issues (`feat(api): add phase progress endpoint`). **Descripción en español**: cuerpo del commit, de la PR y de la issue.
+- **Documentación, ADRs, comentarios de negocio y conversación con el equipo en español.**
+- Excepción: los términos del glosario pueden aparecer traducidos en el código (`teacher`, `program`, `profile`, `phase`, `task`, `material`, `lead`); mantener la misma traducción en todo el proyecto.
+
+### Git (resumen; la norma completa está en `CONTRIBUTING.md`)
+- Ramas permanentes: `develop` (integración) y `main` (producción, una promoción por entrega). **Nunca** push directo a ninguna.
+- Toda rama sale de `develop` y se llama `tipo/<nº-issue>-descripcion-corta`: `feature/`, `fix/`, `docs/`, `chore/`.
+- PR a `develop`: 1 aprobación de otra persona, CI en verde, `Closes #N` en la descripción, **squash**.
+- PR `develop` → `main`: 2 aprobaciones (una de Javi, capitán del equipo), **merge commit**.
+- **Conventional Commits** en commits y títulos de PR. PRs pequeñas y de un solo propósito; si cambia una decisión de arquitectura, la PR incluye su ADR.
+- No modifiques `.github/CODEOWNERS`, `.github/rulesets/` ni el CI sin una issue que lo pida.
+
+### Dependencias (regla dura)
+- **Por defecto, ninguna.** Antes de añadir una dependencia, comprueba en este orden: ¿ya está en el código? ¿lo da la stdlib o la plataforma (Python, navegador, PostgreSQL)? ¿son menos de ~50 líneas propias? Si alguna respuesta es sí, no se añade.
+- Una dependencia nueva solo entra con **justificación escrita en la PR**: qué resuelve, por qué no basta lo anterior, qué alternativas se miraron. Si es estructural (framework, ORM, librería de gráficas, auth), además **ADR**.
+- Nada de librerías para una sola función (formatear fechas, `left-pad`, validar un email, un "helper" de HTTP encima de otro).
+- Una sola librería por necesidad: si ya hay una de gráficas, de fechas o de HTTP, no se añade otra.
+- Versiones fijadas (lockfile versionado).
+
+### Sin sobreingeniería
+- Se construye lo que pide el hito actual, no lo que "quizá haga falta". Nada de capas, interfaces, factorías, plugins, opciones de configuración ni carpetas "para el futuro".
+- Una abstracción solo aparece cuando hay **tres** usos reales que la necesitan, no antes.
+- Ningún framework o patrón "por tenerlo" (microservicios, colas, cachés, CQRS, Kubernetes…) sin un problema medido que lo justifique y su ADR.
+- Si existe una solución más simple que funciona, gana la simple. Borrar código es mejor que añadirlo.
+- Las carpetas también: solo se crean cuando van a tener contenido.
+
+### Clean code
+- **Nombres** que dicen qué es o qué hace (`days_in_phase`, `get_stalled_teachers`), sin abreviaturas inventadas (`cfg`, `tmp2`, `mgr`). Booleanos como pregunta (`is_completed`, `has_paid`).
+- **Funciones pequeñas con una sola responsabilidad**: si necesitas "y" para describirla, son dos. Orientativo: < 30 líneas, ≤ 3 parámetros.
+- **Sin efectos ocultos**: una función que consulta no modifica; una que modifica lo dice en el nombre.
+- **Sin duplicación de lógica de negocio**: cada regla (p. ej. cuándo una profe está "parada") vive en un único sitio.
+- **Errores explícitos**: nada de `except: pass` ni errores silenciados; validar en la frontera (entrada de la API), confiar dentro.
+- **Comentarios solo para el porqué**, nunca para repetir lo que el código ya dice. Código muerto o comentado se borra (está en git).
+- **Sin números ni textos mágicos**: constantes con nombre; y lo que Sonia pueda cambiar, en la BBDD.
+- Un solo estilo por lenguaje, aplicado por linter/formatter en el CI (⏳ se fija con el stack).
+- Sin configuración hardcodeada: todo lo que cambie entre entornos va en variables de entorno, declaradas en `.env.example`.
+- Lo dinámico (fases, tareas, materiales) vive en la **BBDD**, nunca en constantes del código.
+- Lógica nueva no trivial lleva su test.
+
+---
+
+## 5. Reglas para agentes de IA
+
+1. **No leas, edites ni imprimas `.env`** ni ningún fichero de secretos (`*.pem`, `*.key`, credenciales de GCP). Si necesitas saber qué variables existen, lee `.env.example`. Si falta una, añádela a `.env.example` sin valor y avisa.
+2. **Nunca escribas secretos** (contraseñas, tokens, claves) en código, tests, logs, commits ni documentación.
+3. **Datos:** el proyecto trabaja con datos **anonimizados** (un código en vez del nombre) y datos **simulados**. No introduzcas datos personales reales en seeds, tests ni ejemplos.
+4. **No hagas commit, push ni merge** sin que una persona lo pida explícitamente. Nunca a `develop` ni a `main`.
+5. **No inventes decisiones pendientes** (`⏳` en este fichero): pregunta o propón un ADR.
+6. **Una decisión de arquitectura = un ADR** en `docs/decisiones/`, con el porqué. Es lo que nos preguntarán en la defensa.
+7. Antes de tocar algo, lee el README de la carpeta y el ADR relacionado. Respeta la estructura del §2.
+8. Usa el glosario de `PROJECT_INFO.md`. No crees sinónimos.
+9. Responde al equipo en **español**.
+10. **Ejecuta las pruebas** que apliquen antes de entregar y di en la PR qué has ejecutado y el resultado.
+
+### Documentación (`docs/`)
+- Índice: `docs/00 Data Project.md`.
+- ADRs en `docs/decisiones/ADR-NNN - Título.md` con la plantilla `docs/_plantillas/ADR.md`; añadir la fila en `docs/decisiones/Decisiones.md`.
+- Toda decisión de arquitectura o stack necesita un ADR.
+
+### graphify
+
+Este proyecto tiene un grafo de conocimiento en `graphify-out/` (solo local, está en `.gitignore`).
+
+When the user types `/graphify`, invoke the `skill` tool with `skill: "graphify"` before doing anything else.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
