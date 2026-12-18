@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opciones de stack</title>
+<meta name="claude:search" content="Presentación interactiva para un equipo que explica por qué elegir Astro como frontend y ECharts como librería de gráficas. Se pulsa cada opción (vanilla JS, Astro, React, HTMX) para ver sus dependencias, el JS que llega al navegador y el mismo componente escrito en ella, y se pinta en vivo el mismo boxplot con ECharts, Chart.js y SVG a mano. Se navega por diapositivas con las flechas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--card:#131e47;--line:#26326a;--ink:#eef1ff;--mut:#aab3d9;--acc:#4fc1c6;--blue:#3b4fd8;--ok:#3ccf7a;--no:#e8452c;--mid:#f7c948}
+*{box-sizing:border-box;min-width:0}
+html{scroll-snap-type:y proximity;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+section{min-height:100vh;scroll-snap-align:start;padding:56px 20px 88px;display:flex;flex-direction:column;justify-content:center}
+section>div{max-width:1140px;width:100%;margin:0 auto}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,7vw,76px)}
+h2{font-size:clamp(30px,4.4vw,48px);margin-bottom:10px}
+h1 em,h2 em{font-style:normal;color:var(--acc)}
+.sub{color:var(--mut);font-size:20px;max-width:60ch;margin:14px 0 0}
+.k{font-size:13px;color:var(--mut);margin-bottom:10px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-top:22px}
+.card{background:var(--card);border-radius:12px;padding:18px}
+.card b.big{display:block;font:800 44px/1 "Red Hat Display",sans-serif;color:var(--acc);margin-bottom:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.tabs button{font:600 16px "Red Hat Text",sans-serif;min-height:44px;padding:0 18px;border-radius:99px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#0b1433}
+button:focus-visible,a:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+@media(max-width:820px){.panel{grid-template-columns:minmax(0,1fr)}}
+.m{margin:0 0 14px}
+.m div{display:flex;justify-content:space-between;font-size:15px}
+.m div span:last-child{font-weight:600}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .4s}
+.verdict{font:700 20px/1.3 "Red Hat Display",sans-serif;margin:16px 0 4px}
+.ok{color:var(--ok)}.no{color:var(--no)}.mid{color:var(--mid)}
+pre{margin:0;background:#070d24;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:14px;line-height:1.5;overflow-x:auto;white-space:pre}
+.chart{height:320px;background:var(--card);border-radius:12px}
+.chart svg{display:block}
+.prog{position:relative;height:22px;background:var(--line);border-radius:99px;margin:28px 0 8px}
+.prog .band{position:absolute;top:0;bottom:0;background:rgba(79,193,198,.35);border-radius:99px}
+.prog .me{position:absolute;top:0;bottom:0;left:0;background:var(--blue);border-radius:99px}
+.prog .dot{position:absolute;top:-30px;transform:translateX(-50%);font-size:13px;font-weight:600;white-space:nowrap}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px;padding:0;list-style:none}
+.steps li{padding:6px 12px;border-radius:99px;background:var(--line);font-size:14px}
+.steps .d{background:var(--ok);color:#0b1433}.steps .h{background:var(--mid);color:#0b1433;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:17px}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--mut);width:34%}
+td b{color:var(--acc)}
+nav.pager{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:5}
+nav.pager button{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.count{position:fixed;left:16px;bottom:24px;color:var(--mut);font-size:14px}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+
+<section id="inicio"><div>
+  <p class="k">Propuesta de stack · Data Project Grupo 5</p>
+  <h1>Frontend con <em>Astro</em>.<br>Gráficas con <em>ECharts</em>.</h1>
+  <p class="sub">Por qué, en dos minutos. Usa las flechas ← → o los botones de abajo.</p>
+</div></section>
+
+<section id="criterio"><div>
+  <h2>La regla: <em>cada librería se gana su sitio</em></h2>
+  <div class="three">
+    <div class="card"><b class="big">1</b>Si HTML, CSS o JS ya lo hacen, no añadimos nada.</div>
+    <div class="card"><b class="big">2</b>Una librería entra solo si ahorra algo difícil de hacer bien a mano.</div>
+    <div class="card"><b class="big">3</b>Poco código que leer: cualquiera del equipo (o la IA) entiende un fichero en un minuto.</div>
+  </div>
+</div></section>
+
+<section id="frontend"><div>
+  <h2>Mismo checklist, <em>cuatro formas</em></h2>
+  <p class="sub" style="margin:0">La profe marca un paso como hecho. Pulsa cada opción.</p>
+  <div class="tabs" role="tablist" id="fw-tabs"></div>
+  <div class="panel">
+    <div class="card" id="fw-info"></div>
+    <pre id="fw-code"></pre>
+  </div>
+</div></section>
+
+<section id="astro"><div>
+  <h2>¿Por qué <em>Astro</em>?</h2>
+  <div class="three">
+    <div class="card"><b class="big">HTML</b>Escribes HTML, CSS y JS normales. Astro solo añade componentes: el layout se escribe una vez y no se copia en cada página.</div>
+    <div class="card"><b class="big">0 KB</b>No envía ningún framework al navegador. La profe lo abre en el móvil y carga al instante.</div>
+    <div class="card"><b class="big">Salida</b>Si un día una pantalla necesita mucha interactividad, se mete una isla de React solo ahí, sin rehacer nada.</div>
+  </div>
+  <pre style="margin-top:16px">---  <span style="color:#aab3d9">// src/pages/mi-proceso.astro</span>
+import Layout from "../layouts/Layout.astro";   <span style="color:#aab3d9">// header y menú, una sola vez</span>
+---
+&lt;Layout titulo="Tu proceso"&gt;
+  &lt;ul id="pasos"&gt;&lt;/ul&gt;
+  &lt;script src="../scripts/checklist.js"&gt;&lt;/script&gt;   <span style="color:#aab3d9">// JS propio: fetch a la API</span>
+&lt;/Layout&gt;</pre>
+</div></section>
+
+<section id="graficas"><div>
+  <h2>La pantalla de la profe <em>no necesita librería</em></h2>
+  <p class="sub" style="margin:0">Una barra es un <code>div</code> con un ancho en %. Mueve el control.</p>
+  <div class="card" style="margin-top:18px">
+    <div class="prog"><i class="band" id="band"></i><i class="me" id="me"></i><span class="dot" id="dot"></span></div>
+    <small>Franja clara: donde estaban las profes anteriores en este momento. Barra azul: tú.</small>
+    <input type="range" id="dias" min="0" max="180" value="75" aria-label="Días desde el alta">
+    <ul class="steps" id="steps"></ul>
+  </div>
+  <p class="sub">Para esto bastan unas 10 líneas de CSS. La librería solo hace falta en el panel del equipo.</p>
+</div></section>
+
+<section id="libs"><div>
+  <h2>Panel del equipo: <em>¿cuánto dura cada paso?</em></h2>
+  <p class="sub" style="margin:0">El mismo boxplot con cada opción. La media escondería a quien se atasca; el boxplot no.</p>
+  <div class="tabs" role="tablist" id="lib-tabs"></div>
+  <div class="panel">
+    <div><div class="chart" id="lib-chart"></div></div>
+    <div class="card" id="lib-info"></div>
+  </div>
+</div></section>
+
+<section id="decision"><div>
+  <h2>La <em>propuesta</em></h2>
+  <table>
+    <tr><td>Frontend</td><td><b>Astro</b> estático + JS y CSS propios</td></tr>
+    <tr><td>Gráficas</td><td><b>ECharts</b>, solo en el panel del equipo</td></tr>
+    <tr><td>Pantalla de la profe</td><td>HTML + CSS, sin librerías</td></tr>
+    <tr><td>API</td><td><b>FastAPI</b> (ya decidido)</td></tr>
+    <tr><td>Descartado</td><td>React, Tailwind, shadcn/ui, Recharts: resuelven problemas que no tenemos</td></tr>
+  </table>
+</div></section>
+
+<nav class="pager"><button id="prev" aria-label="Pantalla anterior">←</button><button id="next" aria-label="Pantalla siguiente">→</button></nav>
+<div class="count" id="count"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4.4.4/build/index.umd.min.js"></script>
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const color = v => v >= 70 ? "var(--ok)" : v >= 40 ? "var(--mid)" : "var(--no)";
+const tabs = (el, items, onPick) => {
+  el.innerHTML = items.map((it, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${esc(it.n)}</button>`).join("");
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    el.querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b));
+    onPick(items[+b.dataset.i]);
+  });
+  onPick(items[0]);
+};
+
+// --- Frameworks
+const fws = [
+  { n: "Astro", v: "ok", vt: "Recomendada", m: [["Dependencias directas", "1", 90], ["Framework en el navegador", "0 KB", 100], ["Layout reutilizable", "sí", 100], ["Lo conoces", "sí", 90]],
+    t: "Componentes para no repetir, y el resultado es HTML plano.",
+    c: `<span style="color:#aab3d9">// checklist.js · JS normal</span>
+const pasos = await api("/pasos");
+lista.innerHTML = pasos.map(p => \`
+  &lt;label&gt;&lt;input type="checkbox" data-id="\${p.id}"
+    \${p.hecho ? "checked" : ""}&gt; \${p.nombre}&lt;/label&gt;\`).join("");
+
+lista.onchange = e =>
+  api(\`/pasos/\${e.target.dataset.id}\`, { method: "PATCH" });` },
+  { n: "Vanilla JS", v: "mid", vt: "Válida, pero se queda corta", m: [["Dependencias directas", "0", 100], ["Framework en el navegador", "0 KB", 100], ["Layout reutilizable", "no", 15], ["Lo conoces", "sí", 90]],
+    t: "El mismo JS que con Astro, pero el header y el menú se copian a mano en cada página.",
+    c: `<span style="color:#aab3d9">&lt;!-- mi-proceso.html, admin.html, modulos.html… --&gt;</span>
+&lt;header&gt; …menú copiado en cada página… &lt;/header&gt;
+&lt;ul id="pasos"&gt;&lt;/ul&gt;
+&lt;script type="module" src="checklist.js"&gt;&lt;/script&gt;
+
+<span style="color:#aab3d9">// cambiar el menú = tocar N ficheros</span>` },
+  { n: "React", v: "no", vt: "Descartada", m: [["Dependencias directas", "6–8", 20], ["Framework en el navegador", "~45 KB", 45], ["Layout reutilizable", "sí", 100], ["Lo conoces", "sí", 90]],
+    t: "Potente, pero trae estado, router y caché para un problema que es un formulario y una lista.",
+    c: `function Checklist() {
+  const { data } = useQuery({ queryKey: ["pasos"], queryFn: getPasos });
+  const marcar = useMutation({ mutationFn: patchPaso });
+  return data?.map(p =&gt; (
+    &lt;label key={p.id}&gt;
+      &lt;input type="checkbox" checked={p.hecho}
+        onChange={() =&gt; marcar.mutate(p.id)} /&gt; {p.nombre}
+    &lt;/label&gt;));
+}` },
+  { n: "HTMX", v: "mid", vt: "Interesante, no encaja", m: [["Dependencias directas", "1", 90], ["Framework en el navegador", "~15 KB", 80], ["Layout reutilizable", "sí", 100], ["Lo conoces", "no", 30]],
+    t: "Todo Python, pero la API devuelve HTML en vez de JSON: el hito pide front y API separados.",
+    c: `{% for p in pasos %}
+&lt;label&gt;&lt;input type="checkbox"
+  hx-patch="/pasos/{{ p.id }}" hx-swap="outerHTML"
+  {% if p.hecho %}checked{% endif %}&gt; {{ p.nombre }}&lt;/label&gt;
+{% endfor %}` }
+];
+tabs(document.getElementById("fw-tabs"), fws, f => {
+  document.getElementById("fw-info").innerHTML =
+    f.m.map(([k, v, p]) => `<div class="m"><div><span>${k}</span><span>${v}</span></div><div class="bar"><i style="width:${p}%;background:${color(p)}"></i></div></div>`).join("") +
+    `<p class="verdict ${f.v}">${f.vt}</p><p style="margin:0">${esc(f.t)}</p>`;
+  document.getElementById("fw-code").innerHTML = f.c;
+});
+
+// --- Barra de progreso de la profe
+const pasos = ["Papeles", "Solicitud", "Espera", "CV", "Búsqueda", "Mudanza"];
+const fin = [30, 40, 100, 114, 159, 180];
+const dias = document.getElementById("dias");
+const pintaProg = () => {
+  const d = +dias.value, pct = d / 180 * 100;
+  document.getElementById("me").style.width = pct + "%";
+  document.getElementById("band").style.cssText = `left:${Math.max(0, pct - 18)}%;width:${Math.min(28, 100 - Math.max(0, pct - 18))}%`;
+  const dot = document.getElementById("dot"); dot.style.left = pct + "%"; dot.textContent = `Día ${d}`;
+  const i = fin.findIndex(f => d < f);
+  document.getElementById("steps").innerHTML = pasos.map((p, j) =>
+    `<li class="${j < i || i === -1 ? "d" : j === i ? "h" : ""}">${j < i || i === -1 ? "✓ " : j === i ? "● " : ""}${p}</li>`).join("");
+};
+dias.addEventListener("input", pintaProg); pintaProg();
+
+// --- Datos del boxplot (simulados)
+let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+const muestras = [30, 10, 60, 14, 45, 25].map(m => Array.from({ length: 40 }, () => Math.round(m * (0.4 + rnd() * 1.6))));
+const q = (a, p) => { const o = [...a].sort((x, y) => x - y); return o[Math.floor(p * (o.length - 1))]; };
+const box = muestras.map(a => [q(a, 0), q(a, .25), q(a, .5), q(a, .75), q(a, 1)]);
+
+const chartEl = document.getElementById("lib-chart");
+let actual = null, libActual = null;
+const limpiar = () => { if (actual && actual.dispose) actual.dispose(); if (actual && actual.destroy) actual.destroy(); actual = null; chartEl.innerHTML = ""; };
+
+const svgAMano = () => {
+  const W = chartEl.clientWidth, H = chartEl.clientHeight, pad = 34, max = 120;
+  const x = i => pad + (i + .5) * (W - pad * 2) / 6, y = v => H - pad - v / max * (H - pad * 2);
+  chartEl.innerHTML = `<svg width="${W}" height="${H}">${box.map(([mn, q1, md, q3, mx], i) => `
+    <line x1="${x(i)}" x2="${x(i)}" y1="${y(mn)}" y2="${y(mx)}" stroke="#aab3d9"/>
+    <rect x="${x(i) - 16}" y="${y(q3)}" width="32" height="${y(q1) - y(q3)}" fill="#4fc1c6" stroke="#3b4fd8"/>
+    <line x1="${x(i) - 16}" x2="${x(i) + 16}" y1="${y(md)}" y2="${y(md)}" stroke="#0b1433" stroke-width="2"/>
+    <text x="${x(i)}" y="${H - 10}" fill="#eef1ff" font-size="12" text-anchor="middle">${pasos[i]}</text>`).join("")}</svg>`;
+};
+
+const libs = [
+  { n: "ECharts", v: "ok", vt: "Recomendada", m: [["Boxplot", "nativo", 100], ["Embudo, heatmap, bandas", "nativos", 100], ["Peso (gzip)", "~330 KB", 35], ["Tooltips y responsive", "incluidos", 100]],
+    t: "Una sola librería cubre todas las preguntas de Sonia. Pesa, pero solo se carga en el panel del equipo, nunca en el móvil de la profe.",
+    draw: () => { actual = echarts.init(chartEl, "dark"); actual.setOption({ backgroundColor: "transparent", tooltip: {}, grid: { left: 40, right: 16, top: 20, bottom: 30 },
+      xAxis: { type: "category", data: pasos }, yAxis: { name: "días" }, series: [{ type: "boxplot", data: box, itemStyle: { color: "#4fc1c6", borderColor: "#3b4fd8" } }] }); } },
+  { n: "Chart.js", v: "mid", vt: "Alternativa ligera", m: [["Boxplot", "con plugin", 55], ["Embudo, heatmap, bandas", "plugins o a mano", 35], ["Peso (gzip)", "~70 KB + plugins", 80], ["Tooltips y responsive", "incluidos", 100]],
+    t: "Más ligera, pero cada gráfica que falta es otra dependencia (plugin) que mantener.",
+    draw: () => { const c = document.createElement("canvas"); chartEl.appendChild(c); Chart.defaults.color = "#eef1ff";
+      actual = new Chart(c, { type: "boxplot", data: { labels: pasos, datasets: [{ data: muestras, backgroundColor: "#4fc1c6", borderColor: "#3b4fd8" }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } }); } },
+  { n: "SVG a mano", v: "mid", vt: "Solo para 1-2 gráficas fijas", m: [["Boxplot", "~15 líneas", 70], ["Embudo, heatmap, bandas", "programarlo todo", 10], ["Peso (gzip)", "0 KB", 100], ["Tooltips y responsive", "a mano", 15]],
+    t: "Cero dependencias, pero tooltips, ejes, escalas y el móvil son nuestros. Pasa el ratón: no hay tooltip.",
+    draw: svgAMano },
+  { n: "Recharts", v: "no", vt: "Descartada", m: [["Boxplot", "no tiene", 0], ["Embudo, heatmap, bandas", "embudo sí", 40], ["Peso (gzip)", "~100 KB + React", 25], ["Tooltips y responsive", "incluidos", 100]],
+    t: "Exige React, que ya hemos descartado, y no tiene boxplot.",
+    draw: () => { chartEl.innerHTML = `<p style="padding:24px;color:var(--mut)">No se puede pintar sin React, y no tiene boxplot.</p>`; } }
+];
+tabs(document.getElementById("lib-tabs"), libs, l => {
+  document.getElementById("lib-info").innerHTML =
+    l.m.map(([k, v, p]) => `<div class="m"><div><span>${k}</span><span>${v}</span></div><div class="bar"><i style="width:${p}%;background:${color(p)}"></i></div></div>`).join("") +
+    `<p class="verdict ${l.v}">${l.vt}</p><p style="margin:0">${esc(l.t)}</p>`;
+  limpiar();
+  try { l.draw(); } catch (e) { chartEl.innerHTML = `<p style="padding:24px;color:var(--mut)">No se pudo cargar la librería (sin conexión).</p>`; }
+  libActual = l;
+});
+const chartRO = new ResizeObserver(() => { if (actual && actual.resize) actual.resize(); if (libActual && libActual.draw === svgAMano) svgAMano(); });
+chartRO.observe(chartEl);
+
+// --- Navegación por pantallas
+const secs = [...document.querySelectorAll("section")];
+const idx = () => { const y = scrollY + innerHeight / 3; let i = 0; secs.forEach((s, j) => { if (s.offsetTop <= y) i = j; }); return i; };
+const ir = d => secs[Math.max(0, Math.min(secs.length - 1, idx() + d))].scrollIntoView();
+document.getElementById("prev").onclick = () => ir(-1);
+document.getElementById("next").onclick = () => ir(1);
+addEventListener("keydown", e => {
+  if (e.target.matches("input")) return;
+  if (["ArrowRight", "ArrowDown", "PageDown"].includes(e.key)) { e.preventDefault(); ir(1); }
+  if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); ir(-1); }
+});
+const count = document.getElementById("count");
+const pinta = () => count.textContent = `${idx() + 1} / ${secs.length}`;
+addEventListener("scroll", pinta, { passive: true }); pinta();
+}
+</script>
+</body>
+</html>

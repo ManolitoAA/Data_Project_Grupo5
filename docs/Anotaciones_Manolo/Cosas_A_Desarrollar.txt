@@ -5,10 +5,18 @@ Pefil admin
 
 - Dashboard con el estado de las candidaturas
     - Tanto a nivel general, como más específico
+    - Se podría mirar en la api del CRM los mensajes pendientes sin contestar?
+        - Redirigir al CRM
 
 Alumnos
 Pantalla inicio
 - Poder ver el status del proceso
 
 General
-- App web que sea responsive (se ajuste a ordenador y móvil)
+- App web que sea responsive (se ajuste a ordenador y móvil) sobre todo móvil
+
+
+
+- Buckets para los documentos
+- CI/CD
+- AGENTS.md
