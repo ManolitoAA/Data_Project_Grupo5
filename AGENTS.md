@@ -70,10 +70,11 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 ## 4. Convenciones
 
 ### Idioma
-- **Código en inglés**: variables, funciones, clases, tablas, columnas, endpoints, ramas.
+- **Código en inglés**: variables, funciones, clases, endpoints, ramas.
+- **Base de datos en español**: tablas, columnas y valores de estado se llaman exactamente como en `docs/arquitectura/Modelo de datos.html` (`profesor`, `fase_id`, `fecha_real`, `'llegó'`…). Así el esquema, el seed y el diagrama E-R hablan el mismo idioma. En el SQL se usan tal cual; no se traducen ni se crean alias en inglés.
 - **Títulos en inglés**: commits, PRs e issues (`feat(api): add phase progress endpoint`). **Descripción en español**: cuerpo del commit, de la PR y de la issue.
 - **Documentación, ADRs, comentarios de negocio y conversación con el equipo en español.**
-- Excepción: los términos del glosario pueden aparecer traducidos en el código (`teacher`, `program`, `profile`, `phase`, `task`, `material`, `lead`); mantener la misma traducción en todo el proyecto.
+- Fuera de la base de datos, los términos del glosario se traducen siempre igual en el código (`teacher`, `program`, `profile`, `phase`, `task`, `material`, `lead`).
 
 ### Git (resumen; la norma completa está en `CONTRIBUTING.md`)
 - Ramas permanentes: `develop` (integración) y `main` (producción, una promoción por entrega). **Nunca** push directo a ninguna.
