@@ -35,13 +35,14 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 .
 ├── AGENTS.md            ← este fichero
 ├── PROJECT_INFO.md      ← qué es el proyecto: negocio, glosario, hitos, equipo
+├── CONTRIBUTING.md      ← ramas, PRs, aprobaciones y CI
 ├── CLAUDE.md            ← importa PROJECT_INFO.md y AGENTS.md
 ├── docker-compose.yml   ← entorno local completo (BBDD + API + front)
 ├── .env.example         ← variables necesarias, sin valores reales
 ├── db/                  ← esquema, migraciones y seed de datos simulados      (21/12) ⏳ lo define bbdd-docker
-├── backend/             ← API FastAPI (un servicio Cloud Run)                 (31/12)
-├── frontend/            ← web responsive, mobile-first                         (31/12)
-├── .github/workflows/   ← CI (lint + tests en cada PR) y CD (despliegue)       (con el primer código)
+├── src/backend/         ← API FastAPI (un servicio Cloud Run)                 (31/12)
+├── src/frontend/        ← web responsive, mobile-first                         (31/12)
+├── .github/             ← CI, plantilla de PR, CODEOWNERS y rulesets (ver CONTRIBUTING.md)
 ├── infra/               ← Terraform de GCP                                     (14/01)
 ├── data/                ← histórico anonimizado de Sonia (CSV) y carga         (cuando llegue el CSV)
 └── docs/                ← documentación en markdown: ADRs, arquitectura, negocio, Q&A
@@ -58,8 +59,8 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 | Qué | Comando |
 |---|---|
 | Levantar todo en local | `docker compose up -d` |
-| Tests backend | ⏳ |
-| Lint / formato backend | ⏳ |
+| Tests backend | `pytest src/backend` |
+| Lint / formato backend | `ruff format src/backend && ruff check src/backend` |
 | Arrancar frontend | ⏳ |
 | Plan de infraestructura | `cd infra && terraform plan` |
 | Actualizar grafo de conocimiento | `graphify update .` |
@@ -69,18 +70,19 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 ## 4. Convenciones
 
 ### Idioma
-- **Código en inglés**: variables, funciones, clases, tablas, columnas, endpoints, ramas.
-- **Commits y títulos de PR en inglés.**
+- **Código en inglés**: variables, funciones, clases, endpoints, ramas.
+- **Base de datos en español**: tablas, columnas y valores de estado se llaman exactamente como en `docs/arquitectura/Modelo de datos.html` (`profesor`, `fase_id`, `fecha_real`, `'llegó'`…). Así el esquema, el seed y el diagrama E-R hablan el mismo idioma. En el SQL se usan tal cual; no se traducen ni se crean alias en inglés.
+- **Títulos en inglés**: commits, PRs e issues (`feat(api): add phase progress endpoint`). **Descripción en español**: cuerpo del commit, de la PR y de la issue.
 - **Documentación, ADRs, comentarios de negocio y conversación con el equipo en español.**
-- Excepción: los términos del glosario pueden aparecer traducidos en el código (`teacher`, `program`, `profile`, `phase`, `task`, `material`, `lead`); mantener la misma traducción en todo el proyecto.
+- Fuera de la base de datos, los términos del glosario se traducen siempre igual en el código (`teacher`, `program`, `profile`, `phase`, `task`, `material`, `lead`).
 
-### Git (GitHub Flow)
-- `main` siempre estable y desplegable. **Nunca** se hace push directo a `main`.
-- Una rama corta por cambio: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `refactor/…`, `test/…`, `ci/…`.
-- Todo entra por **Pull Request** con CI en verde y al menos **una review** de otro miembro.
-- **Conventional Commits** obligatorio en commits y títulos de PR:
-  `feat(api): add phase progress endpoint` · `fix(db): ...` · `docs(adr): ...`
-- PRs pequeñas y de un solo propósito. Si cambia una decisión de arquitectura, la PR incluye su ADR.
+### Git (resumen; la norma completa está en `CONTRIBUTING.md`)
+- Ramas permanentes: `develop` (integración) y `main` (producción, una promoción por entrega). **Nunca** push directo a ninguna.
+- Toda rama sale de `develop` y se llama `tipo/<nº-issue>-descripcion-corta`: `feature/`, `fix/`, `docs/`, `chore/`.
+- PR a `develop`: 1 aprobación de otra persona, CI en verde, `Closes #N` en la descripción, **squash**.
+- PR `develop` → `main`: 2 aprobaciones (una de Javi, capitán del equipo), **merge commit**.
+- **Conventional Commits** en commits y títulos de PR. PRs pequeñas y de un solo propósito; si cambia una decisión de arquitectura, la PR incluye su ADR.
+- No modifiques `.github/CODEOWNERS`, `.github/rulesets/` ni el CI sin una issue que lo pida.
 
 ### Dependencias (regla dura)
 - **Por defecto, ninguna.** Antes de añadir una dependencia, comprueba en este orden: ¿ya está en el código? ¿lo da la stdlib o la plataforma (Python, navegador, PostgreSQL)? ¿son menos de ~50 líneas propias? Si alguna respuesta es sí, no se añade.
@@ -116,12 +118,13 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 1. **No leas, edites ni imprimas `.env`** ni ningún fichero de secretos (`*.pem`, `*.key`, credenciales de GCP). Si necesitas saber qué variables existen, lee `.env.example`. Si falta una, añádela a `.env.example` sin valor y avisa.
 2. **Nunca escribas secretos** (contraseñas, tokens, claves) en código, tests, logs, commits ni documentación.
 3. **Datos:** el proyecto trabaja con datos **anonimizados** (un código en vez del nombre) y datos **simulados**. No introduzcas datos personales reales en seeds, tests ni ejemplos.
-4. **No hagas commit, push ni merge** sin que una persona lo pida explícitamente. Nunca a `main`.
+4. **No hagas commit, push ni merge** sin que una persona lo pida explícitamente. Nunca a `develop` ni a `main`.
 5. **No inventes decisiones pendientes** (`⏳` en este fichero): pregunta o propón un ADR.
 6. **Una decisión de arquitectura = un ADR** en `docs/decisiones/`, con el porqué. Es lo que nos preguntarán en la defensa.
 7. Antes de tocar algo, lee el README de la carpeta y el ADR relacionado. Respeta la estructura del §2.
 8. Usa el glosario de `PROJECT_INFO.md`. No crees sinónimos.
 9. Responde al equipo en **español**.
+10. **Ejecuta las pruebas** que apliquen antes de entregar y di en la PR qué has ejecutado y el resultado.
 
 ### Documentación (`docs/`)
 - Índice: `docs/00 Data Project.md`.
