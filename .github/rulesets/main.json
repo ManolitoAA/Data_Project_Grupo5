@@ -60,6 +60,10 @@
           {
             "context": "Rama origen de la promoción",
             "integration_id": 15368
+          },
+          {
+            "context": "Evidencias de prueba",
+            "integration_id": 15368
           }
         ]
       }

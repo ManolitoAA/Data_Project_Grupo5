@@ -15,3 +15,4 @@ Una nota por decisión de arquitectura o stack, con la plantilla `_plantillas/AD
 |---|---|---|
 | [ADR-001](<ADR-001 - Tipo de base de datos.md>) | PostgreSQL (+ JSONB) en vez de NoSQL | aceptada |
 | [ADR-002](<ADR-002 - Base de datos en Docker en local y Cloud SQL con Terraform.md>) | PostgreSQL en Docker en local; Cloud SQL en GCP creado con Terraform | propuesta |
+| [ADR-006](<ADR-006 - Evidencias de prueba en las pull requests.md>) | Evidencias de prueba del autor y de los revisores en cada PR, comprobadas por el check «Evidencias de prueba» | propuesta |

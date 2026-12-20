@@ -2,7 +2,7 @@
 
 El CI comprueba automáticamente los cambios que se suben al repositorio, para detectar errores antes de integrarlos y facilitar el trabajo entre todo el equipo.
 
-Está definido en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) y se ejecuta con GitHub Actions. Además, [`.github/workflows/rama-origen.yml`](../.github/workflows/rama-origen.yml) comprueba que las PR hacia `main` solo salen de `develop`.
+Está definido en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) y se ejecuta con GitHub Actions. Además, [`.github/workflows/rama-origen.yml`](../.github/workflows/rama-origen.yml) comprueba que las PR hacia `main` solo salen de `develop`, y [`.github/workflows/evidencias.yml`](../.github/workflows/evidencias.yml) comprueba las evidencias de prueba de cada PR (ver más abajo).
 
 ## Cuándo se ejecuta
 
@@ -70,6 +70,21 @@ El job `report` publica (o actualiza) un comentario en la PR con el resultado y 
 - `❌ CI con comprobaciones no superadas`: indica qué jobs han fallado y qué comprobaban.
 - `✅ Comprobaciones activas superadas · ⏳ Pendientes`: todo lo activo pasa, pero hay jobs sin código que comprobar.
 - `✅ Todas las comprobaciones superadas`.
+
+## Evidencias de prueba
+
+Workflow aparte: [`.github/workflows/evidencias.yml`](../.github/workflows/evidencias.yml), con la lógica en [`.github/scripts/evidencias.js`](../.github/scripts/evidencias.js). La norma está en [`CONTRIBUTING.md`](../CONTRIBUTING.md) (§Evidencias de prueba).
+
+| Comprueba | Falla si |
+|---|---|
+| Criterios de aceptación | Falta el apartado, no tiene casillas o queda alguna sin marcar. |
+| Evidencias del autor | Falta el apartado o está vacío (los comentarios `<!-- -->` no cuentan). |
+| Evidencias de revisión | Hay menos aprobaciones con `## Evidencias de revisión` sobre el último commit que las exigidas: 1 en `develop`, 2 en `main`. No cuentan las del autor ni las aprobaciones anuladas o seguidas de «pedir cambios». |
+
+- **Cuándo se ejecuta:** al abrir, editar o actualizar una PR hacia `develop` o `main`, y cada vez que alguien envía, edita o anula una review. Es normal que esté en rojo hasta que llega la última aprobación con evidencias.
+- **Seguridad:** el script se lee de la rama destino, no de la PR, para que una PR no pueda relajar su propia comprobación. En la PR que lo introduce (la rama destino aún no lo tiene) se omite con un aviso.
+- **Resultado:** el motivo del fallo aparece en el check y en el resumen de la ejecución.
+- **Obligatorio:** solo bloquea el merge si está en los rulesets de `develop` y `main` como check requerido (`Evidencias de prueba`). Lo añade un administrador; ver [configuracion-repo.md](configuracion-repo.md).
 
 ## Versiones fijadas
 
