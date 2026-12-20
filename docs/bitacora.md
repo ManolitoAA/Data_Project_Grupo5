@@ -2,6 +2,26 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 21/12/2026 · Customer Journey final (#12)
+
+**Hecho**
+- Escribimos `docs/Customer_Journey.md`, el recorrido completo de una profe: lead → pago → las 6 fases de su programa → «Empieza a trabajar». Lo enlazamos desde el índice `00 Data Project.md` y desde `PROJECT_INFO.md`, y en los apuntes de partida dejamos un aviso que apunta a la versión final.
+- Un solo diagrama Mermaid con tres bloques: antes de pagar (lead), las fases de Crèche y las de Primaria y Secundaria, y el estado del caso (`activa`, `pausada`, `abandono`, `trabajando`).
+- Una tabla por programa con, para cada fase, de quién depende, sus tareas, qué hace la profe, qué hace el equipo y qué herramienta se usa hoy. Añadimos qué sustituye la app y los puntos de ansiedad que tiene que vigilar el semáforo.
+
+**Decisiones y porqué**
+- El recorrido termina en «Empieza a trabajar» (estado `trabajando`) y no en «Llega a Irlanda», como dice el ADR-005: muchas profes ya viven en Irlanda.
+- Usamos las 6 fases por programa de la presentación de Sonia (diapositivas 3 y 4), con 2-4 tareas cada una, sacadas del texto de sus diapositivas. Es el punto de partida del MVP: son datos y Sonia los cambia desde el admin.
+- «Llega a Irlanda» no es obligatoria: la hace quien viene de España. En Primaria y Secundaria la fase se llama «Mudanza y alta» porque el alta en Educación la hacen todas.
+- La primera fase de Crèche se llama «Conoce el proceso» (Sonia la llama «Punto de partida»): dice lo que pasa en ella y es donde más se atasca la profe, que tarda de 3 a 10 semanas en mandar el primer CV.
+- Quien quiere cambiar de programa (por ejemplo, de Crèche a Primaria) entra como nueva, desde el principio: las exigencias de cada programa son muy distintas. Se abre un caso nuevo y el anterior se queda como estaba.
+- En el documento no explicamos cómo se calcula el semáforo: está en el ADR-005. Aquí solo van los puntos de atasco que tiene que vigilar.
+- Un solo diagrama, para ver el recorrido entero de un vistazo. Los apuntes de `Anotaciones_Joaquin/Customer_Journey.md` se quedan como borrador de partida.
+
+**Pendiente**
+- Confirmar con Sonia las tareas de cada fase y la herramienta que usa hoy en cada una.
+- Comprobar en GitHub que el diagrama se dibuja bien.
+
 ## 20/12/2026 · Estados del caso, revisión externa y evidencias de prueba en las PR
 
 **Hecho**

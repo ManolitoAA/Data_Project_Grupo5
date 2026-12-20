@@ -1,5 +1,7 @@
 # 🧭 Customer Journey
 
+> **Borrador de partida.** La versión final es [docs/Customer_Journey.md](../Customer_Journey.md).
+
 ## Paso a paso
 
 1. **Formulario** de contacto inicial.
