@@ -1,0 +1,90 @@
+name: Evidencias
+
+# Comprueba que cada PR a `develop` o `main` deja trazabilidad de sus pruebas:
+# - el autor marca los criterios de aceptación y rellena sus evidencias;
+# - quien aprueba deja una review con `## Evidencias de revisión` sobre el
+#   último commit (1 aprobación en `develop`, 2 en `main`).
+# Se vuelve a evaluar al editar la PR, al subir commits y al enviar reviews.
+# Documentación: CONTRIBUTING.md (§Evidencias de prueba) y docs/ci.md
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: evidencias-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evidencias:
+    name: Evidencias de prueba
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Se usa el script de la rama destino, no el de la PR, para que una PR
+      # no pueda relajar su propia comprobación.
+      - name: Checkout del script de la rama destino
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Comprobar evidencias
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const scriptPath = `${process.env.GITHUB_WORKSPACE}/.github/scripts/evidencias.js`;
+            // Solo pasa en la PR que introduce esta comprobación: la rama destino aún no tiene el script.
+            if (!fs.existsSync(scriptPath)) {
+              core.notice('La rama destino todavía no tiene .github/scripts/evidencias.js: comprobación omitida.');
+              return;
+            }
+            const { evaluate } = require(scriptPath);
+            const number = context.payload.pull_request.number;
+
+            // Se lee la PR de la API (y no del evento) para tener la descripción y el commit actuales.
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            const reviews = await github.paginate(github.rest.pulls.listReviews, {
+              ...context.repo,
+              pull_number: number,
+              per_page: 100,
+            });
+
+            const result = evaluate({
+              body: pr.body,
+              baseRef: pr.base.ref,
+              author: pr.user.login,
+              headSha: pr.head.sha,
+              reviews: reviews.map((r) => ({
+                user: r.user?.login,
+                state: r.state,
+                body: r.body,
+                commit_id: r.commit_id,
+                submitted_at: r.submitted_at,
+              })),
+            });
+
+            if (!result.applies) {
+              core.info(`La rama destino ${pr.base.ref} no exige evidencias.`);
+              return;
+            }
+
+            const reviewers = result.validReviewers.join(', ') || 'ninguno';
+            await core.summary
+              .addHeading('Evidencias de prueba', 2)
+              .addRaw(`Rama destino: \`${pr.base.ref}\` · Commit: \`${pr.head.sha.slice(0, 7)}\`\n\n`)
+              .addRaw(`Revisores con evidencias: ${reviewers} (${result.validReviewers.length}/${result.required})\n\n`)
+              .addList(result.missing.length ? result.missing : ['✅ Todo en orden'])
+              .write();
+
+            if (result.missing.length) {
+              core.setFailed(`Faltan evidencias:\n- ${result.missing.join('\n- ')}`);
+            }

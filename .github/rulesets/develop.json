@@ -56,6 +56,10 @@
           {
             "context": "Integración (Docker Compose)",
             "integration_id": 15368
+          },
+          {
+            "context": "Evidencias de prueba",
+            "integration_id": 15368
           }
         ]
       }

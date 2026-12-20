@@ -81,6 +81,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 - Toda rama sale de `develop` y se llama `tipo/<nº-issue>-descripcion-corta`: `feature/`, `fix/`, `docs/`, `chore/`.
 - PR a `develop`: 1 aprobación de otra persona, CI en verde, `Closes #N` en la descripción, **squash**.
 - PR `develop` → `main`: 2 aprobaciones (una de Javi, capitán del equipo), **merge commit**.
+- Cada aprobación lleva **evidencias de prueba** del autor y del revisor (`CONTRIBUTING.md`, §Evidencias de prueba).
 - **Conventional Commits** en commits y títulos de PR. PRs pequeñas y de un solo propósito; si cambia una decisión de arquitectura, la PR incluye su ADR.
 - No modifiques `.github/CODEOWNERS`, `.github/rulesets/` ni el CI sin una issue que lo pida.
 
@@ -124,7 +125,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 7. Antes de tocar algo, lee el README de la carpeta y el ADR relacionado. Respeta la estructura del §2.
 8. Usa el glosario de `PROJECT_INFO.md`. No crees sinónimos.
 9. Responde al equipo en **español**.
-10. **Ejecuta las pruebas** que apliquen antes de entregar y di en la PR qué has ejecutado y el resultado.
+10. **Ejecuta las pruebas** que apliquen antes de entregar y deja las evidencias en la PR: como autor, en `## Criterios de aceptación` y `## Evidencias del autor`; como revisor, en una review con `## Evidencias de revisión`. Formato en `CONTRIBUTING.md` (§Evidencias de prueba).
 
 ### Documentación (`docs/`)
 - Índice: `docs/00 Data Project.md`.
