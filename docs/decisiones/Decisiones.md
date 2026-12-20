@@ -18,3 +18,4 @@ Una nota por decisión de arquitectura o stack, con la plantilla `_plantillas/AD
 | [ADR-003](<ADR-003 - Modelo entidad-relación del MVP.md>) | Modelo entidad-relación del MVP: 8 tablas (plantilla del recorrido + personas, unidas por `progreso`) | aceptada |
 | [ADR-004](<ADR-004 - Generacion de datos simulados.md>) | Seed reproducible de 200 profes simuladas con la librería estándar de Python (`db/generate_seed.py`) | propuesta |
 | [ADR-005](<ADR-005 - Ajustes al modelo entidad-relación tras la revisión QA.md>) | Ajustes al modelo tras la revisión QA: `profesor` como inscripción, `activo`, estados del caso (`activa`, `pausada`, `abandono`, `trabajando`), UNIQUE, coherencia y RGPD | aceptada |
+| [ADR-006](<ADR-006 - Evidencias de prueba en las pull requests.md>) | Evidencias de prueba del autor y de los revisores en cada PR, comprobadas por el check «Evidencias de prueba» | propuesta |
