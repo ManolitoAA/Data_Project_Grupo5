@@ -32,6 +32,7 @@ header{border-bottom:6px solid var(--blue)}
 </style>
 <header>
  <div class="wrap top">
+  <p style="margin:0;padding:10px 14px;border-left:4px solid var(--amber);background:#fff8e1;color:#5d4037;font-size:15px"><b>Modelo del 17/12.</b> Los ajustes vigentes (estados del caso <code>activa | pausada | abandono | trabajando</code>, Usuario 1 – 0..N Profesor, <code>activo</code>, <code>estado_desde</code>, <code>es_final</code>, UNIQUE…) están en el ADR-005 y en el diagrama ER <code>docs/Modelo_Datos/modelo_er.svg</code>, que son la referencia del esquema.</p>
   <h1>Modelo de datos del MVP: 8 tablas, dos ramas y un cruce</h1>
   <p>La plantilla dice <b>cómo es el camino</b> (País → Programa → Fase → Tarea). La profe dice <b>dónde va</b> (Usuario → Profesor). <b>Progreso</b> une las dos y guarda las fechas de las que salen duraciones y percentiles. Pulsa cualquier tabla del mapa para ver sus atributos y por qué está así.</p>
   <div class="legend">
@@ -142,7 +143,7 @@ const E=[
 {id:'profesor',n:'Profesor',g:'personas',x:330,y:50,sub:'el caso de seguimiento',
  def:'Cada profe que acompaña Profes Nómadas en su proceso hacia Irlanda. Sin datos personales.',
  why:'Separado de Usuario porque el staff entra a la app pero no tiene caso que seguir. Aquí vive lo que se mide: qué ruta sigue, desde cuándo y cómo terminó.',
- a:[['id','int','PK','Identificador.'],['usuario_id','int','FK','Su usuario de acceso (relación 1 – 0..1).'],['programa_id','int','FK','La ruta que sigue. De aquí salen sus fases y tareas.'],['fecha_inicio','date','','Cuándo empezó con Profes Nómadas. Punto de partida de todas las duraciones.'],['estado','varchar','','activa | llegó | abandono | pausada. Todas terminan en un estado final.'],['origen','varchar','','histórico | app. Distingue lo que vino del CSV de lo que entra por la app.'],['codigo_historico','varchar','','El id de la profe en el CSV, para poder trazar el ETL.'],['ciudad','varchar','','Opcional. Dónde termina trabajando o viviendo; se rellena al final del proceso.'],['creado_en','timestamptz','','Cuándo se creó el registro.']]},
+ a:[['id','int','PK','Identificador.'],['usuario_id','int','FK','Su usuario de acceso (relación 1 – 0..1).'],['programa_id','int','FK','La ruta que sigue. De aquí salen sus fases y tareas.'],['fecha_inicio','date','','Cuándo empezó con Profes Nómadas. Punto de partida de todas las duraciones.'],['estado','varchar','','activa | pausada | abandono | trabajando. Abiertos: activa y pausada; cierres: abandono (sin éxito) y trabajando (con éxito). Ver ADR-005.'],['origen','varchar','','histórico | app. Distingue lo que vino del CSV de lo que entra por la app.'],['codigo_historico','varchar','','El id de la profe en el CSV, para poder trazar el ETL.'],['ciudad','varchar','','Opcional. Dónde termina trabajando o viviendo; se rellena al final del proceso.'],['creado_en','timestamptz','','Cuándo se creó el registro.']]},
 {id:'pais',n:'País',g:'plantilla',x:760,y:20,sub:'destino',
  def:'País de destino al que se lleva a las profes. Hoy solo Irlanda.',
  why:'El reto pide añadir países sin tocar código. Es una tabla mínima que ahorra rehacer el modelo después. Es la raíz del recorrido: no depende de nadie.',
@@ -202,8 +203,8 @@ const OUT=[
 ];
 const OPEN=[
  ['Profes del histórico y usuario_id','Con la relación 1 – 0..1, cada profe necesita usuario. Propuesta: crear un usuario técnico inactivo para las 120 del CSV.'],
- ['Lista exacta de estados','De Profesor (activa, llegó, abandono, pausada) y de Progreso. ¿Cuándo una profe pasa a abandono?'],
- ['Qué cuenta como «llegó a Irlanda»','Qué tarea hito marca el éxito. Validarlo con Sonia.'],
+ ['Lista exacta de estados','De Profesor (activa, pausada, abandono, trabajando; ADR-005) y de Progreso. ¿Cuándo una profe pasa a abandono?'],
+ ['Cuándo termina un caso con éxito','Propuesta (ADR-005): al validar la tarea de éxito «Empieza a trabajar» (estado trabajando), no al llegar a Irlanda. Validarlo con Sonia.'],
  ['Primaria y secundaria','En el CSV van juntas; en la app serían dos programas. ¿A cuál va cada profe histórica?'],
  ['Datos fuera de orden o fiabilidad baja','5 profes con hitos fuera de orden y 6 filas dudosas: ¿se cargan, se marcan o se descartan?']
 ];

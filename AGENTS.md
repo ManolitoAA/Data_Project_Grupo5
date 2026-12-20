@@ -71,7 +71,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 
 ### Idioma
 - **Código en inglés**: variables, funciones, clases, endpoints, ramas.
-- **Base de datos en español**: tablas, columnas y valores de estado se llaman exactamente como en `docs/arquitectura/Modelo de datos.html` (`profesor`, `fase_id`, `fecha_real`, `'llegó'`…). Así el esquema, el seed y el diagrama E-R hablan el mismo idioma. En el SQL se usan tal cual; no se traducen ni se crean alias en inglés.
+- **Base de datos en español**: tablas, columnas y valores de estado se llaman exactamente como en el diagrama ER `docs/Modelo_Datos/modelo_er.svg` y el ADR-005 (`profesor`, `fase_id`, `fecha_real`, `'trabajando'`…). Así el esquema, el seed y el diagrama E-R hablan el mismo idioma. En el SQL se usan tal cual; no se traducen ni se crean alias en inglés.
 - **Títulos en inglés**: commits, PRs e issues (`feat(api): add phase progress endpoint`). **Descripción en español**: cuerpo del commit, de la PR y de la issue.
 - **Documentación, ADRs, comentarios de negocio y conversación con el equipo en español.**
 - Fuera de la base de datos, los términos del glosario se traducen siempre igual en el código (`teacher`, `program`, `profile`, `phase`, `task`, `material`, `lead`).
