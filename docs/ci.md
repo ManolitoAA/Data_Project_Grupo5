@@ -84,6 +84,7 @@ Workflow aparte: [`.github/workflows/evidencias.yml`](../.github/workflows/evide
 - **Cuándo se ejecuta:** al abrir, editar o actualizar una PR hacia `develop` o `main`, y cada vez que alguien envía, edita o anula una review. Es normal que esté en rojo hasta que llega la última aprobación con evidencias.
 - **Seguridad:** el script se lee de la rama destino, no de la PR, para que una PR no pueda relajar su propia comprobación. En la PR que lo introduce (la rama destino aún no lo tiene) se omite con un aviso.
 - **Resultado:** el motivo del fallo aparece en el check y en el resumen de la ejecución.
+- **Tests de la lógica:** `node --test .github/scripts/evidencias.test.js` (16 casos, con el runner que trae Node; sin dependencias).
 - **Obligatorio:** solo bloquea el merge si está en los rulesets de `develop` y `main` como check requerido (`Evidencias de prueba`). Lo añade un administrador; ver [configuracion-repo.md](configuracion-repo.md).
 
 ## Versiones fijadas
