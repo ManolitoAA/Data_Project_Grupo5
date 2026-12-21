@@ -19,3 +19,5 @@ Una nota por decisión de arquitectura o stack, con la plantilla `_plantillas/AD
 | [ADR-004](<ADR-004 - Generacion de datos simulados.md>) | Seed reproducible de 200 profes simuladas con la librería estándar de Python (`db/generate_seed.py`) | propuesta |
 | [ADR-005](<ADR-005 - Ajustes al modelo entidad-relación tras la revisión QA.md>) | Ajustes al modelo tras la revisión QA: `profesor` como inscripción, `activo`, estados del caso (`activa`, `pausada`, `abandono`, `trabajando`), UNIQUE, coherencia y RGPD | aceptada |
 | [ADR-006](<ADR-006 - Evidencias de prueba en las pull requests.md>) | Evidencias de prueba del autor y de los revisores en cada PR, comprobadas por el check «Evidencias de prueba» | propuesta |
+| [ADR-007](<ADR-007 - Tecnologia de frontend.md>) | Frontend con React + Vite en versión mínima (CSS propio, `fetch` nativo, sin librerías de UI ni gestor de estado) | propuesta |
+| [ADR-008](<ADR-008 - Regla del semaforo.md>) | Semáforo Normal / Más lento / Parado comparando los días en la fase con el p75 y el p90 de esa fase (`percentile_cont`), mínimo 20 casos | propuesta |

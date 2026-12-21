@@ -1,0 +1,220 @@
+import { useEffect, useState } from 'react'
+import { getTeacherJourney, setTaskCompleted } from './api.js'
+import TrafficLight from './components/TrafficLight.jsx'
+import ProgressBar from './components/ProgressBar.jsx'
+import PhaseTimeline from './components/PhaseTimeline.jsx'
+import TaskChecklist, { countDoneTasks } from './components/TaskChecklist.jsx'
+
+const PACE_MESSAGES = {
+  on_track: 'Vas al ritmo de la mayoría',
+  slow: 'Esta fase suele llevar algo más; sigue así',
+  stalled: 'Llevas un tiempo aquí. Escríbenos si te has atascado',
+}
+// shortcut: the next step is decided here from the mock; with the API this rule lives in the backend.
+function getTeamNextStep(journey, phase) {
+  const hasRejected = phase.tasks.some((task) => task.progressStatus === 'rechazada')
+  const dependsOnTeacher = /\bde ti\b/.test(phase.dependsOn ?? '')
+  if (journey.pace === 'stalled') return 'Escríbele para saber si se ha atascado'
+  if (journey.pace === 'on_track') return hasRejected ? 'Recuérdale la tarea rechazada' : 'Nada que hacer por ahora'
+  if (hasRejected) return 'Recuérdale la tarea rechazada'
+  if (dependsOnTeacher) return 'Recuérdale lo que tiene pendiente'
+  return 'Espera externa: no depende de ella'
+}
+
+function describeThreshold(journey, phase) {
+  if (journey.pace === 'stalled') return `9 de cada 10 profes la acaban en ${phase.stalledDays}`
+  return `3 de cada 4 profes la acaban en ${phase.normalDays}`
+}
+
+function TaskSummary({ phase }) {
+  const rejected = phase.tasks.filter((task) => task.progressStatus === 'rechazada').length
+  const waiting = phase.tasks.filter((task) => task.progressStatus === 'completada' && task.requiresValidation).length
+  if (!rejected && !waiting) return null
+  return (
+    <p className="status__summary">
+      {rejected > 0 && <span className="tag tag--rejected">{rejected} rechazada{rejected > 1 ? 's' : ''}</span>}
+      {waiting > 0 && <span className="tag tag--wait">{waiting} pendiente{waiting > 1 ? 's' : ''} de validar</span>}
+    </p>
+  )
+}
+const SAVE_ERROR = 'No hemos podido guardar el cambio. Inténtalo de nuevo.'
+const LOAD_ERROR = 'No hemos podido cargar tu proceso. Recarga la página en un momento.'
+
+function withTaskStatus(journey, taskId, isCompleted) {
+  const phases = journey.phases.map((phase) => ({
+    ...phase,
+    tasks: phase.tasks.map((task) =>
+      task.id === taskId ? { ...task, progressStatus: isCompleted ? 'completada' : null, note: null } : task,
+    ),
+  }))
+  return { ...journey, phases }
+}
+
+function Header({ program }) {
+  return (
+    <header className="app-header">
+      <p className="brand">Profes <span className="brand__star" aria-hidden="true">★</span> Nómadas</p>
+      {program && <p className="app-header__meta">{program} · Irlanda</p>}
+    </header>
+  )
+}
+
+function StatusCard({ journey, currentPhase, isTeamView }) {
+  if (journey.status === 'trabajando') {
+    return (
+      <section className="card card--hero" aria-labelledby="status-title">
+        <h1 id="status-title" className="status__title">{isTeamView ? 'Ya trabaja en Irlanda' : '¡Ya estás trabajando en Irlanda!'}</h1>
+        <p className="status__pace status__pace--on_track">{isTeamView ? 'Recorrido completado.' : 'Has completado todo el recorrido. Enhorabuena.'}</p>
+        <ProgressBar percent={journey.progressPercent} />
+      </section>
+    )
+  }
+  if (journey.status === 'pausada') {
+    return (
+      <section className="card card--hero" aria-labelledby="status-title">
+        <h1 id="status-title" className="status__title">{isTeamView ? 'Proceso en pausa' : 'Tu proceso está en pausa'}</h1>
+        <p className="status__day">
+          {isTeamView ? 'Lo dejó en ' : 'Lo dejaste en '}<strong>{currentPhase.name}</strong>.
+          {isTeamView ? ' Sin semáforo mientras esté pausada.' : ' Cuando quieras retomarlo, escríbenos y lo reactivamos.'}
+        </p>
+        <ProgressBar percent={journey.progressPercent} />
+      </section>
+    )
+  }
+  if (isTeamView) {
+    return (
+      <section className="card card--hero" aria-labelledby="status-title">
+        <h1 id="status-title" className="status__title">Está en <strong>{currentPhase.name}</strong></h1>
+        <TrafficLight pace={journey.pace} />
+        <p className="status__day">
+          {journey.daysInCurrentPhase} días en {currentPhase.name}
+          <span className="status__normal"> · {describeThreshold(journey, currentPhase)}</span>
+        </p>
+        <TaskSummary phase={currentPhase} />
+        <p className="status__next"><strong>Siguiente paso:</strong> {getTeamNextStep(journey, currentPhase)}</p>
+        <ProgressBar percent={journey.progressPercent} />
+      </section>
+    )
+  }
+  return (
+    <section className="card card--hero" aria-labelledby="status-title">
+      <h1 id="status-title" className="status__title">
+        Estás en <strong>{currentPhase.name}</strong>
+      </h1>
+      <p className="status__day">
+        {journey.daysInCurrentPhase} días en esta fase
+        {currentPhase.normalDays && <span className="status__normal"> · la mayoría tarda hasta {currentPhase.normalDays}</span>}
+      </p>
+      <p className={`status__pace status__pace--${journey.pace}`}>{PACE_MESSAGES[journey.pace]}</p>
+      {currentPhase.dependsOn && (
+        <p className="status__depends">Ahora depende <strong>{currentPhase.dependsOn}</strong></p>
+      )}
+      <ProgressBar percent={journey.progressPercent} />
+    </section>
+  )
+}
+
+function NextPhaseCard({ phases, currentPhase }) {
+  const nextPhase = phases.find((phase) => phase.order > currentPhase.order)
+  return (
+    <section className="card" aria-labelledby="next-title">
+      <h2 id="next-title" className="eyebrow">Lo siguiente</h2>
+      <p className="next__name">{nextPhase ? nextPhase.name : 'Es la última fase: después, ¡a trabajar!'}</p>
+    </section>
+  )
+}
+
+export default function TeacherProgress({ teacherCode, isTeamView = false }) {
+  const [journey, setJourney] = useState(undefined)
+  const [selectedPhaseId, setSelectedPhaseId] = useState(null)
+  const [errorMessage, setErrorMessage] = useState('')
+
+  useEffect(() => {
+    getTeacherJourney(teacherCode)
+      .then((loaded) => {
+        setJourney(loaded)
+        setSelectedPhaseId(loaded?.currentPhaseId ?? null)
+      })
+      .catch(() => setErrorMessage(LOAD_ERROR))
+  }, [teacherCode])
+
+  async function handleToggle(taskId, isCompleted) {
+    const previous = journey
+    setErrorMessage('')
+    setJourney(withTaskStatus(journey, taskId, isCompleted))
+    try {
+      setJourney(await setTaskCompleted(teacherCode, taskId, isCompleted))
+    } catch {
+      setJourney(previous)
+      setErrorMessage(SAVE_ERROR)
+    }
+  }
+
+  if (journey === undefined) {
+    return (
+      <div className="page">
+        <Header />
+        {errorMessage
+          ? <p className="card notice notice--error" role="alert">{errorMessage}</p>
+          : <p className="card notice" role="status">{isTeamView ? 'Cargando el proceso…' : 'Cargando tu proceso…'}</p>}
+      </div>
+    )
+  }
+
+  if (journey === null) {
+    return (
+      <div className="page">
+        <Header />
+        <section className="card notice" role="alert">
+          <h1 className="status__title">No encontramos ese código</h1>
+          <p>Revisa el enlace que te enviamos o escríbenos y te ayudamos.</p>
+        </section>
+      </div>
+    )
+  }
+
+  const phases = [...journey.phases].sort((a, b) => a.order - b.order)
+  const currentPhase = phases.find((phase) => phase.id === journey.currentPhaseId)
+  const selectedPhase = phases.find((phase) => phase.id === selectedPhaseId) ?? currentPhase
+  const isWorking = journey.status === 'trabajando'
+  const checklistTitle = selectedPhase.id === currentPhase.id && !isWorking
+    ? 'Tareas de esta fase'
+    : `Tareas de ${selectedPhase.name}`
+
+  return (
+    <div className="page">
+      <Header program={journey.program} />
+      {isTeamView && (
+        <div className="team-banner" role="note">
+          <a className="team-banner__back" href="?vista=admin">← Volver al panel</a>
+          <p className="team-banner__text">Vista del equipo · <strong>{journey.teacherCode}</strong> · solo lectura</p>
+        </div>
+      )}
+      <main className="teacher-layout">
+        <div className="teacher-layout__main">
+          <StatusCard journey={journey} currentPhase={currentPhase} isTeamView={isTeamView} />
+
+          <section className="card" aria-labelledby="tasks-title">
+            <div className="card__head">
+              <h2 id="tasks-title" className="eyebrow">{checklistTitle}</h2>
+              {selectedPhase.tasks.length > 0 && (
+                <span className="task-count" aria-label={`${countDoneTasks(selectedPhase.tasks)} de ${selectedPhase.tasks.length} tareas hechas`}>
+                  {countDoneTasks(selectedPhase.tasks)}/{selectedPhase.tasks.length}
+                </span>
+              )}
+            </div>
+            {errorMessage && <p className="notice notice--error" role="alert">{errorMessage}</p>}
+            <TaskChecklist tasks={selectedPhase.tasks} onToggle={handleToggle} isReadOnly={isTeamView} />
+          </section>
+
+          {!isWorking && <NextPhaseCard phases={phases} currentPhase={currentPhase} />}
+        </div>
+
+        <nav className="card teacher-layout__side" aria-labelledby="journey-title">
+          <h2 id="journey-title" className="eyebrow">{isTeamView ? 'Recorrido' : 'Tu recorrido'}</h2>
+          <PhaseTimeline phases={phases} selectedPhaseId={selectedPhase.id} onSelect={setSelectedPhaseId} />
+        </nav>
+      </main>
+    </div>
+  )
+}

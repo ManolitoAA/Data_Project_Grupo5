@@ -61,7 +61,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 | Levantar todo en local | `docker compose up -d` |
 | Tests backend | `pytest src/backend` |
 | Lint / formato backend | `ruff format src/backend && ruff check src/backend` |
-| Arrancar frontend | ⏳ |
+| Arrancar frontend | `cd src/frontend && npm ci && npm run dev` |
 | Plan de infraestructura | `cd infra && terraform plan` |
 | Actualizar grafo de conocimiento | `graphify update .` |
 
