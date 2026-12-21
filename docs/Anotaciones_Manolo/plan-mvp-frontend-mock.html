@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · Mock MVP frontend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#fbf3e2;--surface:#fff;--ink:#2e2a24;--muted:#6b645a;--accent:#e94a4a;--accent-soft:#dfbcdb;--sage:#768f75;--ok:#4f7a4e;--warn:#b7791f;--stop:#a3262a;--line:#eae6df;--r:18px}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+  h1,b,.k{font-family:Poppins,system-ui,sans-serif}
+  h1{font-size:1.7rem;font-weight:700;color:var(--accent);margin:0 0 4px}
+  header.top{background:linear-gradient(180deg,#f3dcef,var(--bg));padding:28px 16px 8px}
+  .vbtn{border:0;border-radius:999px;background:var(--accent);color:#fff;font:600 .9rem Poppins,sans-serif;padding:8px 8px 8px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:transform .12s}
+  .vbtn::after{content:"→";display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--accent)}
+  .vbtn:hover{transform:translateY(-2px)} .vbtn:active{transform:translateY(1px)}
+  .sub{color:var(--muted);margin:0 0 20px}
+  nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+  nav button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 14px;border-radius:999px;font:inherit;cursor:pointer;min-height:44px;transition:transform .12s}
+  nav button:hover{transform:translateY(-2px)} nav button:active{transform:translateY(1px)}
+  nav button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  section{display:none} section.on{display:block}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .k{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+  code{background:#efe9de;padding:1px 6px;border-radius:6px;font-size:.9em}
+  .flow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .flow:last-child{border:0}
+  .clicks{min-width:56px;text-align:center;font-weight:700;font-size:1.3rem;color:var(--accent)}
+  .how{color:var(--muted);font-size:.9rem;display:none} .flow.open .how{display:block}
+  .who{display:inline-block;font-size:.75rem;padding:2px 10px;border-radius:999px;background:var(--accent-soft);color:var(--ink);margin-right:6px}
+  .who.eq{background:#dfe8de;color:var(--ok)}
+  /* mini mock */
+  .phone{max-width:360px;margin:0 auto;border:8px solid var(--ink);border-radius:28px;padding:14px;background:var(--bg)}
+  .bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+  .bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .task{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+  .task input{width:22px;height:22px;accent-color:var(--accent);margin-top:2px}
+  .tag{font-size:.75rem;padding:1px 8px;border-radius:99px;background:#efe9de;color:var(--muted)}
+  .tag.wait{background:#f6e7c9;color:#7a5210} .tag.no{background:#f8e1de;color:var(--stop)}
+  .phases{display:flex;gap:6px;margin-top:10px}
+  .phases span{flex:1;font-size:.7rem;text-align:center;padding:6px 2px;border-radius:8px;background:var(--line);color:var(--muted)}
+  .phases .done{background:#dfe8de;color:var(--ok)} .phases .cur{background:var(--accent);color:#fff}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  table{width:100%;border-collapse:collapse;font-size:.9rem} td{padding:8px 4px;border-bottom:1px solid var(--line)}
+  .dist div{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.85rem}
+  .dist b{display:block;height:14px;background:var(--accent-soft);border-radius:99px}
+  ol.tasks{padding:0;list-style:none;counter-reset:t}
+  ol.tasks li{counter-increment:t;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+  ol.tasks li::before{content:counter(t);flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+  ul{padding-left:20px} li{margin:4px 0}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div style="max-width:860px;margin:0 auto"><h1>Profes ★ nómadas · Mock del MVP</h1>
+  <p class="sub">React + Vite · datos simulados · sin API todavía · issues #5 y #6 · estética de profesnomadas.com</p></div></header>
+<main>
+
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="resumen">Resumen</button>
+    <button role="tab" aria-selected="false" data-tab="flujos">Flujos y clics</button>
+    <button role="tab" aria-selected="false" data-tab="profe">Pantalla profe</button>
+    <button role="tab" aria-selected="false" data-tab="equipo">Panel equipo</button>
+    <button role="tab" aria-selected="false" data-tab="tareas">Tareas</button>
+  </nav>
+
+  <section id="resumen" class="on">
+    <div class="grid">
+      <div class="card"><div class="k">Qué</div>Mock navegable de las dos pantallas para enseñar la estética y los flujos. No funciona contra la BBDD.</div>
+      <div class="card"><div class="k">Una sola conexión</div><code>api.js</code> es el único sitio que conoce URLs. <code>VITE_API_URL</code> vacío → mocks; con valor → API real. Las pantallas no cambian.</div>
+      <div class="card"><div class="k">Sin lógica en el front</div>Fase actual, % y semáforo vienen calculados (hoy del mock, mañana de la API). Una regla, un sitio.</div>
+      <div class="card"><div class="k">Mínimo</div>Solo <code>react</code>, <code>react-dom</code> y <code>vite</code>. CSS propio, <code>fetch</code> nativo, sin router ni librería de gráficas.</div>
+    </div>
+    <div class="card"><div class="k">Estética (de profesnomadas.com)</div>Coral <code>#E94A4A</code> para acciones · rosa <code>#DFBCDB</code> suave · crema <code>#FBF3E2</code> de fondo · tinta <code>#2E2A24</code> · salvia <code>#768F75</code>. Poppins en títulos, Figtree en texto. Botones píldora con flecha en círculo, esquinas redondeadas. El semáforo usa tonos propios (verde salvia, ámbar, rojo oscuro) y siempre texto, para no confundirlo con el coral de marca.</div>
+    <div class="card"><div class="k">Estado de la API</div>No existe en ninguna rama (#13 abierta, sin código). Por eso los mocks usan los nombres reales de <code>db/seed.sql</code>.</div>
+  </section>
+
+  <section id="flujos">
+    <p class="sub">Pulsa un flujo para ver cómo se hace.</p>
+    <div class="card" id="flowlist"></div>
+  </section>
+
+  <section id="profe">
+    <p class="sub">Prueba: marca una tarea (1 clic) y mira la barra.</p>
+    <div class="phone">
+      <div class="k">Profes Nómadas · Primaria</div>
+      <div class="card" style="margin-top:8px">
+        <div>Estás en <b>Registro Teaching Council</b> · Día 12</div>
+        <div style="color:var(--ok);font-size:.9rem">Vas al ritmo de la mayoría</div>
+        <div class="bar"><i id="pbar" style="width:40%"></i></div>
+        <div class="k" id="ptxt">40 % del recorrido</div>
+      </div>
+      <div class="card">
+        <div class="k">Tareas de esta fase</div>
+        <label class="task"><input type="checkbox" data-t><span>Envío de documentación <span class="tag">Vídeo</span></span></label>
+        <label class="task"><input type="checkbox" data-t><span>Registro aprobado <span class="tag wait">Pendiente de validar</span></span></label>
+      </div>
+      <div class="card"><div class="k">Lo siguiente</div>Búsqueda de colegio</div>
+      <div class="phases"><span class="done">✓ Preparación</span><span class="cur">Registro</span><span>Colegio</span><span>Llegada</span></div>
+    </div>
+  </section>
+
+  <section id="equipo">
+    <div class="grid">
+      <div class="card"><span class="dot" style="background:var(--ok)"></span><b>7</b> van bien</div>
+      <div class="card"><span class="dot" style="background:var(--warn)"></span><b>3</b> van despacio</div>
+      <div class="card"><span class="dot" style="background:var(--stop)"></span><b>2</b> paradas</div>
+    </div>
+    <div class="card">
+      <div class="k">Profes (paradas primero)</div>
+      <table>
+        <tr><td>P-002</td><td>Crèche</td><td>Trámites y papeles</td><td>41 d</td><td><span class="dot" style="background:var(--stop)"></span>Parada</td></tr>
+        <tr><td>P-007</td><td>Secundaria</td><td>Registro TC</td><td>33 d</td><td><span class="dot" style="background:var(--stop)"></span>Parada</td></tr>
+        <tr><td>P-004</td><td>Primaria</td><td>Búsqueda de colegio</td><td>19 d</td><td><span class="dot" style="background:var(--warn)"></span>Despacio</td></tr>
+      </table>
+    </div>
+    <div class="card" id="queue">
+      <div class="k">Pendientes de validar</div>
+      <div class="task" data-q>P-001 · Registro aprobado <span style="margin-left:auto"><button class="vbtn">Validar</button></span></div>
+      <div class="task" data-q>P-009 · CV adaptado <span style="margin-left:auto"><button class="vbtn">Validar</button></span></div>
+    </div>
+    <div class="card dist">
+      <div class="k">Profes por fase</div>
+      <div><span style="width:140px">Preparación</span><b style="width:60%"></b> 6</div>
+      <div><span style="width:140px">Registro TC</span><b style="width:40%"></b> 4</div>
+      <div><span style="width:140px">Búsqueda</span><b style="width:20%"></b> 2</div>
+    </div>
+  </section>
+
+  <section id="tareas">
+    <ol class="tasks">
+      <li><div><b>Esqueleto y diseño</b><br><span class="sub">Vite + React, tokens CSS (paleta cálida, semáforo, foco, 44 px), README y comando en AGENTS.md.</span></div></li>
+      <li><div><b><code>api.js</code> + mocks</b><br><span class="sub">4 funciones: recorrido de profe, marcar tarea, resumen admin, validar/rechazar. 3 profes de ejemplo + 12 en el panel.</span></div></li>
+      <li><div><b>Pantalla de la profe</b><br><span class="sub">Estado, barra, checklist, «Lo siguiente», recorrido. Casos: código inexistente, fase sin tareas, ya trabajando.</span></div></li>
+      <li><div><b>Panel del equipo</b><br><span class="sub">Contadores, pestañas de programa, lista ordenada, cola de validación, barras por fase.</span></div></li>
+      <li><div><b>Repaso visual</b><br><span class="sub">Capturas a 390 y 1440, teclado, contraste, contar los clics reales.</span></div></li>
+    </ol>
+    <div class="card"><div class="k">Fuera</div>API real, compose, editar fases desde el admin, login, router, librería de gráficas, TypeScript.</div>
+  </section>
+</main>
+<script>
+  const flows = [
+    ["Profe","Saber en qué fase está y si va bien",0,"Es lo primero que ve al abrir el enlace."],
+    ["Profe","Marcar o desmarcar una tarea",1,"Check en la fase actual, ya abierta."],
+    ["Profe","Abrir un material",1,"Chip «Vídeo / PDF» en la tarea."],
+    ["Profe","Ver qué viene después",0,"Tarjeta «Lo siguiente» bajo la checklist."],
+    ["Profe","Ver tareas de una fase pasada",1,"Pulsar la fase en el recorrido."],
+    ["Equipo","Ver quién está parada",0,"Lista ordenada: rojo → ámbar → verde."],
+    ["Equipo","Filtrar por programa",1,"Pestañas Crèche / Primaria / Secundaria."],
+    ["Equipo","Validar una tarea",1,"Botón «Validar» en la cola."],
+    ["Equipo","Rechazar con nota",2,"«Rechazar» → escribir nota → «Enviar» (desactivado sin texto)."]
+  ];
+  document.getElementById('flowlist').innerHTML = flows.map(([w,a,c,h]) =>
+    `<div class="flow" tabindex="0"><div><span class="who ${w==='Equipo'?'eq':''}">${w}</span>${a}<div class="how">${h}</div></div><div class="clicks">${c}</div></div>`).join('');
+  document.querySelectorAll('.flow').forEach(f => { const t=()=>f.classList.toggle('open'); f.onclick=t; f.onkeydown=e=>{if(e.key==='Enter')t()} });
+
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x===b));
+    document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id===b.dataset.tab));
+  });
+
+  document.querySelectorAll('[data-t]').forEach(c => c.onchange = () => {
+    const done = document.querySelectorAll('[data-t]:checked').length;
+    const pct = 40 + done * 10;
+    document.getElementById('pbar').style.width = pct + '%';
+    document.getElementById('ptxt').textContent = pct + ' % del recorrido';
+  });
+
+  document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => b.closest('[data-q]').remove());
+</script>
+</body>
+</html>
