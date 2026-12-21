@@ -15,6 +15,7 @@ Qué es el proyecto (negocio, glosario, equipo): [PROJECT_INFO.md](../PROJECT_IN
 | Negocio | Customer journey, perfiles, flujo del lead, MVP | [Customer Journey](Customer_Journey.md) (de lead a `trabajando`), [MVP](Anotaciones_Joaquin/MVP.md) |
 | Q&A Sonia | Preguntas a negocio y sus respuestas | [dudas_generales](Anotaciones_Joaquin/dudas_generales.md) |
 | Hitos | Fechas y entregables | [Roadmap/Hitos.md](Roadmap/Hitos.md) |
+| Repaso primera entrega | Reunión con el tutor del 21/12: páginas para proyectar y para repasar | [presentacion-tutor.html](presentacion-tutor.html) · [demo-tutor.html](demo-tutor.html) |
 
 ## Notas de partida
 - Manolo: [Anotaciones_Manolo/](Anotaciones_Manolo/) (flujo, perfiles, stack actual, cosas a desarrollar)
