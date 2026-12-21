@@ -59,6 +59,8 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 | Qué | Comando |
 |---|---|
 | Levantar todo en local | `docker compose up -d` |
+| Consola SQL de la BBDD | `docker compose exec db psql -U profes -d profes_nomadas` |
+| Recrear la BBDD desde cero (borra los datos locales) | `docker compose down -v && docker compose up -d` |
 | Tests backend | `pytest src/backend` |
 | Lint / formato backend | `ruff format src/backend && ruff check src/backend` |
 | Arrancar frontend | ⏳ |
