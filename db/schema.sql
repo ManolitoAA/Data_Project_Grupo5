@@ -37,11 +37,13 @@ CREATE TABLE tarea (
     es_hito             boolean      NOT NULL DEFAULT false,
     obligatoria         boolean      NOT NULL DEFAULT true,
     requiere_validacion boolean      NOT NULL DEFAULT false,
-    -- Completar esta tarea cierra el caso como 'trabajando'.
+    -- Tarea de éxito: cuando el staff la valida, el caso puede pasar a 'trabajando' (ADR-005).
     es_final            boolean      NOT NULL DEFAULT false,
     activo              boolean      NOT NULL DEFAULT true,
     creado_en           timestamptz  NOT NULL DEFAULT now(),
-    UNIQUE (fase_id, orden)
+    UNIQUE (fase_id, orden),
+    -- La tarea de éxito tiene que ser un hito que valida el staff.
+    CONSTRAINT tarea_final_es_hito_validado CHECK (NOT es_final OR (es_hito AND requiere_validacion))
 );
 
 CREATE TABLE usuario (
@@ -68,7 +70,9 @@ CREATE TABLE profesor (
     codigo_historico varchar(50),
     ciudad           varchar(100),
     creado_en        timestamptz  NOT NULL DEFAULT now(),
-    UNIQUE (codigo_historico, programa_id)
+    UNIQUE (codigo_historico, programa_id),
+    -- Un estado no puede empezar antes que el caso.
+    CONSTRAINT profesor_estado_desde_valido CHECK (estado_desde >= fecha_inicio)
 );
 -- Una persona puede tener varios casos (uno por programa), pero solo uno abierto a la vez.
 CREATE UNIQUE INDEX profesor_un_caso_abierto ON profesor (usuario_id) WHERE estado IN ('activa', 'pausada');
