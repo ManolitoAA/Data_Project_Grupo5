@@ -2,6 +2,26 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 21/12/2026 · Customer Journey final (#12)
+
+**Hecho**
+- Escribimos `docs/Customer_Journey.md`, el recorrido completo de una profe: lead → pago → las 6 fases de su programa → «Empieza a trabajar». Lo enlazamos desde el índice `00 Data Project.md` y desde `PROJECT_INFO.md`, y en los apuntes de partida dejamos un aviso que apunta a la versión final.
+- Un solo diagrama Mermaid con tres bloques: antes de pagar (lead), las fases de Crèche y las de Primaria y Secundaria, y el estado del caso (`activa`, `pausada`, `abandono`, `trabajando`).
+- Una tabla por programa con, para cada fase, de quién depende, sus tareas, qué hace la profe, qué hace el equipo y qué herramienta se usa hoy. Añadimos qué sustituye la app y los puntos de ansiedad que tiene que vigilar el semáforo.
+
+**Decisiones y porqué**
+- El recorrido termina en «Empieza a trabajar» (estado `trabajando`) y no en «Llega a Irlanda», como dice el ADR-005: muchas profes ya viven en Irlanda.
+- Usamos las 6 fases por programa de la presentación de Sonia (diapositivas 3 y 4), con 2-4 tareas cada una, sacadas del texto de sus diapositivas. Es el punto de partida del MVP: son datos y Sonia los cambia desde el admin.
+- «Llega a Irlanda» no es obligatoria: la hace quien viene de España. En Primaria y Secundaria la fase se llama «Mudanza y alta» porque el alta en Educación la hacen todas.
+- La primera fase de Crèche se llama «Conoce el proceso» (Sonia la llama «Punto de partida»): dice lo que pasa en ella y es donde más se atasca la profe, que tarda de 3 a 10 semanas en mandar el primer CV.
+- Quien quiere cambiar de programa (por ejemplo, de Crèche a Primaria) entra como nueva, desde el principio: las exigencias de cada programa son muy distintas. Se abre un caso nuevo y el anterior se queda como estaba.
+- En el documento no explicamos cómo se calcula el semáforo: está en el ADR-005. Aquí solo van los puntos de atasco que tiene que vigilar.
+- Un solo diagrama, para ver el recorrido entero de un vistazo. Los apuntes de `Anotaciones_Joaquin/Customer_Journey.md` se quedan como borrador de partida.
+
+**Pendiente**
+- Confirmar con Sonia las tareas de cada fase y la herramienta que usa hoy en cada una.
+- Comprobar en GitHub que el diagrama se dibuja bien.
+
 ## 20/12/2026 · Estados del caso, revisión externa y evidencias de prueba en las PR
 
 **Hecho**
@@ -23,6 +43,7 @@ Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda
   - Quitamos una ruta local del documento del 17/12 y le añadimos un aviso de documento histórico.
   - El índice `00 Data Project.md` enlaza ahora el diagrama, `Modelo_Datos/`, las decisiones pendientes y esta bitácora.
 - Ajustamos el diagrama, `revision_modelo_er.md` (punto 5, con su consulta de QA), `qa_seed.md` (punto 8) y `Decisiones_pendientes.md` (#2, #3, #6 nueva y seis preguntas para Sonia, S1-S6).
+- La PR #27 (`Closes #25`) entró en `develop` (a198135), aprobada por Rafa con sus evidencias de revisión sobre el commit que resolvía el conflicto de `Decisiones.md`.
 
 **Decisiones y porqué**
 - Estado de éxito `trabajando` y no `llegó`: en el CSV de Sonia, «Llega a Irlanda» y «Empieza a trabajar» son hitos distintos, y hay profes que ya viven en Irlanda y contratan para cambiar de programa. Se guarda como estado (y no en una vista) para que el caso diga si está abierto o cerrado y cómo terminó; la API solo lo permite con la tarea de éxito validada.
@@ -39,6 +60,7 @@ Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda
 **Problemas y cómo se resolvieron**
 - Dijimos por error que la PR #22 entró sin revisión: tenía 3 aprobaciones (Manolo, Laura y Rafa). Las que entraron sin review fueron la #17 (a `main`) y las de configuración #18 y #20.
 - `AGENTS.md` apuntaba al HTML del 17/12 como fuente de los nombres, y ese HTML no recogía la revisión QA: quien construyese el esquema habría usado el modelo viejo. Lo resolvimos cambiando la referencia al diagrama y al ADR-005.
+- Al traer `develop` a la rama del #25, `Decisiones.md` dio conflicto con la PR #26, que ya había entrado. Nos quedamos con los cambios de las dos («Accept both» en GitHub Desktop).
 
 **Pendiente**
 - Mandar al grupo: a Javier (#2), la tabla «Decisión» del ADR-005 como lista de comprobación; a Laura (#9), los cambios del seed (`qa_seed.md`) y la tabla «hito del CSV → fase y tarea»; a Manolo, que aplique ya los rulesets con el check de evidencias obligatorio.
