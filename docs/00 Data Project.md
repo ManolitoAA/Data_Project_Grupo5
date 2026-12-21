@@ -8,14 +8,17 @@ Qué es el proyecto (negocio, glosario, equipo): [PROJECT_INFO.md](../PROJECT_IN
 | Sección | Qué va | Entrada |
 |---|---|---|
 | Decisiones | ADRs: stack, tipo de BBDD, Cloud Run, Terraform… | [decisiones/Decisiones.md](decisiones/Decisiones.md) |
-| Arquitectura | Modelo de datos (ER), diagramas, API, despliegue | [Modelo de datos](<arquitectura/Modelo de datos.html>) |
-| Negocio | Customer journey, perfiles, flujo del lead, MVP | [Customer_Journey](Anotaciones_Joaquin/Customer_Journey.md), [MVP](Anotaciones_Joaquin/MVP.md) |
+| Arquitectura | Modelo de datos (ER), diagramas, API, despliegue | [Diagrama ER vigente](Modelo_Datos/modelo_er.svg) · [Modelo de datos del 17/12](<arquitectura/Modelo de datos.html>) |
+| Modelo de datos | Modelo acordado, revisión QA del ER y del seed | [Modelo_Datos/](Modelo_Datos/): [revisión del ER](Modelo_Datos/revision_modelo_er.md) · [QA del seed](Modelo_Datos/qa_seed.md) |
+| Pendientes | Decisiones abiertas y preguntas para Sonia | [Decisiones_pendientes.md](Decisiones_pendientes.md) |
+| Bitácora | Qué hemos hecho, decidido y aprendido, por fecha | [bitacora.md](bitacora.md) |
+| Negocio | Customer journey, perfiles, flujo del lead, MVP | [Customer Journey](Customer_Journey.md) (de lead a `trabajando`), [MVP](Anotaciones_Joaquin/MVP.md) |
 | Q&A Sonia | Preguntas a negocio y sus respuestas | [dudas_generales](Anotaciones_Joaquin/dudas_generales.md) |
 | Hitos | Fechas y entregables | [Roadmap/Hitos.md](Roadmap/Hitos.md) |
 
 ## Notas de partida
 - Manolo: [Anotaciones_Manolo/](Anotaciones_Manolo/) (flujo, perfiles, stack actual, cosas a desarrollar)
-- Joaquín: [Customer_Journey](Anotaciones_Joaquin/Customer_Journey.md) · [MVP](Anotaciones_Joaquin/MVP.md) · [UX_Ideas](Anotaciones_Joaquin/UX_Ideas.md) · [dudas_generales](Anotaciones_Joaquin/dudas_generales.md)
+- Joaquín: [Customer_Journey (borrador)](Anotaciones_Joaquin/Customer_Journey.md) · [MVP](Anotaciones_Joaquin/MVP.md) · [UX_Ideas](Anotaciones_Joaquin/UX_Ideas.md) · [dudas_generales](Anotaciones_Joaquin/dudas_generales.md)
 - Presentación del reto: [PDF_Edem/](PDF_Edem/)
 
 ## Convenciones

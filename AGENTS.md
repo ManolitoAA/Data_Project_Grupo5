@@ -71,7 +71,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 
 ### Idioma
 - **Código en inglés**: variables, funciones, clases, endpoints, ramas.
-- **Base de datos en español**: tablas, columnas y valores de estado se llaman exactamente como en `docs/arquitectura/Modelo de datos.html` (`profesor`, `fase_id`, `fecha_real`, `'llegó'`…). Así el esquema, el seed y el diagrama E-R hablan el mismo idioma. En el SQL se usan tal cual; no se traducen ni se crean alias en inglés.
+- **Base de datos en español**: tablas, columnas y valores de estado se llaman exactamente como en el diagrama ER `docs/Modelo_Datos/modelo_er.svg` y el ADR-005 (`profesor`, `fase_id`, `fecha_real`, `'trabajando'`…). Así el esquema, el seed y el diagrama E-R hablan el mismo idioma. En el SQL se usan tal cual; no se traducen ni se crean alias en inglés.
 - **Títulos en inglés**: commits, PRs e issues (`feat(api): add phase progress endpoint`). **Descripción en español**: cuerpo del commit, de la PR y de la issue.
 - **Documentación, ADRs, comentarios de negocio y conversación con el equipo en español.**
 - Fuera de la base de datos, los términos del glosario se traducen siempre igual en el código (`teacher`, `program`, `profile`, `phase`, `task`, `material`, `lead`).
@@ -81,6 +81,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 - Toda rama sale de `develop` y se llama `tipo/<nº-issue>-descripcion-corta`: `feature/`, `fix/`, `docs/`, `chore/`.
 - PR a `develop`: 1 aprobación de otra persona, CI en verde, `Closes #N` en la descripción, **squash**.
 - PR `develop` → `main`: 2 aprobaciones (una de Javi, capitán del equipo), **merge commit**.
+- Cada aprobación lleva **evidencias de prueba** del autor y del revisor (`CONTRIBUTING.md`, §Evidencias de prueba).
 - **Conventional Commits** en commits y títulos de PR. PRs pequeñas y de un solo propósito; si cambia una decisión de arquitectura, la PR incluye su ADR.
 - No modifiques `.github/CODEOWNERS`, `.github/rulesets/` ni el CI sin una issue que lo pida.
 
@@ -124,7 +125,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 7. Antes de tocar algo, lee el README de la carpeta y el ADR relacionado. Respeta la estructura del §2.
 8. Usa el glosario de `PROJECT_INFO.md`. No crees sinónimos.
 9. Responde al equipo en **español**.
-10. **Ejecuta las pruebas** que apliquen antes de entregar y di en la PR qué has ejecutado y el resultado.
+10. **Ejecuta las pruebas** que apliquen antes de entregar y deja las evidencias en la PR: como autor, en `## Criterios de aceptación` y `## Evidencias del autor`; como revisor, en una review con `## Evidencias de revisión`. Formato en `CONTRIBUTING.md` (§Evidencias de prueba).
 
 ### Documentación (`docs/`)
 - Índice: `docs/00 Data Project.md`.

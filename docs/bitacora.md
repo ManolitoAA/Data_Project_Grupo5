@@ -1,0 +1,114 @@
+# Bitácora del proyecto · Profes Nómadas (Grupo 5)
+
+Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
+
+## 21/12/2026 · Customer Journey final (#12)
+
+**Hecho**
+- Escribimos `docs/Customer_Journey.md`, el recorrido completo de una profe: lead → pago → las 6 fases de su programa → «Empieza a trabajar». Lo enlazamos desde el índice `00 Data Project.md` y desde `PROJECT_INFO.md`, y en los apuntes de partida dejamos un aviso que apunta a la versión final.
+- Un solo diagrama Mermaid con tres bloques: antes de pagar (lead), las fases de Crèche y las de Primaria y Secundaria, y el estado del caso (`activa`, `pausada`, `abandono`, `trabajando`).
+- Una tabla por programa con, para cada fase, de quién depende, sus tareas, qué hace la profe, qué hace el equipo y qué herramienta se usa hoy. Añadimos qué sustituye la app y los puntos de ansiedad que tiene que vigilar el semáforo.
+
+**Decisiones y porqué**
+- El recorrido termina en «Empieza a trabajar» (estado `trabajando`) y no en «Llega a Irlanda», como dice el ADR-005: muchas profes ya viven en Irlanda.
+- Usamos las 6 fases por programa de la presentación de Sonia (diapositivas 3 y 4), con 2-4 tareas cada una, sacadas del texto de sus diapositivas. Es el punto de partida del MVP: son datos y Sonia los cambia desde el admin.
+- «Llega a Irlanda» no es obligatoria: la hace quien viene de España. En Primaria y Secundaria la fase se llama «Mudanza y alta» porque el alta en Educación la hacen todas.
+- La primera fase de Crèche se llama «Conoce el proceso» (Sonia la llama «Punto de partida»): dice lo que pasa en ella y es donde más se atasca la profe, que tarda de 3 a 10 semanas en mandar el primer CV.
+- Quien quiere cambiar de programa (por ejemplo, de Crèche a Primaria) entra como nueva, desde el principio: las exigencias de cada programa son muy distintas. Se abre un caso nuevo y el anterior se queda como estaba.
+- En el documento no explicamos cómo se calcula el semáforo: está en el ADR-005. Aquí solo van los puntos de atasco que tiene que vigilar.
+- Un solo diagrama, para ver el recorrido entero de un vistazo. Los apuntes de `Anotaciones_Joaquin/Customer_Journey.md` se quedan como borrador de partida.
+
+**Pendiente**
+- Confirmar con Sonia las tareas de cada fase y la herramienta que usa hoy en cada una.
+- Comprobar en GitHub que el diagrama se dibuja bien.
+
+## 20/12/2026 · Estados del caso, revisión externa y evidencias de prueba en las PR
+
+**Hecho**
+- Creamos la issue #24 (`ci: require test evidence from author and reviewers in pull requests`), a raíz de una propuesta aprobada en el grupo, y la #25 (`docs: refine ER model and add QA reviews`) para los ADR y las revisiones QA.
+- Preparamos el check «Evidencias de prueba» (ADR-006):
+  - `.github/workflows/evidencias.yml` y `.github/scripts/evidencias.js`.
+  - Plantilla de PR con `## Criterios de aceptación` y `## Evidencias del autor`.
+  - `CONTRIBUTING.md` (§5 Evidencias de prueba), `AGENTS.md` (regla 10 y resumen de Git) y `docs/ci.md`.
+  - El check, añadido a `.github/rulesets/develop.json` y `main.json`. Falta que un administrador los vuelva a aplicar.
+- Probamos la lógica del check con 17 casos (PR completa, criterios sin marcar, autor que se aprueba, aprobación sobre un commit anterior, anulada, `main` con 1 y 2 revisores…): todos superados.
+- Abrimos la PR #26 (`chore/24-test-evidence-check` → `develop`): 2 commits, el check y sus 16 tests. CI en verde, incluido `actionlint`. El check «Evidencias de prueba» se omitió con aviso, como estaba previsto, porque `develop` aún no tiene el script.
+- Preparamos la PR del #25 en la rama `docs/25-refine-er-model-qa-reviews`, creada desde `develop` y sin los commits de la PR #26. Lleva los ADR-003 y ADR-005, `docs/Modelo_Datos/` (modelo del 17/12, revisión QA del ER, QA del seed y diagrama), `Decisiones_pendientes.md`, esta bitácora y las filas de los ADR-003, 004 y 005 en el índice.
+- Enlazamos el diagrama `modelo_er.svg` y el whiteboard de discovery desde los ADR-003 y ADR-005, y comprobamos que todos los enlaces apuntan a archivos que existen.
+- Redefinimos los estados del caso (ADR-005, opción 3.B): `activa`, `pausada`, `abandono` y `trabajando`. El éxito pasa a ser «Empieza a trabajar» en vez de «llegó». El ADR tiene una tabla que define cada estado y el ejemplo de una profe de principio a fin.
+- Pedimos una revisión externa de todo el proyecto a un tech lead (simulado con un agente de IA). Con sus hallazgos:
+  - ADR-005: `estado_desde` obligatorio y sin valor por defecto, `consentimiento_en` admite vacío, usuario técnico «Carga histórico», `tarea.es_final` para reconocer la tarea de éxito sin depender de su nombre, mínimo de 20 casos para el semáforo y la pérdida de abandonos reabiertos como consecuencia. Lo pasamos a `aceptada`, con el grupo como decisores.
+  - `AGENTS.md` toma como referencia de nombres el diagrama ER y el ADR-005 (antes, el HTML del 17/12). El HTML del modelo lleva un aviso arriba y la lista de estados nueva.
+  - Corregimos contradicciones: el UNIQUE parcial («un caso abierto», no solo `activa`) en la revisión del ER, la consulta de QA (por `es_final`, no por el nombre) y la pendiente #1.
+  - Quitamos una ruta local del documento del 17/12 y le añadimos un aviso de documento histórico.
+  - El índice `00 Data Project.md` enlaza ahora el diagrama, `Modelo_Datos/`, las decisiones pendientes y esta bitácora.
+- Ajustamos el diagrama, `revision_modelo_er.md` (punto 5, con su consulta de QA), `qa_seed.md` (punto 8) y `Decisiones_pendientes.md` (#2, #3, #6 nueva y seis preguntas para Sonia, S1-S6).
+- La PR #27 (`Closes #25`) entró en `develop` (a198135), aprobada por Rafa con sus evidencias de revisión sobre el commit que resolvía el conflicto de `Decisiones.md`.
+
+**Decisiones y porqué**
+- Estado de éxito `trabajando` y no `llegó`: en el CSV de Sonia, «Llega a Irlanda» y «Empieza a trabajar» son hitos distintos, y hay profes que ya viven en Irlanda y contratan para cambiar de programa. Se guarda como estado (y no en una vista) para que el caso diga si está abierto o cerrado y cómo terminó; la API solo lo permite con la tarea de éxito validada.
+- `estado_desde` sin valor por defecto: preferimos que la carga falle a que el histórico tenga fechas falsas. El seed se regenera en segundos, así que se corrige el seed y no el modelo.
+- La tarea de éxito se marca con `es_final` y no se busca por su nombre ni por su posición: Sonia puede renombrar o reordenar tareas desde el admin sin romper la regla (ADR-005, opción 7.C).
+- Los hitos del CSV son tareas hito dentro de fases. Nuestro recorrido no tiene que copiar los nombres de Sonia: basta con una tabla de equivalencias para cargar el histórico.
+- El check de evidencias será obligatorio desde ya, aunque el revisor externo sugería esperar al 21/12: todo el equipo usa Claude y lo vemos en la reunión del 21/12, antes de presentar el martes.
+- El ADR-005 queda `aceptado` en la propia PR: la revisión de la PR es donde el grupo lo discute. Lo que dependa de Sonia va como propuesta con su supuesto, no como pregunta abierta.
+- Flujo: rama de trabajo desde `develop` → PR a `develop` → `main`.
+- Las evidencias van **en la propia PR** (descripción y reviews), no en una carpeta: un commit del revisor anularía las aprobaciones (`dismiss_stale_reviews_on_push`).
+- El script del check se lee de la rama destino, para que una PR no pueda relajar su propia comprobación.
+- Sin dependencias nuevas: reutiliza `actions/checkout` y `actions/github-script`, ya fijados por SHA en el CI.
+
+**Problemas y cómo se resolvieron**
+- Dijimos por error que la PR #22 entró sin revisión: tenía 3 aprobaciones (Manolo, Laura y Rafa). Las que entraron sin review fueron la #17 (a `main`) y las de configuración #18 y #20.
+- `AGENTS.md` apuntaba al HTML del 17/12 como fuente de los nombres, y ese HTML no recogía la revisión QA: quien construyese el esquema habría usado el modelo viejo. Lo resolvimos cambiando la referencia al diagrama y al ADR-005.
+- Al traer `develop` a la rama del #25, `Decisiones.md` dio conflicto con la PR #26, que ya había entrado. Nos quedamos con los cambios de las dos («Accept both» en GitHub Desktop).
+
+**Pendiente**
+- Mandar al grupo: a Javier (#2), la tabla «Decisión» del ADR-005 como lista de comprobación; a Laura (#9), los cambios del seed (`qa_seed.md`) y la tabla «hito del CSV → fase y tarea»; a Manolo, que aplique ya los rulesets con el check de evidencias obligatorio.
+- Validar con Sonia las preguntas S1-S6 de `Decisiones_pendientes.md`.
+- Construir nuestra propia versión de la BBDD (#2) desde cero para compararla con la de Javier.
+- Customer Journey (#12), para el 21/12.
+- PR #26 (`Closes #24`): falta la revisión de otra persona. Ojo: el repo borra la rama de origen al mergear. Si entra antes que la del #25, `Decisiones.md` y `AGENTS.md` pueden dar conflicto: en `Decisiones.md`, dejar las filas ADR-003 a 006 en orden.
+- Actualizar las issues #25 y #12, que aún hablan de «llegó».
+
+## 18/12/2026 · Merge de main y QA del seed
+
+**Hecho**
+- Trajimos `main` a la rama de trabajo: llegaron `AGENTS.md`, `PROJECT_INFO.md`, los ADR-001/002, `Decisiones_pendientes.md` y el seed del #9.
+- Añadimos ADR-003, ADR-004 (seed) y ADR-005 al índice `docs/decisiones/Decisiones.md`.
+- Actualizamos `docs/Decisiones_pendientes.md`: relación 1–0..N en la #1, «llegó» calculado en la #3 y 43 filas dudosas (6 baja + 37 media) en la #5.
+- Revisamos el seed como QA: `docs/Modelo_Datos/qa_seed.md` (4 bloqueantes y 5 mejoras; tras la PR #22 quedaron en 2 y 6, y el 20/12 se amplió el punto 8).
+
+**Decisiones y porqué**
+- El ADR de la revisión QA pasa de 004 a **005**: el seed llegó a `main` con su propio ADR-004.
+- No tocamos el código del seed: es de otra compañera; le pasamos los hallazgos.
+
+**Problemas y cómo se resolvieron**
+- Choque de numeración de ADR al hacer el merge → renumeramos el nuestro.
+
+**Pendiente**
+- Pasar `qa_seed.md` a quien hizo el seed y a Javier (#2).
+- Issue #12 (customer journey), para el 21/12.
+
+## 17/12/2026 · Revisión QA del modelo entidad-relación
+
+**Hecho**
+- Añadimos al repo el documento del modelo de datos acordado: `docs/Modelo_Datos/2026-12-17-modelo-datos-profes-nomadas.md`.
+- Revisamos el modelo como QA y anotamos 12 huecos con su propuesta en `docs/Modelo_Datos/revision_modelo_er.md`.
+
+**Decisiones y porqué**
+- La BBDD y el Docker del Hito 1 (21/12) los construye un compañero; nosotros validamos como QA. Así repartimos el trabajo y revisamos con ojos frescos.
+- Acordados: 3 UNIQUE contra duplicados, coherencia de validación en Progreso, regla rol ↔ ficha de Profesor, emails sin distinguir mayúsculas y `fecha_real` obligatoria.
+- Más tarde el mismo día acordamos también: `activo` en Fase y Tarea, «llegó» calculado desde la tarea hito validada (cambiado el 20/12 por el estado `trabajando`) y `creado_en` en Progreso. `Evento` queda para la fase 2.
+- Después: Profesor como inscripción (Usuario 1 – 0..N Profesor, un caso activo a la vez) y las medidas de RGPD. Las comprobaciones de coherencia (tarea del programa de la profe, rol ↔ ficha, validador staff) las hará la API cuando se construya.
+- Guardamos el diagrama ER en `docs/Modelo_Datos/modelo_er.svg`.
+- Redactamos dos ADR con el formato de los de `main` (opciones, decisión, consecuencias y preguntas de la defensa):
+  - ADR-003, el modelo entidad-relación tal como se acordó en la reunión, con el proceso seguido (del UML de Manolo a definir primero las entidades en el whiteboard, feedback de un agente y, al final, las relaciones). Estado `aceptada`.
+  - ADR-005, los ajustes de la revisión QA (iba a ser el 004, pero ese número lo tomó el ADR del seed).
+
+**Problemas y cómo se resolvieron**
+- Las cifras de fiabilidad no coincidían entre documentos (43 frente a 6). Lo comprobamos en el CSV: 37 filas media y 6 baja. Las dos eran ciertas porque contaban cosas distintas.
+
+**Pendiente**
+- Llevar a la API las comprobaciones marcadas con 🔧.
+- Que el ETL del histórico respete la regla «tarea del programa de la profe».
+- Convertir la revisión en una checklist de pruebas QA.

@@ -18,9 +18,20 @@ Closes #
 - [ ] Configuración (`chore/`)
 - [ ] Promoción `develop` → `main`
 
-## Cómo se ha probado
+## Criterios de aceptación
 
-<!-- Explica los pasos para probar los cambios. Si alguna comprobación no aplica, indica el motivo. -->
+<!-- Copia los criterios de la issue y marca los que se cumplen. Todos deben estar marcados para mergear.
+En la promoción develop → main: una casilla por cada PR que se promociona. -->
+
+- [ ] 
+
+## Evidencias del autor
+
+<!-- Qué has ejecutado y qué has obtenido: comandos y su salida, capturas, consultas SQL, enlaces al CI.
+Escríbelo para que el revisor pueda repetir las pruebas siguiendo tus pasos.
+Si alguna comprobación no aplica, indica el motivo. -->
+
+<!-- Revisor: deja tu review con un apartado `## Evidencias de revisión` (ver CONTRIBUTING.md, §Evidencias de prueba). -->
 
 ## Decisiones y dependencias
 
@@ -30,7 +41,7 @@ Closes #
 
 - [ ] La rama sigue la convención `tipo/<nº-issue>-descripcion-corta`, cuando aplica.
 - [ ] La rama de destino es la correcta (`develop`, o `main` solo desde `develop`).
-- [ ] He probado los cambios en local, cuando aplica.
+- [ ] He probado los cambios en local, cuando aplica, y he dejado las evidencias arriba.
 - [ ] He comprobado el formato del código, cuando aplica.
 - [ ] El CI está en verde.
 - [ ] He actualizado la documentación si hacía falta.

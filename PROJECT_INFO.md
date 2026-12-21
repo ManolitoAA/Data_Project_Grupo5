@@ -31,7 +31,7 @@ Requisitos del cliente: funcionar con un enlace, fácil de mantener, **adaptable
 | **material** | Vídeo, PDF o imagen de una tarea (cuelga de la tarea, no hay "módulos"). |
 | **lead** | Persona antes de pagar (formulario → CRM → 3 vídeos → llamada). **Fuera del MVP.** |
 
-Detalle: `docs/arquitectura/Modelo de datos.html`, `docs/Anotaciones_Joaquin/Customer_Journey.md`, `docs/Anotaciones_Joaquin/MVP.md`.
+Detalle: `docs/arquitectura/Modelo de datos.html`, `docs/Customer_Journey.md`, `docs/Anotaciones_Joaquin/MVP.md`.
 
 ---
 
