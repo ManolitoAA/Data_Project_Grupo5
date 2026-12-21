@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profes Nómadas · Grupo 5 · Reunión con el tutor</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --ink:#1d2321; --muted:#5f6a66; --line:#e3e1da;
+    --teal:#0f6e63; --teal-soft:#e3f1ee; --amber:#b86e00; --amber-soft:#fbf0dc;
+    --red:#b3261e; --red-soft:#fbe4e2; --green:#2e7d32; --green-soft:#e5f3e6; --code:#1b2422;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:240px 1fr}
+  aside{background:var(--teal);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+  aside h1{font-size:19px;margin:0 6px 2px}
+  aside p{margin:0 6px 18px;opacity:.8;font-size:13px}
+  aside button{background:transparent;border:0;color:#fff;opacity:.8;text-align:left;padding:11px 12px;border-radius:10px;font:600 15px system-ui;cursor:pointer;display:flex;gap:10px;align-items:center}
+  aside button span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.18);font-size:13px}
+  aside button[aria-selected=true]{background:#fff;color:var(--teal);opacity:1}
+  aside button[aria-selected=true] span{background:var(--teal);color:#fff}
+  aside button:focus-visible{outline:2px solid #fff}
+  aside .links{margin-top:auto;font-size:13px;display:flex;flex-direction:column;gap:6px;padding:0 6px}
+  aside .links a{color:#fff;opacity:.85}
+  main{padding:26px 30px;min-width:0}
+  section[hidden]{display:none}
+  h2{font-size:26px;margin:0 0 4px}
+  .lead{color:var(--muted);margin:0 0 18px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+  .btn{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:600 14px system-ui;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn.ghost{background:var(--card);color:var(--teal);border:1px solid var(--line)}
+  .btn[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;background:#ecebe5;padding:1px 5px;border-radius:4px}
+  .cmd{position:relative;margin:8px 0 0}
+  .cmd pre{margin:0;background:var(--code);color:#e8f0ee;padding:14px 92px 14px 16px;border-radius:10px;overflow-x:auto;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .cmd button{position:absolute;top:9px;right:9px;background:#2f3f3b;color:#fff;border:0;border-radius:6px;padding:5px 10px;font:600 12px system-ui;cursor:pointer}
+  .cmd button.done{background:var(--green)}
+  .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font:700 14px system-ui;margin-right:8px}
+  .status{font:600 13px system-ui;padding:4px 10px;border-radius:99px}
+  .status.on{background:var(--green-soft);color:var(--green)} .status.off{background:var(--red-soft);color:var(--red)} .status.wait{background:#eee;color:var(--muted)}
+  /* ER */
+  .er-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto;height:calc(100vh - 190px);cursor:grab}
+  .er-wrap.drag{cursor:grabbing}
+  .er-wrap svg{display:block;transform-origin:0 0}
+  .legend{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:0 0 14px;font-size:14px}
+  .legend div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  /* prototipo */
+  .stage{background:#e9e7e0;border:1px solid var(--line);border-radius:12px;height:calc(100vh - 200px);display:grid;place-items:center;overflow:auto;padding:16px}
+  .stage iframe{border:0;background:#fff;width:100%;height:100%;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.12)}
+  .stage.mobile iframe{width:390px;height:min(844px,100%);border-radius:28px;border:10px solid #1d2321}
+  .desc{background:var(--teal-soft);border-left:4px solid var(--teal);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 12px}
+  /* sql */
+  .sqlbox pre{font-size:16px}
+  table{border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:14px;width:100%}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+  th{background:#f0efe9}
+  @media (max-width:800px){body{grid-template-columns:1fr} aside{position:static;height:auto}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Profes Nómadas</h1>
+  <p>Grupo 5 · reunión con el tutor</p>
+  <nav role="tablist" aria-label="Secciones" style="display:contents">
+    <button role="tab" aria-selected="true" data-tab="arrancar"><span>1</span>Arrancar</button>
+    <button role="tab" aria-selected="false" data-tab="er"><span>2</span>Diagrama ER</button>
+    <button role="tab" aria-selected="false" data-tab="bbdd"><span>3</span>BBDD en vivo</button>
+    <button role="tab" aria-selected="false" data-tab="proto"><span>4</span>Prototipo</button>
+  </nav>
+  <div class="links">
+    <a href="https://github.com/ManolitoAA/Data_Project_Grupo5/blob/develop/docs/Customer_Journey.md" target="_blank">Customer Journey ↗</a>
+    <a href="https://github.com/ManolitoAA/Data_Project_Grupo5/pull/33" target="_blank">PR #33 · MVP + CI ↗</a>
+    <a href="https://github.com/ManolitoAA/Data_Project_Grupo5/blob/develop/docs/decisiones/Decisiones.md" target="_blank">Decisiones (ADRs) ↗</a>
+    <a href="https://github.com/ManolitoAA/Data_Project_Grupo5" target="_blank">Repositorio ↗</a>
+  </div>
+</aside>
+
+<main>
+
+<!-- 1 · ARRANCAR -->
+<section id="arrancar" role="tabpanel">
+  <h2>Arrancar todo</h2>
+  <p class="lead">Desde la raíz del repo, con Docker Desktop abierto. Dos terminales: una para la base de datos y otra para el prototipo. Cuando se mergee la PR #33, cambia <code>feature/5-mvp-frontend</code> por <code>develop</code>.</p>
+  <div class="row"><span>Prototipo en <code id="baseShow"></code>:</span><span class="status wait" id="st1">comprobando…</span><button class="btn ghost" id="recheck">Volver a comprobar</button></div>
+
+  <div class="grid">
+    <div class="card"><h3><span class="num">1</span>Base de datos (PostgreSQL en Docker)</h3>
+      <p class="lead" style="margin:0">Borra el volumen y carga esquema + 202 profes simuladas. Puerto 5433.</p>
+      <div class="cmd"><pre>git fetch origin
+git switch feature/5-mvp-frontend
+git pull --ff-only
+cp -n .env.example .env
+docker compose down -v
+docker compose up -d --wait
+docker compose ps</pre><button>Copiar</button></div></div>
+    <div class="card"><h3><span class="num">2</span>Prototipo (React + Vite)</h3>
+      <p class="lead" style="margin:0">En otra terminal, en la misma carpeta. Requiere Node 20+. Abre en <code>localhost:5173</code>.</p>
+      <div class="cmd"><pre>cd src/frontend
+npm install
+npm run dev</pre><button>Copiar</button></div></div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="card"><h3><span class="num">3</span>Comprobar que la base cargó</h3>
+      <p class="lead" style="margin:0">Deben salir <code>01_schema.sql</code> y <code>02_seed.sql</code> y ningún <code>ERROR</code>.</p>
+      <div class="cmd"><pre>docker compose logs db | grep -E "ERROR|running /docker-entrypoint"</pre><button>Copiar</button></div></div>
+    <div class="card"><h3><span class="num">4</span>Abrir la consola SQL</h3>
+      <p class="lead" style="margin:0">Las consultas están en «BBDD en vivo». <code>\q</code> para salir.</p>
+      <div class="cmd"><pre>docker compose exec db psql -U profes -d profes_nomadas</pre><button>Copiar</button></div></div>
+  </div>
+</section>
+
+<!-- 2 · ER -->
+<section id="er" role="tabpanel" hidden>
+  <h2>Diagrama entidad-relación</h2>
+  <div class="row">
+    <button class="btn ghost" data-zoom="-">−</button>
+    <button class="btn ghost" data-zoom="fit">Ajustar</button>
+    <button class="btn ghost" data-zoom="+">+</button>
+    <span id="zoomTxt" class="lead" style="margin:0"></span>
+    <button class="btn" id="erOpen">Abrir en pestaña nueva ↗</button>
+    <a class="btn ghost" href="Modelo_Datos/modelo_er.svg" target="_blank">Fichero del repo ↗</a>
+    <span class="lead" style="margin:0">Arrastra para moverte · rueda + Ctrl para zoom</span>
+  </div>
+  <div class="legend">
+    <div><b>Plantilla del recorrido</b><br><code>pais → programa → fase → tarea → material</code>. Son filas: Sonia las cambia sin tocar código.</div>
+    <div><b>Personas</b><br><code>usuario</code> (login, rol, RGPD) → <code>profesor</code> = un caso en un programa.</div>
+    <div><b><code>progreso</code> une las dos</b><br>Tarea hecha → <code>completada</code>, luego <code>validada</code> o <code>rechazada</code> por el equipo.</div>
+    <div><b>Estado del caso</b><br><code>activa · pausada · abandono · trabajando</code>. Un solo caso abierto por usuario.</div>
+  </div>
+  <div class="er-wrap" id="erWrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1510 1170" width="1510" height="1170" role="img" aria-label="Diagrama entidad-relación del Data Project Profes Nómadas: 8 tablas"><rect width="1510" height="1170" fill="white"/><path d="M1325 886 V1150 H200 V1108" fill="none" stroke="#444" stroke-width="1.2"/><text x="760" y="1143" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">apoya</text><text x="1330" y="904" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="206" y="1124" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M80 248 V930" fill="none" stroke="#444" stroke-width="1.2"/><text x="86" y="600" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">sube</text><text x="86" y="266" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="86" y="924" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M330 248 V560 H570" fill="none" stroke="#444" stroke-width="1.2"/><text x="336" y="400" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">valida</text><text x="336" y="266" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="554" y="554" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1160 700 H1010" fill="none" stroke="#444" stroke-width="1.2"/><text x="1085" y="692" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">se registra en</text><text x="1146" y="718" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1016" y="718" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M790 314 V480" fill="none" stroke="#444" stroke-width="1.2"/><text x="797" y="390" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">avanza</text><text x="796" y="332" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="796" y="474" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1160 280 H1010" fill="none" stroke="#444" stroke-width="1.2"/><text x="1085" y="272" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">sigue</text><text x="1146" y="298" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1016" y="298" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1325 556 V620" fill="none" stroke="#444" stroke-width="1.2"/><text x="1332" y="594" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">agrupa</text><text x="1330" y="574" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1330" y="616" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1325 344 V400" fill="none" stroke="#444" stroke-width="1.2"/><text x="1332" y="378" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">se divide en</text><text x="1330" y="362" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1330" y="396" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1325 154 V210" fill="none" stroke="#444" stroke-width="1.2"/><text x="1332" y="188" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">ofrece</text><text x="1330" y="172" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1330" y="206" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M380 120 H570" fill="none" stroke="#444" stroke-width="1.2"/><text x="475" y="112" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">accede como</text><text x="388" y="138" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="532" y="138" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">0..N</text><g><rect x="20" y="70" width="360" height="24" fill="#e8eaf6"/><text x="200.0" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">USUARIO</text><text x="26" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="104" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="220" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="26" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11">email</text><text x="220" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="248" y="131" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">sin distinguir mayúsculas</text><text x="26" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="26" y="175" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="175" font-family="Helvetica,Arial,sans-serif" font-size="11">rol</text><text x="248" y="175" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">staff | profe</text><text x="26" y="197" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="104" y="197" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="26" y="219" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="104" y="219" font-family="Helvetica,Arial,sans-serif" font-size="11">consentimiento_en</text><text x="248" y="219" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">RGPD; vacío en histórico</text><text x="26" y="241" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="104" y="241" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="20" y="70" width="360" height="178" fill="none" stroke="#555"/></g><g><rect x="570" y="70" width="440" height="24" fill="#e8eaf6"/><text x="790.0" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">PROFESOR (inscripción)</text><text x="576" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="770" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="576" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11">usuario_id</text><text x="770" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="798" y="131" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">N casos, 1 abierto a la vez</text><text x="576" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11">programa_id</text><text x="770" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="576" y="175" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">date</text><text x="654" y="175" font-family="Helvetica,Arial,sans-serif" font-size="11">fecha_inicio</text><text x="576" y="197" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="197" font-family="Helvetica,Arial,sans-serif" font-size="11">estado</text><text x="798" y="197" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">activa | pausada | abandono | trabajando</text><text x="576" y="219" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">date</text><text x="654" y="219" font-family="Helvetica,Arial,sans-serif" font-size="11">estado_desde</text><text x="798" y="219" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">último cambio de estado</text><text x="576" y="241" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="241" font-family="Helvetica,Arial,sans-serif" font-size="11">origen</text><text x="798" y="241" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">histórico | app</text><text x="576" y="263" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="263" font-family="Helvetica,Arial,sans-serif" font-size="11">codigo_historico</text><text x="770" y="263" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="798" y="263" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único con programa_id</text><text x="576" y="285" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="285" font-family="Helvetica,Arial,sans-serif" font-size="11">ciudad</text><text x="798" y="285" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">opcional, se rellena al final</text><text x="576" y="307" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="654" y="307" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="570" y="70" width="440" height="244" fill="none" stroke="#555"/></g><g><rect x="1160" y="20" width="330" height="24" fill="#e3f2fd"/><text x="1325.0" y="36" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">PAIS</text><text x="1166" y="59" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="59" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="1360" y="59" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="1166" y="81" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">char(2)</text><text x="1244" y="81" font-family="Helvetica,Arial,sans-serif" font-size="11">codigo</text><text x="1360" y="81" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="1388" y="81" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">ISO, ej. IE</text><text x="1166" y="103" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="1244" y="103" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="1360" y="103" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="1166" y="125" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="125" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="1166" y="147" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="1244" y="147" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="1160" y="20" width="330" height="134" fill="none" stroke="#555"/></g><g><rect x="1160" y="210" width="330" height="24" fill="#e3f2fd"/><text x="1325.0" y="226" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">PROGRAMA</text><text x="1166" y="249" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="249" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="1360" y="249" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="1166" y="271" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="271" font-family="Helvetica,Arial,sans-serif" font-size="11">pais_id</text><text x="1360" y="271" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="1166" y="293" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="1244" y="293" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="1360" y="293" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="1388" y="293" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único por país</text><text x="1166" y="315" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="315" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="1166" y="337" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="1244" y="337" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="1160" y="210" width="330" height="134" fill="none" stroke="#555"/></g><g><rect x="1160" y="400" width="330" height="24" fill="#e3f2fd"/><text x="1325.0" y="416" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">FASE</text><text x="1166" y="439" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="439" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="1360" y="439" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="1166" y="461" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="461" font-family="Helvetica,Arial,sans-serif" font-size="11">programa_id</text><text x="1360" y="461" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="1166" y="483" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="1244" y="483" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="1166" y="505" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="505" font-family="Helvetica,Arial,sans-serif" font-size="11">orden</text><text x="1388" y="505" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único por programa</text><text x="1166" y="527" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="527" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="1388" y="527" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">retirar sin borrar</text><text x="1166" y="549" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="1244" y="549" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="1160" y="400" width="330" height="156" fill="none" stroke="#555"/></g><g><rect x="1160" y="620" width="330" height="24" fill="#e3f2fd"/><text x="1325.0" y="636" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">TAREA</text><text x="1166" y="659" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="659" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="1360" y="659" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="1166" y="681" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="681" font-family="Helvetica,Arial,sans-serif" font-size="11">fase_id</text><text x="1360" y="681" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="1166" y="703" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="1244" y="703" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="1166" y="725" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">text</text><text x="1244" y="725" font-family="Helvetica,Arial,sans-serif" font-size="11">descripcion</text><text x="1166" y="747" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="747" font-family="Helvetica,Arial,sans-serif" font-size="11">orden</text><text x="1388" y="747" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único por fase</text><text x="1166" y="769" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="769" font-family="Helvetica,Arial,sans-serif" font-size="11">es_hito</text><text x="1166" y="791" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="791" font-family="Helvetica,Arial,sans-serif" font-size="11">es_final</text><text x="1388" y="791" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">tarea de éxito, 1 por programa</text><text x="1166" y="813" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="813" font-family="Helvetica,Arial,sans-serif" font-size="11">obligatoria</text><text x="1166" y="835" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="835" font-family="Helvetica,Arial,sans-serif" font-size="11">requiere_validacion</text><text x="1166" y="857" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="857" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="1388" y="857" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">retirar sin borrar</text><text x="1166" y="879" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="1244" y="879" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="1160" y="620" width="330" height="266" fill="none" stroke="#555"/></g><g><rect x="570" y="480" width="440" height="24" fill="#fff3e0"/><text x="790.0" y="496" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">PROGRESO</text><text x="576" y="519" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="519" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="770" y="519" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="576" y="541" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="541" font-family="Helvetica,Arial,sans-serif" font-size="11">profesor_id</text><text x="770" y="541" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="576" y="563" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="563" font-family="Helvetica,Arial,sans-serif" font-size="11">tarea_id</text><text x="770" y="563" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="798" y="563" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único con profesor_id; de su programa</text><text x="576" y="585" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="585" font-family="Helvetica,Arial,sans-serif" font-size="11">estado</text><text x="798" y="585" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">completada | validada | rechazada</text><text x="576" y="607" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">date</text><text x="654" y="607" font-family="Helvetica,Arial,sans-serif" font-size="11">fecha_real</text><text x="798" y="607" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">obligatoria</text><text x="576" y="629" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="629" font-family="Helvetica,Arial,sans-serif" font-size="11">fiabilidad</text><text x="798" y="629" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">alta | media | baja</text><text x="576" y="651" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="654" y="651" font-family="Helvetica,Arial,sans-serif" font-size="11">completada_en</text><text x="576" y="673" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="673" font-family="Helvetica,Arial,sans-serif" font-size="11">validada_por</text><text x="770" y="673" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="798" y="673" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">→ usuario staff; si validada/rechazada</text><text x="576" y="695" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="654" y="695" font-family="Helvetica,Arial,sans-serif" font-size="11">validada_en</text><text x="576" y="717" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">text</text><text x="654" y="717" font-family="Helvetica,Arial,sans-serif" font-size="11">nota</text><text x="576" y="739" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="654" y="739" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="570" y="480" width="440" height="266" fill="none" stroke="#555"/></g><g><rect x="20" y="930" width="360" height="24" fill="#e8f5e9"/><text x="200.0" y="946" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">MATERIAL</text><text x="26" y="969" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="104" y="969" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="220" y="969" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="26" y="991" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="104" y="991" font-family="Helvetica,Arial,sans-serif" font-size="11">tarea_id</text><text x="220" y="991" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="26" y="1013" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="1013" font-family="Helvetica,Arial,sans-serif" font-size="11">titulo</text><text x="26" y="1035" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="1035" font-family="Helvetica,Arial,sans-serif" font-size="11">tipo</text><text x="248" y="1035" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">video | pdf | imagen</text><text x="26" y="1057" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="1057" font-family="Helvetica,Arial,sans-serif" font-size="11">ruta_gcs</text><text x="26" y="1079" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="104" y="1079" font-family="Helvetica,Arial,sans-serif" font-size="11">subido_por</text><text x="220" y="1079" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="248" y="1079" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">→ usuario</text><text x="26" y="1101" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="104" y="1101" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="20" y="930" width="360" height="178" fill="none" stroke="#555"/></g></svg></div>
+</section>
+
+<!-- 3 · BBDD -->
+<section id="bbdd" role="tabpanel" hidden>
+  <h2>BBDD en vivo</h2>
+  <p class="lead">Copia la consulta y pégala en <code>psql</code>. 8 tablas · 202 casos simulados · las reglas de negocio viven en la base.</p>
+  <div class="row" id="sqlPills"></div>
+  <div class="desc" id="sqlSay"></div>
+  <div class="cmd sqlbox"><pre id="sqlCode"></pre><button data-copy="sqlCode">Copiar</button></div>
+  <h3 style="margin:22px 0 8px;font-size:16px">Recuentos esperados</h3>
+  <table>
+    <tr><th>pais</th><th>programa</th><th>fase</th><th>tarea</th><th>usuario</th><th>profesor</th><th>progreso</th><th>material</th></tr>
+    <tr><td>1</td><td>3</td><td>12</td><td>26</td><td>204</td><td>202</td><td>772</td><td>26</td></tr>
+  </table>
+</section>
+
+<!-- 4 · PROTOTIPO -->
+<section id="proto" role="tabpanel" hidden>
+  <h2>Prototipo</h2>
+  <div class="row" id="screens"></div>
+  <div class="row">
+    <button class="btn ghost" id="mMobile" aria-pressed="true">📱 Móvil</button>
+    <button class="btn ghost" id="mDesktop" aria-pressed="false">🖥 Escritorio</button>
+    <a class="btn" id="protoOpen" target="_blank">Abrir en pestaña nueva ↗</a>
+    <span class="status wait" id="st2">comprobando…</span>
+  </div>
+  <div class="desc" id="screenSay"></div>
+  <div class="stage mobile" id="stage">
+    <iframe id="frame" title="Prototipo"></iframe>
+  </div>
+</section>
+
+</main>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const BASE = 'http://localhost:5173';
+
+// navegación
+function show(tab) {
+  $$('aside button[data-tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
+  $$('main section').forEach(s => s.hidden = s.id !== tab);
+  history.replaceState(null, '', '#' + tab);
+  if (tab === 'er' && !erFitted) { fit(); erFitted = true; }
+}
+$$('aside button[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea') || !/^[1-4]$/.test(e.key)) return;
+  show($$('aside button[data-tab]')[e.key - 1].dataset.tab);
+});
+
+// copiar
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cmd button'); if (!b) return;
+  const pre = b.dataset.copy ? document.getElementById(b.dataset.copy) : b.previousElementSibling;
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    b.textContent = 'Copiado'; b.classList.add('done');
+    setTimeout(() => { b.textContent = 'Copiar'; b.classList.remove('done'); }, 1500);
+  });
+});
+
+// ¿está arrancado el prototipo?
+$('#baseShow').textContent = BASE;
+let protoUp = false;
+async function check() {
+  for (const id of ['#st1', '#st2']) { $(id).className = 'status wait'; $(id).textContent = 'comprobando…'; }
+  try { await fetch(BASE, { mode: 'no-cors', cache: 'no-store' }); protoUp = true; } catch { protoUp = false; }
+  for (const id of ['#st1', '#st2']) {
+    $(id).className = 'status ' + (protoUp ? 'on' : 'off');
+    $(id).textContent = protoUp ? '● prototipo arrancado' : '● prototipo parado';
+  }
+  $('#st2').title = protoUp ? '' : 'Si no carga: paso 2 de «Arrancar»';
+}
+$('#recheck').onclick = check;
+check();
+
+// diagrama ER: zoom y arrastre
+const wrap = $('#erWrap'), svg = $('#erWrap svg');
+const W = svg.viewBox.baseVal.width, H = svg.viewBox.baseVal.height;
+let scale = 1, erFitted = false;
+function setScale(s) {
+  scale = Math.min(3, Math.max(0.3, s));
+  svg.setAttribute('width', W * scale); svg.setAttribute('height', H * scale);
+  $('#zoomTxt').textContent = Math.round(scale * 100) + '%';
+}
+function fit() { setScale(Math.min((wrap.clientWidth - 4) / W, (wrap.clientHeight - 4) / H)); }
+$$('[data-zoom]').forEach(b => b.onclick = () => b.dataset.zoom === 'fit' ? fit() : setScale(scale * (b.dataset.zoom === '+' ? 1.25 : 0.8)));
+wrap.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setScale(scale * (e.deltaY < 0 ? 1.1 : 0.9)); }, { passive: false });
+let drag = null;
+wrap.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop }; wrap.classList.add('drag'); };
+window.onpointermove = e => { if (!drag) return; wrap.scrollLeft = drag.l - (e.clientX - drag.x); wrap.scrollTop = drag.t - (e.clientY - drag.y); };
+window.onpointerup = () => { drag = null; wrap.classList.remove('drag'); };
+$('#erOpen').onclick = () => {
+  const src = svg.cloneNode(true); src.setAttribute('width', W); src.setAttribute('height', H);
+  window.open(URL.createObjectURL(new Blob([src.outerHTML], { type: 'image/svg+xml' })), '_blank');
+};
+
+// consultas SQL (probadas contra la BBDD de develop)
+const SQL = [
+  ['Recorrido por programa', 'La plantilla: cada programa con sus fases y cuántas tareas tiene cada una. Son filas, Sonia las cambia sin tocar código.',
+`SELECT pr.nombre AS programa, f.orden, f.nombre AS fase, count(t.id) AS tareas
+FROM programa pr
+JOIN fase f ON f.programa_id = pr.id
+LEFT JOIN tarea t ON t.fase_id = f.id
+GROUP BY 1, 2, 3
+ORDER BY 1, 2;`],
+  ['Profes por estado', 'El estado agregado: 141 activas, 30 ya trabajando en Irlanda, 21 abandonos y 10 en pausa.',
+`SELECT estado, count(*) AS casos
+FROM profesor
+GROUP BY estado
+ORDER BY casos DESC;`],
+  ['Profes paradas (+30 días)', 'Lo que hoy Sonia no ve: profes activas cuyo último avance fue hace más de 30 días. Es el semáforo rojo del panel.',
+`SELECT p.id, pr.nombre AS programa,
+       max(pg.fecha_real) AS ultimo_avance,
+       current_date - max(pg.fecha_real) AS dias_parada
+FROM profesor p
+JOIN programa pr ON pr.id = p.programa_id
+JOIN progreso pg ON pg.profesor_id = p.id
+WHERE p.estado = 'activa'
+GROUP BY p.id, pr.nombre
+HAVING current_date - max(pg.fecha_real) > 30
+ORDER BY dias_parada DESC
+LIMIT 10;`],
+  ['% de avance por profe', 'Lo que pinta la barra de progreso de la profe: tareas hechas sobre el total de su programa.',
+`SELECT p.id, pr.nombre AS programa, count(pg.id) AS hechas,
+       (SELECT count(*) FROM tarea t JOIN fase f ON f.id = t.fase_id
+        WHERE f.programa_id = p.programa_id) AS total
+FROM profesor p
+JOIN programa pr ON pr.id = p.programa_id
+LEFT JOIN progreso pg ON pg.profesor_id = p.id
+WHERE p.estado = 'activa'
+GROUP BY p.id, pr.nombre
+ORDER BY p.id
+LIMIT 10;`],
+  ['La BBDD rechaza datos malos', 'Las reglas están en la base, no solo en el código. «llegó» ya no es un estado válido (ADR-005): falla y no cambia nada.',
+`UPDATE profesor SET estado = 'llegó' WHERE id = 1;
+-- ERROR: new row for relation "profesor" violates check constraint "profesor_estado_check"`],
+  ['Reglas de una tabla', 'Columnas, CHECK, el índice de «un solo caso abierto» y las claves ajenas.',
+`\\d profesor`],
+];
+SQL.forEach(([name], i) => {
+  const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = name;
+  b.onclick = () => showSql(i); $('#sqlPills').append(b);
+});
+function showSql(i) {
+  $$('#sqlPills button').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+  $('#sqlSay').innerHTML = '<b>Qué contar:</b> ' + SQL[i][1];
+  $('#sqlCode').textContent = SQL[i][2];
+}
+showSql(0);
+
+// prototipo
+const SCREENS = [
+  ['Panel del equipo', '/?vista=admin', false, 'Por dónde va cada profe y quién está parada, con semáforo. Base de la vista agregada del 14/01.'],
+  ['P-001 · al día', '/?codigo=P-001', true, 'Primaria, al día. Ve en qué fase está, qué ha hecho y qué viene: como el seguimiento de un paquete.'],
+  ['P-002 · parada', '/?codigo=P-002', true, 'Crèche, parada 41 días en «Trámites y papeles». El caso que hoy se le escapa a Sonia.'],
+  ['P-003 · rechazada', '/?codigo=P-003', true, 'Secundaria, «Registro aprobado» rechazada con nota: la profe marca, el equipo valida o rechaza.'],
+  ['P-004 · trabajando', '/?codigo=P-004', true, 'Primaria, ya trabajando en Irlanda: estado final del recorrido.'],
+  ['P-999 · no existe', '/?codigo=P-999', true, 'Código inexistente: error controlado. Solo un código anónimo en la URL, nunca el nombre.'],
+];
+SCREENS.forEach(([name], i) => {
+  const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = name;
+  b.onclick = () => pickScreen(i); $('#screens').append(b);
+});
+function setMobile(on) {
+  $('#stage').classList.toggle('mobile', on);
+  $('#mMobile').setAttribute('aria-pressed', on); $('#mDesktop').setAttribute('aria-pressed', !on);
+}
+function pickScreen(i) {
+  const [, path, mobile, say] = SCREENS[i];
+  $$('#screens button').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+  $('#frame').src = BASE + path; $('#protoOpen').href = BASE + path;
+  $('#screenSay').innerHTML = '<b>Qué contar:</b> ' + say + ' <i>Hoy usa datos simulados; la API que lo conecta a la base es el hito del 31/12.</i>';
+  setMobile(mobile);
+}
+pickScreen(0);
+$('#mMobile').onclick = () => setMobile(true);
+$('#mDesktop').onclick = () => setMobile(false);
+
+if (location.hash) show(location.hash.slice(1));
+</script>
+</body>
+</html>

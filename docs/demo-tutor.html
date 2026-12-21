@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo al tutor · Profes Nómadas · Grupo 5</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --ink:#1d2321; --muted:#5f6a66; --line:#e3e1da;
+    --teal:#0f6e63; --teal-soft:#e3f1ee; --amber:#b86e00; --amber-soft:#fbf0dc;
+    --red:#b3261e; --red-soft:#fbe4e2; --green:#2e7d32; --green-soft:#e5f3e6; --code:#1b2422;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--teal);color:#fff;padding:24px 24px 0}
+  header h1{margin:0 0 4px;font-size:23px}
+  header p{margin:0 0 14px;opacity:.85}
+  .wrap{max-width:1080px;margin:0 auto}
+  .prog{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:13px}
+  .prog .bar{flex:1;max-width:320px;height:8px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden}
+  .prog .bar i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+  nav{display:flex;gap:4px;overflow-x:auto}
+  nav button{background:transparent;border:0;color:#fff;opacity:.75;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap}
+  nav button[aria-selected=true]{background:var(--bg);color:var(--teal);opacity:1}
+  nav button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+  main{padding:24px}
+  section[hidden]{display:none}
+  h2{font-size:20px;margin:0 0 6px}
+  h3{font-size:16px;margin:18px 0 6px}
+  .lead{color:var(--muted);margin:0 0 16px}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h3{margin-top:0}
+  .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;margin-right:6px}
+  .ok{background:var(--green-soft);color:var(--green)} .warn{background:var(--amber-soft);color:var(--amber)} .bad{background:var(--red-soft);color:var(--red)} .info{background:var(--teal-soft);color:var(--teal)}
+  .note{border-left:4px solid var(--amber);background:var(--amber-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+  .note.bad{border-color:var(--red);background:var(--red-soft);color:var(--ink)}
+  .note.info{border-color:var(--teal);background:var(--teal-soft);color:var(--ink)}
+  code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#ecebe5;padding:1px 5px;border-radius:4px}
+  .cmd{position:relative;margin:8px 0 14px}
+  .cmd pre{margin:0;background:var(--code);color:#e8f0ee;padding:12px 90px 12px 14px;border-radius:10px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+  .cmd pre .c{color:#8fb3ab}
+  .cmd button{position:absolute;top:8px;right:8px;background:#2f3f3b;color:#fff;border:0;border-radius:6px;padding:5px 10px;font:600 12px system-ui;cursor:pointer}
+  .cmd button.done{background:var(--green)}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:0}
+  .steps>li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 6px 56px;margin:0 0 12px;position:relative}
+  .steps>li::before{content:counter(s);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+  .steps>li.checked{opacity:.6} .steps>li.checked::before{content:"✓";background:var(--green)}
+  .steps label{font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center}
+  .steps p{margin:4px 0 8px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#f0efe9;font-size:13px}
+  tr:last-child td{border-bottom:0}
+  .timeline{display:flex;flex-direction:column;gap:0}
+  .slot{display:grid;grid-template-columns:70px 1fr auto;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+  .slot.now{outline:3px solid var(--teal)}
+  .slot .t{font-weight:700;color:var(--teal);font-size:18px}
+  .slot h3{margin:0}
+  .slot ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
+  .timer{display:flex;gap:10px;align-items:center;margin:0 0 16px;flex-wrap:wrap}
+  .timer b{font:700 28px ui-monospace,monospace;min-width:90px}
+  .btn{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:600 14px system-ui;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--teal);border:1px solid var(--teal)}
+  .flash{perspective:1000px}
+  .fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;min-height:110px}
+  .fc .a{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .fc.open .a{display:block}
+  .fc .q{font-weight:600}
+  .fc .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  .fc.open .hint{display:none}
+  .er{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:78vh}
+  .er svg{width:100%;height:auto;min-width:900px;display:block}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .pills button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font:600 13px system-ui;cursor:pointer}
+  .pills button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  a{color:var(--teal)}
+  footer{color:var(--muted);font-size:13px;padding:0 24px 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Demo al tutor · Profes Nómadas</h1>
+    <p>Chuleta para el capitán: qué enseñar, en qué orden, con qué comandos y qué contestar. Hito 21/12: modelo de datos + Customer Journey + BBDD en Docker con datos simulados. Para proyectar en la reunión: <a href="presentacion-tutor.html" style="color:#fff;font-weight:600">presentacion-tutor.html ↗</a></p>
+    <div class="prog"><span>Preparación</span><span class="bar"><i id="progBar"></i></span><span id="progTxt">0/0</span></div>
+    <nav role="tablist" aria-label="Secciones">
+      <button role="tab" aria-selected="true" data-tab="guion">1 · Guion</button>
+      <button role="tab" aria-selected="false" data-tab="prep">2 · Preparar (comandos)</button>
+      <button role="tab" aria-selected="false" data-tab="bbdd">3 · BBDD en vivo</button>
+      <button role="tab" aria-selected="false" data-tab="er">4 · Diagrama ER</button>
+      <button role="tab" aria-selected="false" data-tab="mvp">5 · MVP</button>
+      <button role="tab" aria-selected="false" data-tab="extra">6 · Extras propuestos</button>
+      <button role="tab" aria-selected="false" data-tab="repo">7 · Repo y cómo trabajamos</button>
+      <button role="tab" aria-selected="false" data-tab="ci">8 · Cómo funciona el CI</button>
+      <button role="tab" aria-selected="false" data-tab="qa">9 · Preguntas del tutor</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 1 · GUION -->
+<section id="guion" role="tabpanel">
+  <h2>Guion de la demo (~15 min)</h2>
+  <p class="lead">Pulsa un bloque para marcarlo como «ahora». El cronómetro te dice si vas bien de tiempo.</p>
+  <div class="timer">
+    <b id="clock">00:00</b>
+    <button class="btn" id="tStart">Empezar</button>
+    <button class="btn ghost" id="tReset">Reiniciar</button>
+    <span id="tHint" class="lead" style="margin:0"></span>
+  </div>
+  <div class="timeline" id="slots">
+    <div class="slot" data-min="0"><span class="t">0'</span><div><h3>Problema y reto (1 min)</h3>
+      <ul><li>Sonia lleva a cada profe a mano por WhatsApp, GoHighLevel, Drive, Alumne… y no sabe dónde se atasca cada una.</li><li>Reto: seguir a cada profe «como un paquete de DHL». Pantalla de la profe + panel del equipo + datos detrás.</li></ul></div><span class="tag info">contexto</span></div>
+    <div class="slot" data-min="1"><span class="t">1'</span><div><h3>Customer Journey (2 min)</h3>
+      <ul><li><code>docs/Customer_Journey.md</code>: lead → pago → alta → fases por programa → <code>trabajando</code>.</li><li>Crèche: primero trabajo, luego papeles. Primaria/Secundaria: primero Teaching Council, luego centro.</li><li>Dónde se atascan (😟) = lo que el panel tiene que detectar.</li></ul></div><span class="tag info">entregable 21/12</span></div>
+    <div class="slot" data-min="3"><span class="t">3'</span><div><h3>Modelo entidad-relación (4 min)</h3>
+      <ul><li>8 tablas. Arriba la <b>plantilla del recorrido</b> (país → programa → fase → tarea → material). Abajo las <b>personas</b> (usuario → profesor). <code>progreso</code> une las dos.</li><li>Lo dinámico (fases, tareas) son filas, no código → Sonia lo cambia desde el admin.</li><li>Pestaña 4 tiene el diagrama y los puntos clave.</li></ul></div><span class="tag info">entregable 21/12</span></div>
+    <div class="slot" data-min="7"><span class="t">7'</span><div><h3>BBDD levantada en Docker (4 min)</h3>
+      <ul><li><code>docker compose ps</code> → <i>healthy</i>. 202 profes simuladas.</li><li>3 consultas: recorrido, profes paradas, y una regla que rechaza un dato malo.</li><li>Pestaña 3 tiene las consultas listas para copiar.</li></ul></div><span class="tag info">entregable 21/12</span></div>
+    <div class="slot" data-min="11"><span class="t">11'</span><div><h3>MVP navegable (3 min)</h3>
+      <ul><li>Pantalla de la profe en móvil (P-001 al día, P-002 parada 41 días, P-003 tarea rechazada).</li><li>Panel del equipo con semáforo.</li><li>Decir claro: hoy usa datos simulados; la API FastAPI que lo conecta a la BBDD es el hito 31/12.</li></ul></div><span class="tag warn">adelanto 31/12</span></div>
+    <div class="slot" data-min="14"><span class="t">14'</span><div><h3>Cómo trabajamos + siguientes pasos (1 min)</h3>
+      <ul><li>PRs con CI (Docker Compose, tests, formato, evidencias de prueba) y ADRs.</li><li>31/12 API + pantalla de la profe · 14/01 GCP + Terraform + vista agregada · 20/01 login.</li></ul></div><span class="tag info">cierre</span></div>
+  </div>
+</section>
+
+<!-- 2 · PREP -->
+<section id="prep" role="tabpanel" hidden>
+  <h2>Preparar el ordenador de la demo</h2>
+  <p class="lead">Una web no puede ejecutar comandos en tu ordenador (el navegador lo bloquea). Dos opciones: copiar cada comando a la terminal, o copiar el <b>prompt para Claude</b> y que Claude Code lo haga todo y te diga si algo falla. Marca cada paso al terminarlo: se guarda en este navegador.</p>
+
+  <div class="note info"><b>Una sola rama lo tiene todo.</b> La BBDD ya está en <code>develop</code> (PR #30 mergeada) y el MVP está en la <a href="https://github.com/ManolitoAA/Data_Project_Grupo5/pull/33" target="_blank">PR #33</a>, que incluye <code>develop</code>. Usa <code>feature/5-mvp-frontend</code>; cuando se mergee la PR #33, usa <code>develop</code>.</div>
+
+  <h3>Opción A · Prompt para Claude Code</h3>
+  <p class="lead">Abre Claude Code en la carpeta del repo y pega esto:</p>
+  <div class="cmd"><pre id="claudePrompt">Mañana enseñamos el proyecto al tutor. Prepárame el ordenador para la demo y
+comprueba cada paso. No hagas commit, push ni merge, y no leas .env.
+
+1. Comprueba que Docker Desktop está arrancado (docker info).
+2. git fetch origin, git switch feature/5-mvp-frontend y git pull --ff-only
+   (si la PR #33 ya está mergeada, usa develop).
+3. Si no existe .env, cópialo de .env.example.
+4. Recrea la base desde cero: docker compose down -v && docker compose up -d --wait
+5. Verifica: docker compose ps (debe salir healthy) y
+   docker compose logs db | grep -E "ERROR|running /docker-entrypoint"
+   (deben salir 01_schema.sql y 02_seed.sql y ningún ERROR).
+6. Cuenta filas: profesor debe tener 202 (activa 141, trabajando 30,
+   abandono 21, pausada 10) y progreso 772.
+7. Arranca el MVP: cd src/frontend && npm install
+   Arranca npm run dev en segundo plano y comprueba que
+   http://localhost:5173/?codigo=P-001 y http://localhost:5173/?vista=admin cargan.
+8. Dame un resumen: qué funciona, qué ha fallado y cómo lo arreglo.</pre><button data-copy="claudePrompt">Copiar</button></div>
+
+  <h3>Opción B · Comandos a mano (desde la raíz del repo)</h3>
+  <ol class="steps" id="prepSteps">
+    <li><label><input type="checkbox"> Docker Desktop arrancado</label><p>Abre la app de Docker y espera a que diga «running».</p>
+      <div class="cmd"><pre>docker info --format '{{.ServerVersion}}'</pre><button>Copiar</button></div></li>
+    <li><label><input type="checkbox"> Traer la rama con BBDD + MVP</label><p>Cuando se mergee la PR #33, cambia <code>feature/5-mvp-frontend</code> por <code>develop</code>.</p>
+      <div class="cmd"><pre>git fetch origin
+git switch feature/5-mvp-frontend
+git pull --ff-only</pre><button>Copiar</button></div></li>
+    <li><label><input type="checkbox"> Crear <code>.env</code> (solo la primera vez)</label><p>Credenciales de desarrollo local, sin secretos reales. En Windows: <code>Copy-Item .env.example .env</code>.</p>
+      <div class="cmd"><pre>cp -n .env.example .env</pre><button>Copiar</button></div></li>
+    <li><label><input type="checkbox"> Levantar la BBDD limpia</label><p><code>down -v</code> borra el volumen local para cargar esquema + seed de cero. Puerto <b>5433</b>.</p>
+      <div class="cmd"><pre>docker compose down -v
+docker compose up -d --wait
+docker compose ps</pre><button>Copiar</button></div></li>
+    <li><label><input type="checkbox"> Comprobar que cargó sin errores</label><p>Deben salir <code>01_schema.sql</code> y <code>02_seed.sql</code> y ningún <code>ERROR</code>.</p>
+      <div class="cmd"><pre>docker compose logs db | grep -E "ERROR|running /docker-entrypoint"</pre><button>Copiar</button></div></li>
+    <li><label><input type="checkbox"> Arrancar el MVP (en otra terminal)</label><p>Requiere Node 20+. Abre en <code>localhost:5173</code>.</p>
+      <div class="cmd"><pre>cd src/frontend
+npm install
+npm run dev</pre><button>Copiar</button></div></li>
+    <li><label><input type="checkbox"> Abrir las pestañas de la demo</label><p>Déjalas abiertas antes de entrar: <a href="http://localhost:5173/?codigo=P-001" target="_blank">profe P-001</a> · <a href="http://localhost:5173/?vista=admin" target="_blank">panel admin</a> · <a href="https://github.com/ManolitoAA/Data_Project_Grupo5/pull/33" target="_blank">PR #33 (CI)</a> · <a href="https://github.com/ManolitoAA/Data_Project_Grupo5/blob/develop/docs/Customer_Journey.md" target="_blank">Customer Journey</a></p></li>
+    <li><label><input type="checkbox"> Consola SQL abierta y probada</label><p>Prueba una consulta de la pestaña 3 antes de entrar. <code>\q</code> para salir.</p>
+      <div class="cmd"><pre>docker compose exec db psql -U profes -d profes_nomadas</pre><button>Copiar</button></div></li>
+  </ol>
+
+  <h3>Si algo falla</h3>
+  <table>
+    <tr><th>Síntoma</th><th>Arreglo</th></tr>
+    <tr><td><code>Falta POSTGRES_USER en .env</code></td><td>No existe <code>.env</code>: paso 3.</td></tr>
+    <tr><td><code>port is already allocated</code> (5433)</td><td>Otro contenedor usa el puerto: <code>docker ps</code> y para ese contenedor.</td></tr>
+    <tr><td>Tablas vacías o esquema viejo</td><td>El seed solo corre con el volumen vacío: <code>docker compose down -v && docker compose up -d --wait</code>.</td></tr>
+    <tr><td><code>invalid reference: feature/5-mvp-frontend</code></td><td>La PR #33 ya se mergeó y la rama se borró: usa <code>git switch develop && git pull</code>.</td></tr>
+    <tr><td><code>no configuration file provided</code></td><td>Estás en una carpeta sin <code>docker-compose.yml</code>: vuelve a la raíz del repo.</td></tr>
+  </table>
+</section>
+
+<!-- 3 · BBDD -->
+<section id="bbdd" role="tabpanel" hidden>
+  <h2>BBDD en vivo</h2>
+  <p class="lead">PostgreSQL 17 en Docker. Al crear el volumen aplica <code>db/schema.sql</code> y luego <code>db/seed.sql</code>. Todas las consultas probadas hoy contra la base de develop.</p>
+  <div class="grid">
+    <div class="card"><h3>Qué contar</h3>
+      <ul style="margin:0;padding-left:18px">
+        <li>8 tablas, nombres en español igual que el diagrama ER.</li>
+        <li>202 casos simulados de 200 profes (seed reproducible, Python stdlib, ADR-004).</li>
+        <li>Las reglas de negocio viven en la BBDD: <code>CHECK</code>, <code>UNIQUE</code>, FK <code>ON DELETE RESTRICT</code>.</li>
+        <li>El CI levanta esta misma base en cada PR («Integración (Docker Compose)», en verde).</li>
+      </ul></div>
+    <div class="card"><h3>Recuentos esperados</h3>
+      <table><tr><th>Tabla</th><th>Filas</th></tr>
+      <tr><td>pais / programa / fase / tarea</td><td>1 / 3 / 12 / 26</td></tr>
+      <tr><td>usuario</td><td>204</td></tr>
+      <tr><td>profesor</td><td>202 · activa 141, trabajando 30, abandono 21, pausada 10</td></tr>
+      <tr><td>progreso / material</td><td>772 / 26</td></tr></table></div>
+  </div>
+
+  <h3>Consultas para la demo</h3>
+  <div class="pills" id="sqlPills"></div>
+  <div class="card"><p id="sqlSay" style="margin:0 0 8px"></p>
+    <div class="cmd" style="margin-bottom:0"><pre id="sqlCode"></pre><button data-copy="sqlCode">Copiar</button></div></div>
+  <p class="lead" style="margin-top:12px">Dentro de psql: <code>\dt</code> lista tablas, <code>\d profesor</code> enseña columnas y reglas, <code>\x</code> alterna vista vertical, <code>\q</code> sale.</p>
+</section>
+
+<!-- 4 · ER -->
+<section id="er" role="tabpanel" hidden>
+  <h2>Diagrama entidad-relación</h2>
+  <p class="lead">Fuente: <code>docs/Modelo_Datos/modelo_er.svg</code> · decisiones en ADR-003 y ADR-005. Desliza horizontalmente si no cabe.</p>
+  <div class="grid" style="margin-bottom:14px">
+    <div class="card"><h3>Plantilla del recorrido</h3><p style="margin:0"><code>pais → programa → fase → tarea → material</code>. Lo que Sonia diseña. Son filas: añadir una fase no toca código.</p></div>
+    <div class="card"><h3>Personas</h3><p style="margin:0"><code>usuario</code> (login, rol staff/profe, consentimiento RGPD) → <code>profesor</code> = un <b>caso</b> (inscripción en un programa), no la persona. Una profe puede abandonar y volver.</p></div>
+    <div class="card"><h3>progreso une las dos</h3><p style="margin:0">Una fila por profe y tarea hecha: <code>completada</code> → el equipo la <code>validada</code>/<code>rechazada</code> con nota. <code>fecha_real</code> + <code>fiabilidad</code> sirven para cargar el histórico.</p></div>
+    <div class="card"><h3>Estado del caso</h3><p style="margin:0"><code>activa · pausada · abandono · trabajando</code> + <code>estado_desde</code>. Solo un caso abierto por usuario (índice único parcial).</p></div>
+  </div>
+  <div class="er"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1510 1170" width="1510" height="1170" role="img" aria-label="Diagrama entidad-relación del Data Project Profes Nómadas: 8 tablas"><rect width="1510" height="1170" fill="white"/><path d="M1325 886 V1150 H200 V1108" fill="none" stroke="#444" stroke-width="1.2"/><text x="760" y="1143" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">apoya</text><text x="1330" y="904" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="206" y="1124" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M80 248 V930" fill="none" stroke="#444" stroke-width="1.2"/><text x="86" y="600" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">sube</text><text x="86" y="266" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="86" y="924" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M330 248 V560 H570" fill="none" stroke="#444" stroke-width="1.2"/><text x="336" y="400" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">valida</text><text x="336" y="266" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="554" y="554" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1160 700 H1010" fill="none" stroke="#444" stroke-width="1.2"/><text x="1085" y="692" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">se registra en</text><text x="1146" y="718" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1016" y="718" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M790 314 V480" fill="none" stroke="#444" stroke-width="1.2"/><text x="797" y="390" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">avanza</text><text x="796" y="332" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="796" y="474" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1160 280 H1010" fill="none" stroke="#444" stroke-width="1.2"/><text x="1085" y="272" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">sigue</text><text x="1146" y="298" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1016" y="298" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1325 556 V620" fill="none" stroke="#444" stroke-width="1.2"/><text x="1332" y="594" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">agrupa</text><text x="1330" y="574" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1330" y="616" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1325 344 V400" fill="none" stroke="#444" stroke-width="1.2"/><text x="1332" y="378" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">se divide en</text><text x="1330" y="362" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1330" y="396" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M1325 154 V210" fill="none" stroke="#444" stroke-width="1.2"/><text x="1332" y="188" text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">ofrece</text><text x="1330" y="172" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="1330" y="206" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">N</text><path d="M380 120 H570" fill="none" stroke="#444" stroke-width="1.2"/><text x="475" y="112" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10" fill="#1565c0">accede como</text><text x="388" y="138" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">1</text><text x="532" y="138" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="bold" fill="#c62828">0..N</text><g><rect x="20" y="70" width="360" height="24" fill="#e8eaf6"/><text x="200.0" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">USUARIO</text><text x="26" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="104" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="220" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="26" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11">email</text><text x="220" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="248" y="131" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">sin distinguir mayúsculas</text><text x="26" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="26" y="175" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="175" font-family="Helvetica,Arial,sans-serif" font-size="11">rol</text><text x="248" y="175" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">staff | profe</text><text x="26" y="197" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="104" y="197" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="26" y="219" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="104" y="219" font-family="Helvetica,Arial,sans-serif" font-size="11">consentimiento_en</text><text x="248" y="219" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">RGPD; vacío en histórico</text><text x="26" y="241" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="104" y="241" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="20" y="70" width="360" height="178" fill="none" stroke="#555"/></g><g><rect x="570" y="70" width="440" height="24" fill="#e8eaf6"/><text x="790.0" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">PROFESOR (inscripción)</text><text x="576" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="770" y="109" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="576" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11">usuario_id</text><text x="770" y="131" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="798" y="131" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">N casos, 1 abierto a la vez</text><text x="576" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11">programa_id</text><text x="770" y="153" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="576" y="175" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">date</text><text x="654" y="175" font-family="Helvetica,Arial,sans-serif" font-size="11">fecha_inicio</text><text x="576" y="197" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="197" font-family="Helvetica,Arial,sans-serif" font-size="11">estado</text><text x="798" y="197" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">activa | pausada | abandono | trabajando</text><text x="576" y="219" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">date</text><text x="654" y="219" font-family="Helvetica,Arial,sans-serif" font-size="11">estado_desde</text><text x="798" y="219" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">último cambio de estado</text><text x="576" y="241" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="241" font-family="Helvetica,Arial,sans-serif" font-size="11">origen</text><text x="798" y="241" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">histórico | app</text><text x="576" y="263" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="263" font-family="Helvetica,Arial,sans-serif" font-size="11">codigo_historico</text><text x="770" y="263" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="798" y="263" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único con programa_id</text><text x="576" y="285" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="285" font-family="Helvetica,Arial,sans-serif" font-size="11">ciudad</text><text x="798" y="285" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">opcional, se rellena al final</text><text x="576" y="307" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="654" y="307" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="570" y="70" width="440" height="244" fill="none" stroke="#555"/></g><g><rect x="1160" y="20" width="330" height="24" fill="#e3f2fd"/><text x="1325.0" y="36" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">PAIS</text><text x="1166" y="59" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="59" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="1360" y="59" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="1166" y="81" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">char(2)</text><text x="1244" y="81" font-family="Helvetica,Arial,sans-serif" font-size="11">codigo</text><text x="1360" y="81" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="1388" y="81" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">ISO, ej. IE</text><text x="1166" y="103" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="1244" y="103" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="1360" y="103" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="1166" y="125" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="125" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="1166" y="147" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="1244" y="147" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="1160" y="20" width="330" height="134" fill="none" stroke="#555"/></g><g><rect x="1160" y="210" width="330" height="24" fill="#e3f2fd"/><text x="1325.0" y="226" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">PROGRAMA</text><text x="1166" y="249" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="249" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="1360" y="249" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="1166" y="271" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="271" font-family="Helvetica,Arial,sans-serif" font-size="11">pais_id</text><text x="1360" y="271" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="1166" y="293" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="1244" y="293" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="1360" y="293" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">UK</text><text x="1388" y="293" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único por país</text><text x="1166" y="315" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="315" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="1166" y="337" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="1244" y="337" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="1160" y="210" width="330" height="134" fill="none" stroke="#555"/></g><g><rect x="1160" y="400" width="330" height="24" fill="#e3f2fd"/><text x="1325.0" y="416" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">FASE</text><text x="1166" y="439" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="439" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="1360" y="439" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="1166" y="461" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="461" font-family="Helvetica,Arial,sans-serif" font-size="11">programa_id</text><text x="1360" y="461" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="1166" y="483" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="1244" y="483" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="1166" y="505" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="505" font-family="Helvetica,Arial,sans-serif" font-size="11">orden</text><text x="1388" y="505" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único por programa</text><text x="1166" y="527" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="527" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="1388" y="527" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">retirar sin borrar</text><text x="1166" y="549" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="1244" y="549" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="1160" y="400" width="330" height="156" fill="none" stroke="#555"/></g><g><rect x="1160" y="620" width="330" height="24" fill="#e3f2fd"/><text x="1325.0" y="636" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">TAREA</text><text x="1166" y="659" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="659" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="1360" y="659" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="1166" y="681" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="681" font-family="Helvetica,Arial,sans-serif" font-size="11">fase_id</text><text x="1360" y="681" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="1166" y="703" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="1244" y="703" font-family="Helvetica,Arial,sans-serif" font-size="11">nombre</text><text x="1166" y="725" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">text</text><text x="1244" y="725" font-family="Helvetica,Arial,sans-serif" font-size="11">descripcion</text><text x="1166" y="747" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="1244" y="747" font-family="Helvetica,Arial,sans-serif" font-size="11">orden</text><text x="1388" y="747" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único por fase</text><text x="1166" y="769" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="769" font-family="Helvetica,Arial,sans-serif" font-size="11">es_hito</text><text x="1166" y="791" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="791" font-family="Helvetica,Arial,sans-serif" font-size="11">es_final</text><text x="1388" y="791" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">tarea de éxito, 1 por programa</text><text x="1166" y="813" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="813" font-family="Helvetica,Arial,sans-serif" font-size="11">obligatoria</text><text x="1166" y="835" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="835" font-family="Helvetica,Arial,sans-serif" font-size="11">requiere_validacion</text><text x="1166" y="857" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">boolean</text><text x="1244" y="857" font-family="Helvetica,Arial,sans-serif" font-size="11">activo</text><text x="1388" y="857" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">retirar sin borrar</text><text x="1166" y="879" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="1244" y="879" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="1160" y="620" width="330" height="266" fill="none" stroke="#555"/></g><g><rect x="570" y="480" width="440" height="24" fill="#fff3e0"/><text x="790.0" y="496" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">PROGRESO</text><text x="576" y="519" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="519" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="770" y="519" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="576" y="541" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="541" font-family="Helvetica,Arial,sans-serif" font-size="11">profesor_id</text><text x="770" y="541" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="576" y="563" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="563" font-family="Helvetica,Arial,sans-serif" font-size="11">tarea_id</text><text x="770" y="563" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="798" y="563" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">único con profesor_id; de su programa</text><text x="576" y="585" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="585" font-family="Helvetica,Arial,sans-serif" font-size="11">estado</text><text x="798" y="585" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">completada | validada | rechazada</text><text x="576" y="607" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">date</text><text x="654" y="607" font-family="Helvetica,Arial,sans-serif" font-size="11">fecha_real</text><text x="798" y="607" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">obligatoria</text><text x="576" y="629" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="654" y="629" font-family="Helvetica,Arial,sans-serif" font-size="11">fiabilidad</text><text x="798" y="629" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">alta | media | baja</text><text x="576" y="651" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="654" y="651" font-family="Helvetica,Arial,sans-serif" font-size="11">completada_en</text><text x="576" y="673" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="654" y="673" font-family="Helvetica,Arial,sans-serif" font-size="11">validada_por</text><text x="770" y="673" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="798" y="673" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">→ usuario staff; si validada/rechazada</text><text x="576" y="695" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="654" y="695" font-family="Helvetica,Arial,sans-serif" font-size="11">validada_en</text><text x="576" y="717" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">text</text><text x="654" y="717" font-family="Helvetica,Arial,sans-serif" font-size="11">nota</text><text x="576" y="739" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="654" y="739" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="570" y="480" width="440" height="266" fill="none" stroke="#555"/></g><g><rect x="20" y="930" width="360" height="24" fill="#e8f5e9"/><text x="200.0" y="946" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="bold">MATERIAL</text><text x="26" y="969" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="104" y="969" font-family="Helvetica,Arial,sans-serif" font-size="11">id</text><text x="220" y="969" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">PK</text><text x="26" y="991" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="104" y="991" font-family="Helvetica,Arial,sans-serif" font-size="11">tarea_id</text><text x="220" y="991" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="26" y="1013" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="1013" font-family="Helvetica,Arial,sans-serif" font-size="11">titulo</text><text x="26" y="1035" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="1035" font-family="Helvetica,Arial,sans-serif" font-size="11">tipo</text><text x="248" y="1035" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">video | pdf | imagen</text><text x="26" y="1057" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">varchar</text><text x="104" y="1057" font-family="Helvetica,Arial,sans-serif" font-size="11">ruta_gcs</text><text x="26" y="1079" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">int</text><text x="104" y="1079" font-family="Helvetica,Arial,sans-serif" font-size="11">subido_por</text><text x="220" y="1079" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="bold">FK</text><text x="248" y="1079" font-family="Helvetica,Arial,sans-serif" font-size="9" fill="#555">→ usuario</text><text x="26" y="1101" font-family="Helvetica,Arial,sans-serif" font-size="11" fill="#777">timestamptz</text><text x="104" y="1101" font-family="Helvetica,Arial,sans-serif" font-size="11">creado_en</text><rect x="20" y="930" width="360" height="178" fill="none" stroke="#555"/></g></svg></div>
+</section>
+
+<!-- 5 · MVP -->
+<section id="mvp" role="tabpanel" hidden>
+  <h2>MVP navegable</h2>
+  <p class="lead">React + Vite (ADR-007, propuesta). Usa datos simulados en memoria (<code>src/frontend/src/mocks/</code>). Cuando exista la API (#13, hito 31/12) basta con poner <code>VITE_API_URL</code>: las pantallas no cambian.</p>
+  <div class="note info">Para la profe, enséñalo en tamaño móvil: en Chrome, <code>Cmd+Opt+I</code> → icono de móvil. Objetivo UX: <i>calmar la ansiedad</i>.</div>
+  <table>
+    <tr><th>Abrir</th><th>Qué enseña</th><th>Qué decir</th></tr>
+    <tr><td><a href="http://localhost:5173/?codigo=P-001" target="_blank">P-001</a></td><td>Primaria, al día</td><td>Ve en qué fase está, qué ha hecho y qué viene. Como el seguimiento de un paquete.</td></tr>
+    <tr><td><a href="http://localhost:5173/?codigo=P-002" target="_blank">P-002</a></td><td>Crèche, parada 41 días en «Trámites y papeles»</td><td>El caso que hoy se le escapa a Sonia. El panel lo pinta en rojo.</td></tr>
+    <tr><td><a href="http://localhost:5173/?codigo=P-003" target="_blank">P-003</a></td><td>Secundaria, «Registro aprobado» rechazada con nota</td><td>Flujo de validación: la profe marca, el equipo valida o rechaza.</td></tr>
+    <tr><td><a href="http://localhost:5173/?codigo=P-004" target="_blank">P-004</a></td><td>Primaria, ya trabajando en Irlanda</td><td>Final feliz: estado <code>trabajando</code>.</td></tr>
+    <tr><td><a href="http://localhost:5173/?codigo=P-999" target="_blank">P-999</a></td><td>Código inexistente</td><td>Error controlado, sin datos personales en la URL (código anónimo).</td></tr>
+    <tr><td><a href="http://localhost:5173/?vista=admin" target="_blank">Panel admin</a></td><td>Vista del equipo con semáforo</td><td>Por dónde va cada profe y quién está parada. Base de la vista agregada del 14/01.</td></tr>
+  </table>
+</section>
+
+<!-- 6 · EXTRAS -->
+<section id="extra" role="tabpanel" hidden>
+  <h2>Qué más podemos enseñar</h2>
+  <p class="lead">Revisado en issues, PRs y requisitos del máster. Marca lo que vais a enseñar.</p>
+  <div class="grid" id="extras">
+    <label class="card"><input type="checkbox"> <span class="tag ok">recomendado</span><h3>Customer Journey</h3>Es entregable del 21/12 y ya está en <code>develop</code> (PR #29). Lead → profe → trabajando, con los puntos de atasco. Ojo: la issue #12 sigue abierta, cerradla.</label>
+    <label class="card"><input type="checkbox"> <span class="tag ok">recomendado</span><h3>CI en GitHub Actions</h3>Requisito del máster. En la PR #33: actionlint, formato, tests, <b>Integración (Docker Compose)</b> que levanta la BBDD, y check de evidencias. Enseñar la pestaña «Checks».</label>
+    <label class="card"><input type="checkbox"> <span class="tag ok">recomendado</span><h3>ADRs (7 decisiones)</h3><code>docs/decisiones/Decisiones.md</code>. Cada decisión con su porqué: PostgreSQL vs NoSQL, Docker/Cloud SQL, modelo ER, seed, ajustes QA, evidencias, frontend. Es lo que preguntan en la defensa.</label>
+    <label class="card"><input type="checkbox"> <span class="tag info">rápido</span><h3>Flujo de PRs y ramas</h3><code>develop</code>/<code>main</code> protegidas, 1 aprobación a develop, 2 a main, squash, Conventional Commits, evidencias del autor y del revisor (ADR-006).</label>
+    <label class="card"><input type="checkbox"> <span class="tag info">rápido</span><h3>Revisión QA del modelo</h3><code>docs/Modelo_Datos/revision_modelo_er.md</code> y <code>qa_seed.md</code>: revisamos el modelo y cambió (ADR-005). Demuestra iteración.</label>
+    <label class="card"><input type="checkbox"> <span class="tag info">rápido</span><h3>AGENTS.md</h3>Requisito del máster: reglas para personas y agentes IA (stack, convenciones, sin secretos, sin sobreingeniería).</label>
+    <label class="card"><input type="checkbox"> <span class="tag warn">preparar respuesta</span><h3>Coste en €</h3>Requisito del máster, aún sin calcular. Si pregunta: Cloud Run + Cloud SQL, se calcula para el 14/01.</label>
+    <label class="card"><input type="checkbox"> <span class="tag ok">hecho</span><h3>README del repo</h3>Completado en la PR #32: qué es el proyecto, stack, cómo arrancarlo y enlaces. Es lo primero que ve el tutor en GitHub.</label>
+  </div>
+
+  <h3>Estado de las issues (21/12)</h3>
+  <table>
+    <tr><th>#</th><th>Issue</th><th>Estado</th></tr>
+    <tr><td>2</td><td>BBDD PostgreSQL en Docker + esquema + seed</td><td><span class="tag ok">en develop</span>PR #30 mergeada; la issue se cierra al llegar a main</td></tr>
+    <tr><td>9</td><td>Seed de datos simulados</td><td><span class="tag ok">cerrada</span></td></tr>
+    <tr><td>12</td><td>Customer Journey final</td><td><span class="tag ok">hecho</span>PR #29 mergeada; issue sin cerrar</td></tr>
+    <tr><td>25</td><td>Refinar modelo ER + revisiones QA</td><td><span class="tag ok">hecho</span>PR #27 mergeada; issue sin cerrar</td></tr>
+    <tr><td>5 / 6</td><td>Pantalla de la profe / panel del equipo</td><td><span class="tag warn">PR #33 abierta</span>mock con datos simulados; falta review con evidencias</td></tr>
+    <tr><td>13</td><td>API FastAPI</td><td><span class="tag bad">sin empezar</span>hito 31/12</td></tr>
+    <tr><td>7 / 3</td><td>CI/CD · configurar repo</td><td><span class="tag warn">en curso</span>CI funciona; falta CD (GCP)</td></tr>
+    <tr><td>31</td><td>README del proyecto</td><td><span class="tag ok">hecho</span>PR #32 mergeada</td></tr>
+  </table>
+</section>
+
+<!-- 7 · REPO -->
+<section id="repo" role="tabpanel" hidden>
+  <h2>Cómo está organizado el repo</h2>
+  <p class="lead">Monorepo: una carpeta por pieza desplegable, y cada carpeta se crea cuando su hito la necesita. Pulsa una fila para ver qué contiene.</p>
+  <div class="grid">
+    <div class="card"><h3>Raíz</h3><table id="tree">
+      <tr data-say="Reglas para personas y agentes IA: stack, convenciones, comandos. Requisito del máster."><td><code>AGENTS.md</code></td><td>cómo se trabaja</td></tr>
+      <tr data-say="Negocio, glosario (profe, programa, fase, tarea, material), hitos, equipo y enlaces."><td><code>PROJECT_INFO.md</code></td><td>qué es el proyecto</td></tr>
+      <tr data-say="Ramas, PRs, quién aprueba y evidencias de prueba."><td><code>CONTRIBUTING.md</code></td><td>flujo de Git</td></tr>
+      <tr data-say="Levanta PostgreSQL 17 en el puerto 5433 y carga schema.sql + seed.sql al crear el volumen."><td><code>docker-compose.yml</code></td><td>entorno local</td></tr>
+      <tr data-say="Variables necesarias sin valores reales. .env nunca se sube."><td><code>.env.example</code></td><td>variables</td></tr>
+      <tr data-say="schema.sql (8 tablas con sus reglas), seed.sql (datos simulados) y generate_seed.py, que lo genera."><td><code>db/</code></td><td>esquema + seed</td></tr>
+      <tr data-say="src/frontend: React + Vite (mock del MVP). src/backend: API FastAPI, hito 31/12."><td><code>src/</code></td><td>código</td></tr>
+      <tr data-say="CI (ci.yml), check de evidencias, rama de origen, plantilla de PR, CODEOWNERS y rulesets de ramas."><td><code>.github/</code></td><td>CI y reglas</td></tr>
+      <tr data-say="ADRs, modelo de datos, Customer Journey, hitos, bitácora y Q&amp;A de Sonia. Índice: docs/00 Data Project.md."><td><code>docs/</code></td><td>documentación</td></tr>
+      <tr data-say="Terraform de GCP. Llega el 14/01."><td><code>infra/</code> <span class="tag warn">14/01</span></td><td>infraestructura</td></tr>
+    </table></div>
+    <div class="card"><h3>Qué contiene</h3><p id="treeSay" class="lead" style="margin:0">Pulsa una fila de la tabla.</p>
+      <h3>Reglas de la casa</h3>
+      <ul style="margin:0;padding-left:18px">
+        <li>Código en inglés; BBDD en español, igual que el diagrama ER.</li>
+        <li>Sin dependencias por defecto: una nueva necesita justificación (y ADR si es estructural).</li>
+        <li>Sin sobreingeniería: se construye lo que pide el hito actual.</li>
+        <li>Lo dinámico (fases, tareas, materiales) vive en la BBDD, nunca en código.</li>
+        <li>Nada de secretos ni datos personales reales en el repo.</li>
+      </ul></div>
+  </div>
+
+  <h3>Cómo trabajamos</h3>
+  <div class="card" style="text-align:center;font:14px ui-monospace,Menlo,monospace;overflow-x:auto">
+    issue #N → rama <b>tipo/N-descripcion</b> → PR + evidencias → CI en verde + 1 aprobación → <b>squash</b> en <code>develop</code> → (2 aprobaciones, una de Javi) <b>merge commit</b> en <code>main</code>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card"><h3>Ramas</h3><code>develop</code> = integración, <code>main</code> = entrega. Ninguna recibe push directo. Ramas de trabajo: <code>feature/</code>, <code>fix/</code>, <code>docs/</code>, <code>chore/</code>, siempre desde <code>develop</code>.</div>
+    <div class="card"><h3>Pull requests</h3>Título en inglés con Conventional Commits (<code>feat(db): …</code>), descripción en español, <code>Closes #N</code>. Revisa quien no ha hecho la tarea.</div>
+    <div class="card"><h3>Evidencias (ADR-006)</h3>El autor deja criterios de aceptación y qué probó. Cada revisor deja <code>## Evidencias de revisión</code>. Un commit nuevo anula la aprobación.</div>
+    <div class="card"><h3>CI en cada PR</h3>actionlint · formato (ruff) · seguridad · tests · <b>Integración (Docker Compose)</b> · Evidencias de prueba · rama de origen · GitGuardian. El CD llega con GCP el 14/01.</div>
+    <div class="card"><h3>Decisiones = ADR</h3>Cada decisión de arquitectura o stack tiene su ADR con el porqué en <code>docs/decisiones/</code>. Un ADR aceptado no se reescribe: se crea otro.</div>
+    <div class="card"><h3>Agentes IA</h3>Siguen <code>AGENTS.md</code>: no leen <code>.env</code>, no hacen commit ni push sin que se lo pidan, y sus pruebas cuentan como evidencia (la responsabilidad es de la persona).</div>
+  </div>
+</section>
+
+<!-- 8 · CI -->
+<section id="ci" role="tabpanel" hidden>
+  <h2>Cómo funciona el CI</h2>
+  <p class="lead">GitHub Actions comprueba cada cambio antes de que entre en <code>develop</code> o <code>main</code>. Son 3 workflows en <code>.github/workflows/</code>. Detalle completo: <code>docs/ci.md</code>.</p>
+  <div class="grid">
+    <div class="card"><h3><code>ci.yml</code> · CI</h3>5 comprobaciones independientes + un informe en la PR. Se ejecuta en cada push a cualquier rama y en cada PR hacia <code>develop</code> o <code>main</code>.</div>
+    <div class="card"><h3><code>evidencias.yml</code> · Evidencias</h3>Comprueba que la PR tiene criterios marcados, evidencias del autor y las aprobaciones con <code>## Evidencias de revisión</code> (ADR-006).</div>
+    <div class="card"><h3><code>rama-origen.yml</code> · Rama origen</h3>Una PR hacia <code>main</code> solo puede salir de <code>develop</code>. GitHub no lo permite configurar, así que lo hace este check.</div>
+  </div>
+
+  <h3>¿Qué se ejecuta cuando…?</h3>
+  <p class="lead">Elige qué haces y mira qué se lanza y qué hace falta para poder mergear.</p>
+  <div class="pills" id="ciEvents"></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><h3>Se ejecuta</h3><ul id="ciRuns" style="margin:0;padding-left:18px"></ul></div>
+    <div class="card"><h3>Para poder mergear</h3><ul id="ciNeeds" style="margin:0;padding-left:18px"></ul></div>
+  </div>
+
+  <h3>Activación automática: los jobs se encienden solos</h3>
+  <p class="lead">Cada job mira si existe lo que tiene que comprobar. Si no existe, termina en verde con un aviso y sale como <b>Pendiente</b>; si existe, comprueba de verdad (<b>Activo</b>). Así nadie tiene que tocar el CI cuando llega código nuevo. Marca qué hay en el repo:</p>
+  <div class="pills" id="ciHas"></div>
+  <table id="ciJobs">
+    <tr><th>Job (nombre del check)</th><th>Qué comprueba</th><th>Se activa si existe</th><th>Estado</th><th>Probarlo en local</th></tr>
+  </table>
+
+  <h3>Qué pinta tiene en una PR</h3>
+  <div class="grid">
+    <div class="card"><h3>Pestaña «Checks»</h3>Un check por job. Si uno falla, los demás siguen (son independientes) para ver todos los errores de una vez. Ejemplo real: la <a href="https://github.com/ManolitoAA/Data_Project_Grupo5/pull/33/checks" target="_blank">PR #33</a> tiene todo en verde menos «Evidencias de prueba», que espera la review.</div>
+    <div class="card"><h3>Comentario automático</h3>El job <code>report</code> escribe (y actualiza) un comentario «Resultado del CI» con una tabla job · resultado · Activo/Pendiente, el commit evaluado y el enlace a la ejecución.</div>
+    <div class="card"><h3>Dos ejecuciones por push</h3>Con una PR abierta, cada push lanza el CI dos veces: por el <code>push</code> y por la PR. En la del push, <code>report</code> sale <i>skipped</i>: es normal. Si subes otro commit, se cancelan las ejecuciones viejas.</div>
+  </div>
+
+  <h3>Reglas para mergear (rulesets en <code>.github/rulesets/</code>)</h3>
+  <table>
+    <tr><th></th><th><code>develop</code></th><th><code>main</code></th></tr>
+    <tr><td>Checks obligatorios</td><td>actionlint · Formato · Seguridad · Tests · Integración · Evidencias</td><td>los mismos + <b>Rama origen de la promoción</b></td></tr>
+    <tr><td>Rama al día con el destino</td><td>sí (strict)</td><td>sí (strict)</td></tr>
+    <tr><td>Aprobaciones de code owner</td><td>1</td><td>2 (una de Javi, norma del equipo)</td></tr>
+    <tr><td>Un commit nuevo anula aprobaciones</td><td>sí</td><td>sí</td></tr>
+    <tr><td>Conversaciones resueltas</td><td>no</td><td>sí</td></tr>
+    <tr><td>Tipo de merge</td><td>squash</td><td>merge commit</td></tr>
+    <tr><td>Borrar la rama / force push</td><td colspan="2">bloqueado en las dos</td></tr>
+  </table>
+
+  <h3>Seguridad del propio CI</h3>
+  <div class="grid">
+    <div class="card"><h3>Versiones fijadas</h3>Las acciones se fijan por SHA del commit, no por etiqueta. Ruff, pip-audit y pytest por versión exacta. actionlint además verifica su checksum.</div>
+    <div class="card"><h3>Permisos mínimos</h3>Por defecto solo lectura del código. Solo <code>report</code> puede escribir comentarios en la PR.</div>
+    <div class="card"><h3>La PR no puede hacerse trampa</h3>El script de evidencias se lee de la rama destino, no de la PR: una PR no puede relajar su propia comprobación.</div>
+    <div class="card"><h3>Sin secretos</h3>El CI no tiene <code>.env</code>: copia <code>.env.example</code> (valores de ejemplo). GitGuardian revisa cada PR buscando secretos.</div>
+  </div>
+
+  <h3>Si un check sale en rojo</h3>
+  <table>
+    <tr><th>Check</th><th>Causa típica</th><th>Qué hacer</th></tr>
+    <tr><td>Evidencias de prueba</td><td>Falta una casilla, el apartado del autor o la review con evidencias; o subiste un commit después de la aprobación.</td><td>Completar la descripción de la PR o pedir al revisor que vuelva a probar el último commit. El motivo exacto sale en el check.</td></tr>
+    <tr><td>Integración (Docker Compose)</td><td>El esquema o el seed fallan y la BBDD no queda <i>healthy</i>.</td><td>Abrir el log del job (muestra <code>docker compose logs</code>) y reproducir con <code>docker compose down -v && docker compose up -d --wait</code>.</td></tr>
+    <tr><td>Formato de código</td><td>Código Python sin formatear.</td><td><code>ruff format src/backend && ruff check --fix src/backend</code></td></tr>
+    <tr><td>Validación del workflow</td><td>Error de sintaxis en un <code>.yml</code> de workflows.</td><td>Leer el error de actionlint (dice fichero y línea).</td></tr>
+    <tr><td>Rama origen de la promoción</td><td>PR a <code>main</code> desde una rama que no es <code>develop</code>.</td><td>Cerrarla y abrir la PR contra <code>develop</code>.</td></tr>
+  </table>
+  <div class="note info"><b>Lo que falta:</b> el <b>CD</b> (desplegar solo a GCP con Terraform) llega con el hito del 14/01. Cuando exista la API, el job de integración también probará sus endpoints con <code>curl</code>.</div>
+</section>
+
+<!-- 9 · QA -->
+<section id="qa" role="tabpanel" hidden>
+  <h2>Preguntas probables del tutor</h2>
+  <p class="lead">Pulsa una tarjeta para ver la respuesta. Repasadlas en voz alta: el capitán responde, los demás corrigen.</p>
+  <div class="pills"><button class="btn ghost" id="qaAll">Mostrar todas</button><button class="btn ghost" id="qaShuffle">Barajar</button></div>
+  <div class="grid flash" id="cards"></div>
+</section>
+
+</main>
+<footer class="wrap">Generado el 21/12 a partir del repo, las issues y las PR #30 y #33. Los recuentos y las consultas se han probado contra la BBDD de develop (PR #30).</footer>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const store = JSON.parse(localStorage.getItem('demoTutor') || '{}');
+const save = () => localStorage.setItem('demoTutor', JSON.stringify(store));
+
+// pestañas
+$$('nav button').forEach(b => b.onclick = () => {
+  $$('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  $$('main section').forEach(s => s.hidden = s.id !== b.dataset.tab);
+  location.hash = b.dataset.tab;
+});
+if (location.hash) $(`nav button[data-tab="${location.hash.slice(1)}"]`)?.click();
+
+// copiar
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cmd button'); if (!b) return;
+  const pre = b.dataset.copy ? document.getElementById(b.dataset.copy) : b.previousElementSibling;
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    b.textContent = 'Copiado'; b.classList.add('done');
+    setTimeout(() => { b.textContent = 'Copiar'; b.classList.remove('done'); }, 1500);
+  });
+});
+
+// checklists persistentes + barra de progreso
+const checks = $$('#prepSteps input, #extras input');
+checks.forEach((c, i) => {
+  c.checked = !!store['c' + i];
+  c.closest('li')?.classList.toggle('checked', c.checked);
+  c.onchange = () => { store['c' + i] = c.checked; save(); c.closest('li')?.classList.toggle('checked', c.checked); progress(); };
+});
+function progress() {
+  const steps = $$('#prepSteps input'), done = steps.filter(c => c.checked).length;
+  $('#progBar').style.width = (100 * done / steps.length) + '%';
+  $('#progTxt').textContent = `${done}/${steps.length} pasos`;
+}
+progress();
+
+// guion + cronómetro
+let t0 = null, tick = null;
+const slots = $$('.slot');
+slots.forEach(s => s.onclick = () => { slots.forEach(x => x.classList.toggle('now', x === s)); });
+function render() {
+  const sec = Math.floor((Date.now() - t0) / 1000), min = sec / 60;
+  $('#clock').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  const current = slots.filter(s => +s.dataset.min <= min).pop();
+  slots.forEach(x => x.classList.toggle('now', x === current));
+  $('#tHint').textContent = min > 15 ? 'Te pasas de 15 min: ve al cierre.' : '';
+}
+$('#tStart').onclick = () => { if (tick) return; t0 = Date.now(); tick = setInterval(render, 500); render(); };
+$('#tReset').onclick = () => { clearInterval(tick); tick = null; $('#clock').textContent = '00:00'; $('#tHint').textContent = ''; slots.forEach(x => x.classList.remove('now')); };
+
+// consultas SQL
+const SQL = [
+  ['Recorrido por programa', 'La plantilla: cada programa con sus fases y cuántas tareas tiene cada una. Son filas, Sonia las cambia sin tocar código.',
+`SELECT pr.nombre AS programa, f.orden, f.nombre AS fase, count(t.id) AS tareas
+FROM programa pr
+JOIN fase f ON f.programa_id = pr.id
+LEFT JOIN tarea t ON t.fase_id = f.id
+GROUP BY 1, 2, 3
+ORDER BY 1, 2;`],
+  ['Profes por estado', 'El estado agregado: 141 activas, 30 ya trabajando en Irlanda, 21 abandonos, 10 en pausa.',
+`SELECT estado, count(*) AS casos
+FROM profesor
+GROUP BY estado
+ORDER BY casos DESC;`],
+  ['Profes paradas (+30 días)', 'Lo que hoy Sonia no ve: profes activas cuyo último avance fue hace más de 30 días. Es el semáforo rojo del panel.',
+`SELECT p.id, pr.nombre AS programa,
+       max(pg.fecha_real) AS ultimo_avance,
+       current_date - max(pg.fecha_real) AS dias_parada
+FROM profesor p
+JOIN programa pr ON pr.id = p.programa_id
+JOIN progreso pg ON pg.profesor_id = p.id
+WHERE p.estado = 'activa'
+GROUP BY p.id, pr.nombre
+HAVING current_date - max(pg.fecha_real) > 30
+ORDER BY dias_parada DESC
+LIMIT 10;`],
+  ['% de avance por profe', 'Lo que pinta la barra de progreso de la profe: tareas hechas sobre el total de su programa.',
+`SELECT p.id, pr.nombre AS programa, count(pg.id) AS hechas,
+       (SELECT count(*) FROM tarea t JOIN fase f ON f.id = t.fase_id
+        WHERE f.programa_id = p.programa_id) AS total
+FROM profesor p
+JOIN programa pr ON pr.id = p.programa_id
+LEFT JOIN progreso pg ON pg.profesor_id = p.id
+WHERE p.estado = 'activa'
+GROUP BY p.id, pr.nombre
+ORDER BY p.id
+LIMIT 10;`],
+  ['La BBDD rechaza datos malos', 'Las reglas están en la base, no solo en el código. «llegó» ya no es un estado válido (ADR-005): falla con profesor_estado_check y no cambia nada.',
+`UPDATE profesor SET estado = 'llegó' WHERE id = 1;
+-- ERROR: new row for relation "profesor" violates check constraint "profesor_estado_check"`],
+  ['Reglas de una tabla', 'Enseña columnas, CHECK, el índice de «un solo caso abierto» y las FK.',
+`\\d profesor`],
+];
+SQL.forEach(([name], i) => {
+  const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', i === 0);
+  b.onclick = () => showSql(i); $('#sqlPills').append(b);
+});
+function showSql(i) {
+  $$('#sqlPills button').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+  $('#sqlSay').innerHTML = '<b>Qué decir:</b> ' + SQL[i][1];
+  $('#sqlCode').textContent = SQL[i][2];
+}
+showSql(0);
+
+// repo: qué contiene cada carpeta
+$$('#tree tr').forEach(r => { r.style.cursor = 'pointer'; r.onclick = () => {
+  $$('#tree tr').forEach(x => x.style.background = x === r ? 'var(--teal-soft)' : '');
+  $('#treeSay').textContent = r.dataset.say; }; });
+
+// CI: qué se ejecuta según el evento
+const EVENTS = [
+  ['Push a mi rama', ['CI (ci.yml): los 5 jobs. «report» sale skipped (no hay PR).'], ['Nada: un push a tu rama no mergea. Sirve para ver errores pronto.']],
+  ['Abro o actualizo una PR a develop', ['CI (ci.yml): 5 jobs + «Informe en la PR»', 'Evidencias (evidencias.yml)', 'GitGuardian'], ['Los 6 checks obligatorios en verde', 'Rama al día con develop', '1 aprobación de otra persona con «## Evidencias de revisión» sobre el último commit', 'Closes #N en la descripción', 'Merge con squash']],
+  ['Alguien aprueba o pide cambios', ['Solo Evidencias (evidencias.yml): se recalcula con la nueva review'], ['Si era la aprobación que faltaba, el check pasa a verde y ya se puede mergear']],
+  ['Subo un commit tras la aprobación', ['CI completo otra vez', 'Evidencias: la aprobación anterior ya no vale'], ['Volver a aprobar (el ruleset anula la aprobación) con evidencias del último commit']],
+  ['Mergeo a develop', ['CI (ci.yml) sobre develop: comprueba el resultado ya integrado'], ['—']],
+  ['PR develop → main (entrega)', ['CI (ci.yml) + informe', 'Evidencias', 'Rama origen (rama-origen.yml)'], ['Los 7 checks obligatorios en verde', '2 aprobaciones con evidencias, una de Javi', 'Conversaciones resueltas', 'Merge commit (nunca squash)']],
+];
+EVENTS.forEach(([name], i) => {
+  const b = document.createElement('button'); b.textContent = name;
+  b.onclick = () => showEvent(i); $('#ciEvents').append(b);
+});
+function fillList(sel, items) {
+  $(sel).innerHTML = '';
+  items.forEach(x => { const li = document.createElement('li'); li.textContent = x; $(sel).append(li); });
+}
+function showEvent(i) {
+  $$('#ciEvents button').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+  fillList('#ciRuns', EVENTS[i][1]); fillList('#ciNeeds', EVENTS[i][2]);
+}
+showEvent(1);
+
+// CI: activación automática de los jobs
+const HAS = [['compose', 'docker-compose.yml', true], ['py', 'código .py en src/backend', false], ['tests', 'test_*.py en src/backend', false], ['req', 'src/backend/requirements.txt', false]];
+const JOBS = [
+  ['Validación del workflow (actionlint)', 'Que los workflows son válidos', 'siempre', null, '—'],
+  ['Formato de código', 'Formato y reglas Python (Ruff)', '.py en src/backend', 'py', 'ruff format src/backend && ruff check src/backend'],
+  ['Vulnerabilidades de seguridad', 'Dependencias con fallos conocidos (pip-audit)', 'requirements.txt', 'req', 'pip-audit --strict -r src/backend/requirements.txt'],
+  ['Tests', 'Que los tests pasan (pytest)', 'test_*.py', 'tests', 'pytest src/backend'],
+  ['Integración (Docker Compose)', 'Que la BBDD (y luego la API) arranca y queda healthy', 'docker-compose.yml', 'compose', 'docker compose up -d --wait'],
+];
+const has = Object.fromEntries(HAS.map(([k, , v]) => [k, v]));
+HAS.forEach(([k, label]) => {
+  const b = document.createElement('button'); b.textContent = label;
+  b.onclick = () => { has[k] = !has[k]; drawJobs(); }; b.dataset.k = k; $('#ciHas').append(b);
+});
+function drawJobs() {
+  $$('#ciHas button').forEach(b => b.setAttribute('aria-pressed', has[b.dataset.k]));
+  $$('#ciJobs tr').slice(1).forEach(r => r.remove());
+  JOBS.forEach(([name, what, when, key, local]) => {
+    const on = key === null || has[key];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><b></b></td><td></td><td><code></code></td><td><span class="tag ${on ? 'ok' : 'warn'}">${on ? 'Activo' : 'Pendiente'}</span></td><td><code></code></td>`;
+    const c = tr.querySelectorAll('td');
+    c[0].firstChild.textContent = name; c[1].textContent = what; c[2].firstChild.textContent = when; c[4].firstChild.textContent = local;
+    $('#ciJobs').append(tr);
+  });
+}
+drawJobs();
+
+// tarjetas de preguntas
+const QA = [
+  ['¿Por qué PostgreSQL y no NoSQL?', 'Los datos son relacionales: programa → fase → tarea, y progreso cruza profes con tareas. Necesitamos integridad (FK, CHECK, UNIQUE) y consultas agregadas. JSONB cubre lo semiestructurado. ADR-001.'],
+  ['¿Qué pasa si Sonia añade una fase nueva?', 'Inserta una fila en fase y sus tareas desde el admin. Cero código. Por eso fase y tarea son tablas y llevan orden y activo (borrado lógico).'],
+  ['¿Cómo sabéis que una profe está parada?', 'Por la fecha de su último progreso (fecha_real) frente a hoy, y estado_desde para el caso. El umbral irá en la BBDD para que Sonia lo ajuste. La regla vive en un solo sitio (la API).'],
+  ['¿Por qué profesor y usuario son tablas distintas?', 'usuario es la persona que hace login. profesor es un caso: una inscripción en un programa. Una profe puede abandonar y volver, o hacer otro programa, sin perder el histórico. Solo puede tener un caso abierto a la vez.'],
+  ['¿Cómo cuidáis la privacidad?', 'Fuera de usuario se trabaja con un código anónimo. Datos simulados en el repo, sin personas reales. consentimiento_en registra el RGPD. .env fuera de git y GitGuardian en las PR.'],
+  ['¿Cómo entra el histórico de Sonia?', 'profesor.origen = histórico + codigo_historico. En progreso, fecha_real y fiabilidad (alta/media/baja) indican lo seguro que es cada dato reconstruido. Falta que Sonia mande el CSV.'],
+  ['¿De dónde salen los datos simulados?', 'db/generate_seed.py, solo con la librería estándar de Python y semilla fija: siempre genera el mismo seed.sql. 200 profes repartidas por programas y estados realistas. ADR-004.'],
+  ['¿El MVP ya lee de la BBDD?', 'Todavía no. Usa mocks con la misma forma que tendrá la API. Todo el acceso a datos pasa por api.js: con VITE_API_URL apunta a FastAPI sin cambiar pantallas. Eso es el hito 31/12 (#13).'],
+  ['¿Por qué React?', 'El panel del equipo tiene formularios y estado (crear fases, validar tareas, filtros). Quien herede el proyecto casi seguro conoce React. Versión mínima: Vite, CSS propio, fetch nativo. ADR-007 (propuesta).'],
+  ['¿Cómo vais a desplegar y cuánto cuesta?', 'GCP: Cloud Run para API y front, Cloud SQL para Postgres, todo con Terraform (14/01). El coste en € está pendiente: lo calculamos con la configuración mínima antes del 14/01.'],
+  ['¿Cómo os aseguráis de que nada se rompe?', 'CI en cada PR: levanta la BBDD con Docker Compose, tests, formato y actionlint. Además autor y revisor dejan evidencias de prueba en la PR (ADR-006). Nadie hace push directo a develop ni main.'],
+  ['¿Qué hace exactamente vuestro CI?', 'Tres workflows. ci.yml: actionlint, formato, seguridad, tests e integración con Docker Compose, y un comentario con el resultado en la PR. evidencias.yml: que autor y revisores dejan sus pruebas. rama-origen.yml: que a main solo se llega desde develop. Los jobs se activan solos cuando aparece el código que comprueban.'],
+  ['¿Por qué hay jobs en verde que no comprueban nada?', 'Activación automática: sin código que comprobar, terminan en verde con aviso y salen como Pendiente. Así pueden ser checks obligatorios desde el día 1 y se encienden solos cuando llega el backend, sin tocar el CI.'],
+  ['¿Qué tenéis para el siguiente hito?', '31/12: API FastAPI conectada a la BBDD y la pantalla de la profe leyendo datos reales. 14/01: despliegue en GCP con Terraform y vista agregada. 20/01: login y entrega final.'],
+];
+function drawCards(list) {
+  $('#cards').innerHTML = '';
+  list.forEach(([q, a]) => {
+    const d = document.createElement('div'); d.className = 'fc'; d.tabIndex = 0;
+    d.innerHTML = `<div class="q"></div><div class="a"></div><div class="hint">Pulsa para ver la respuesta</div>`;
+    d.querySelector('.q').textContent = q; d.querySelector('.a').textContent = a;
+    d.onclick = () => d.classList.toggle('open');
+    d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); d.classList.toggle('open'); } };
+    $('#cards').append(d);
+  });
+}
+drawCards(QA);
+$('#qaAll').onclick = () => { const open = !$$('.fc').every(c => c.classList.contains('open')); $$('.fc').forEach(c => c.classList.toggle('open', open)); };
+$('#qaShuffle').onclick = () => drawCards([...QA].sort(() => Math.random() - .5));
+</script>
+</body>
+</html>
