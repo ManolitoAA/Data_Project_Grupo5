@@ -43,6 +43,7 @@ Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda
   - Quitamos una ruta local del documento del 17/12 y le añadimos un aviso de documento histórico.
   - El índice `00 Data Project.md` enlaza ahora el diagrama, `Modelo_Datos/`, las decisiones pendientes y esta bitácora.
 - Ajustamos el diagrama, `revision_modelo_er.md` (punto 5, con su consulta de QA), `qa_seed.md` (punto 8) y `Decisiones_pendientes.md` (#2, #3, #6 nueva y seis preguntas para Sonia, S1-S6).
+- La PR #27 (`Closes #25`) entró en `develop` (a198135), aprobada por Rafa con sus evidencias de revisión sobre el commit que resolvía el conflicto de `Decisiones.md`.
 
 **Decisiones y porqué**
 - Estado de éxito `trabajando` y no `llegó`: en el CSV de Sonia, «Llega a Irlanda» y «Empieza a trabajar» son hitos distintos, y hay profes que ya viven en Irlanda y contratan para cambiar de programa. Se guarda como estado (y no en una vista) para que el caso diga si está abierto o cerrado y cómo terminó; la API solo lo permite con la tarea de éxito validada.
@@ -59,6 +60,7 @@ Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda
 **Problemas y cómo se resolvieron**
 - Dijimos por error que la PR #22 entró sin revisión: tenía 3 aprobaciones (Manolo, Laura y Rafa). Las que entraron sin review fueron la #17 (a `main`) y las de configuración #18 y #20.
 - `AGENTS.md` apuntaba al HTML del 17/12 como fuente de los nombres, y ese HTML no recogía la revisión QA: quien construyese el esquema habría usado el modelo viejo. Lo resolvimos cambiando la referencia al diagrama y al ADR-005.
+- Al traer `develop` a la rama del #25, `Decisiones.md` dio conflicto con la PR #26, que ya había entrado. Nos quedamos con los cambios de las dos («Accept both» en GitHub Desktop).
 
 **Pendiente**
 - Mandar al grupo: a Javier (#2), la tabla «Decisión» del ADR-005 como lista de comprobación; a Laura (#9), los cambios del seed (`qa_seed.md`) y la tabla «hito del CSV → fase y tarea»; a Manolo, que aplique ya los rulesets con el check de evidencias obligatorio.
