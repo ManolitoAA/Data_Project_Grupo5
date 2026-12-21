@@ -56,6 +56,7 @@ Requisitos del máster: GitHub, GitHub Actions, CI/CD, Pull Requests, **coste de
 | Joaquín | ⏳ |
 | Rafa | ⏳ |
 | Javier | ⏳ |
+| Laura | ⏳ |
 
 Colaboradores externos: **Sonia** (Profes Nómadas, cliente) y **Pedro** (EDEM).
 
