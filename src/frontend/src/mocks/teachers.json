@@ -1,0 +1,1266 @@
+{
+  "P-001": {
+    "teacherCode": "P-001",
+    "program": "Primaria",
+    "status": "activa",
+    "progressPercent": 44,
+    "daysInCurrentPhase": 38,
+    "pace": "on_track",
+    "currentPhaseId": 3,
+    "phases": [
+      {
+        "id": 1,
+        "name": "Papeles",
+        "order": 1,
+        "state": "done",
+        "dependsOn": "de ti, de tu universidad y del Ministerio",
+        "tasks": [
+          {
+            "id": 1,
+            "name": "Empieza con nosotras",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 2,
+            "name": "Título y notas",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 3,
+            "name": "Guías docentes traducidas",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Cómo pedir las guías docentes",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "name": "C1 oficial",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 60,
+        "stalledDays": 90
+      },
+      {
+        "id": 2,
+        "name": "Solicitud",
+        "order": 2,
+        "state": "done",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 5,
+            "name": "Solicitud revisada",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Cómo rellenar la solicitud",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "name": "Envía la solicitud al Teaching Council",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 20,
+        "stalledDays": 30
+      },
+      {
+        "id": 3,
+        "name": "Espera y número",
+        "order": 3,
+        "state": "current",
+        "dependsOn": "del Teaching Council",
+        "tasks": [
+          {
+            "id": 7,
+            "name": "Garda Vetting",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Guía del Garda Vetting",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "name": "Recibe su número del Teaching Council",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 75,
+        "stalledDays": 112
+      },
+      {
+        "id": 4,
+        "name": "CV y formulario",
+        "order": 4,
+        "state": "next",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 9,
+            "name": "CV, carta y formulario redactados",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Plantilla de CV para colegios",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 10,
+            "name": "Corregidos por el equipo",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 21,
+        "stalledDays": 32
+      },
+      {
+        "id": 5,
+        "name": "Búsqueda",
+        "order": 5,
+        "state": "next",
+        "dependsOn": "de los centros",
+        "tasks": [
+          {
+            "id": 11,
+            "name": "Candidaturas enviadas",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 12,
+            "name": "Primera entrevista",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Preparar la entrevista",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          },
+          {
+            "id": 13,
+            "name": "Primera oferta",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 6,
+        "name": "Mudanza y alta",
+        "order": 6,
+        "state": "next",
+        "dependsOn": "de la administración irlandesa",
+        "tasks": [
+          {
+            "id": 14,
+            "name": "Llega a Irlanda",
+            "isRequired": false,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 15,
+            "name": "Alta en Educación",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 16,
+            "name": "Empieza a trabajar",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      }
+    ]
+  },
+  "P-002": {
+    "teacherCode": "P-002",
+    "program": "Crèche",
+    "status": "activa",
+    "progressPercent": 31,
+    "daysInCurrentPhase": 52,
+    "pace": "stalled",
+    "currentPhaseId": 3,
+    "phases": [
+      {
+        "id": 1,
+        "name": "Conoce el proceso",
+        "order": 1,
+        "state": "done",
+        "dependsOn": "de ti",
+        "tasks": [
+          {
+            "id": 1,
+            "name": "Empieza con nosotras",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 2,
+            "name": "Ver cómo funciona una crèche y el proceso",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Así funciona una crèche en Irlanda",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          }
+        ],
+        "normalDays": 14,
+        "stalledDays": 21
+      },
+      {
+        "id": 2,
+        "name": "CV y carta",
+        "order": 2,
+        "state": "done",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 3,
+            "name": "Redactar CV y carta al estilo irlandés",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Plantilla de CV y carta",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "name": "CV y carta corregidos",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 20,
+        "stalledDays": 30
+      },
+      {
+        "id": 3,
+        "name": "Búsqueda",
+        "order": 3,
+        "state": "current",
+        "dependsOn": "de ti y de las crèches",
+        "tasks": [
+          {
+            "id": 5,
+            "name": "Primer contacto con crèches",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 6,
+            "name": "Ensayo de entrevista",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Cómo agendar el ensayo",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "name": "Primera entrevista",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 4,
+        "name": "Oferta y papeles",
+        "order": 4,
+        "state": "next",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 8,
+            "name": "Primera oferta",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 9,
+            "name": "Oferta revisada con el equipo",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 10,
+            "name": "Garda Vetting",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Guía del Garda Vetting",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 5,
+        "name": "Mudanza",
+        "order": 5,
+        "state": "next",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 11,
+            "name": "Piso revisado con el equipo",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Cómo detectar estafas de pisos",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 12,
+            "name": "Llega a Irlanda",
+            "isRequired": false,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 6,
+        "name": "Llegada",
+        "order": 6,
+        "state": "next",
+        "dependsOn": "de la administración irlandesa",
+        "tasks": [
+          {
+            "id": 13,
+            "name": "PPS",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 14,
+            "name": "Cuenta bancaria",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 15,
+            "name": "Contrato firmado",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 16,
+            "name": "Empieza a trabajar",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 20,
+        "stalledDays": 30
+      }
+    ]
+  },
+  "P-003": {
+    "teacherCode": "P-003",
+    "program": "Secundaria",
+    "status": "activa",
+    "progressPercent": 18,
+    "daysInCurrentPhase": 64,
+    "pace": "slow",
+    "currentPhaseId": 1,
+    "phases": [
+      {
+        "id": 1,
+        "name": "Papeles",
+        "order": 1,
+        "state": "current",
+        "dependsOn": "de ti, de tu universidad y del Ministerio",
+        "tasks": [
+          {
+            "id": 1,
+            "name": "Empieza con nosotras",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 2,
+            "name": "Título y notas",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 3,
+            "name": "Guías docentes traducidas",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "rechazada",
+            "note": "La traducción de Didáctica no está jurada. Pide la versión jurada y súbela de nuevo.",
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Cómo pedir las guías docentes",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "name": "C1 oficial",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 5,
+            "name": "Elegir asignaturas",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 60,
+        "stalledDays": 90
+      },
+      {
+        "id": 2,
+        "name": "Solicitud",
+        "order": 2,
+        "state": "next",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 6,
+            "name": "Solicitud revisada",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Cómo rellenar la solicitud",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "name": "Envía la solicitud al Teaching Council",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 20,
+        "stalledDays": 30
+      },
+      {
+        "id": 3,
+        "name": "Espera y número",
+        "order": 3,
+        "state": "next",
+        "dependsOn": "del Teaching Council",
+        "tasks": [
+          {
+            "id": 8,
+            "name": "Garda Vetting",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Guía del Garda Vetting",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 9,
+            "name": "Recibe su número del Teaching Council",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 75,
+        "stalledDays": 112
+      },
+      {
+        "id": 4,
+        "name": "CV y formulario",
+        "order": 4,
+        "state": "next",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 10,
+            "name": "CV, carta y formulario redactados",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Plantilla de CV para colegios",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 11,
+            "name": "Corregidos por el equipo",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 21,
+        "stalledDays": 32
+      },
+      {
+        "id": 5,
+        "name": "Búsqueda",
+        "order": 5,
+        "state": "next",
+        "dependsOn": "de los centros",
+        "tasks": [
+          {
+            "id": 12,
+            "name": "Candidaturas enviadas",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 13,
+            "name": "Primera entrevista",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Preparar la entrevista",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          },
+          {
+            "id": 14,
+            "name": "Primera oferta",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 6,
+        "name": "Mudanza y alta",
+        "order": 6,
+        "state": "next",
+        "dependsOn": "de la administración irlandesa",
+        "tasks": [
+          {
+            "id": 15,
+            "name": "Llega a Irlanda",
+            "isRequired": false,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 16,
+            "name": "Alta en Educación",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 17,
+            "name": "Empieza a trabajar",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      }
+    ]
+  },
+  "P-004": {
+    "teacherCode": "P-004",
+    "program": "Crèche",
+    "status": "trabajando",
+    "progressPercent": 100,
+    "daysInCurrentPhase": 0,
+    "pace": "on_track",
+    "currentPhaseId": 6,
+    "phases": [
+      {
+        "id": 1,
+        "name": "Conoce el proceso",
+        "order": 1,
+        "state": "done",
+        "dependsOn": "de ti",
+        "tasks": [
+          {
+            "id": 1,
+            "name": "Empieza con nosotras",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 2,
+            "name": "Ver cómo funciona una crèche y el proceso",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Así funciona una crèche en Irlanda",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          }
+        ],
+        "normalDays": 14,
+        "stalledDays": 21
+      },
+      {
+        "id": 2,
+        "name": "CV y carta",
+        "order": 2,
+        "state": "done",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 3,
+            "name": "Redactar CV y carta al estilo irlandés",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Plantilla de CV y carta",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "name": "CV y carta corregidos",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 20,
+        "stalledDays": 30
+      },
+      {
+        "id": 3,
+        "name": "Búsqueda",
+        "order": 3,
+        "state": "done",
+        "dependsOn": "de ti y de las crèches",
+        "tasks": [
+          {
+            "id": 5,
+            "name": "Primer contacto con crèches",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 6,
+            "name": "Ensayo de entrevista",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Cómo agendar el ensayo",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "name": "Primera entrevista",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 4,
+        "name": "Oferta y papeles",
+        "order": 4,
+        "state": "done",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 8,
+            "name": "Primera oferta",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 9,
+            "name": "Oferta revisada con el equipo",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 10,
+            "name": "Garda Vetting",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Guía del Garda Vetting",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 5,
+        "name": "Mudanza",
+        "order": 5,
+        "state": "done",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 11,
+            "name": "Piso revisado con el equipo",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Cómo detectar estafas de pisos",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 12,
+            "name": "Llega a Irlanda",
+            "isRequired": false,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 6,
+        "name": "Llegada",
+        "order": 6,
+        "state": "done",
+        "dependsOn": "de la administración irlandesa",
+        "tasks": [
+          {
+            "id": 13,
+            "name": "PPS",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 14,
+            "name": "Cuenta bancaria",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 15,
+            "name": "Contrato firmado",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 16,
+            "name": "Empieza a trabajar",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 20,
+        "stalledDays": 30
+      }
+    ]
+  },
+  "P-005": {
+    "teacherCode": "P-005",
+    "program": "Primaria",
+    "status": "pausada",
+    "progressPercent": 62,
+    "daysInCurrentPhase": 0,
+    "pace": "on_track",
+    "currentPhaseId": 5,
+    "phases": [
+      {
+        "id": 1,
+        "name": "Papeles",
+        "order": 1,
+        "state": "done",
+        "dependsOn": "de ti, de tu universidad y del Ministerio",
+        "tasks": [
+          {
+            "id": 1,
+            "name": "Empieza con nosotras",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 2,
+            "name": "Título y notas",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 3,
+            "name": "Guías docentes traducidas",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Cómo pedir las guías docentes",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "name": "C1 oficial",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 60,
+        "stalledDays": 90
+      },
+      {
+        "id": 2,
+        "name": "Solicitud",
+        "order": 2,
+        "state": "done",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 5,
+            "name": "Solicitud revisada",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Cómo rellenar la solicitud",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "name": "Envía la solicitud al Teaching Council",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 20,
+        "stalledDays": 30
+      },
+      {
+        "id": 3,
+        "name": "Espera y número",
+        "order": 3,
+        "state": "done",
+        "dependsOn": "del Teaching Council",
+        "tasks": [
+          {
+            "id": 7,
+            "name": "Garda Vetting",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Guía del Garda Vetting",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "name": "Recibe su número del Teaching Council",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 75,
+        "stalledDays": 112
+      },
+      {
+        "id": 4,
+        "name": "CV y formulario",
+        "order": 4,
+        "state": "done",
+        "dependsOn": "de ti y del equipo",
+        "tasks": [
+          {
+            "id": 9,
+            "name": "CV, carta y formulario redactados",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "note": null,
+            "materials": [
+              {
+                "type": "pdf",
+                "title": "Plantilla de CV para colegios",
+                "url": "/mocks/documents/material-ejemplo.pdf"
+              }
+            ]
+          },
+          {
+            "id": 10,
+            "name": "Corregidos por el equipo",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": "validada",
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 21,
+        "stalledDays": 32
+      },
+      {
+        "id": 5,
+        "name": "Búsqueda",
+        "order": 5,
+        "state": "current",
+        "dependsOn": "de los centros",
+        "tasks": [
+          {
+            "id": 11,
+            "name": "Candidaturas enviadas",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 12,
+            "name": "Primera entrevista",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": [
+              {
+                "type": "video",
+                "title": "Preparar la entrevista",
+                "url": "https://vimeo.com/76979871"
+              }
+            ]
+          },
+          {
+            "id": 13,
+            "name": "Primera oferta",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      },
+      {
+        "id": 6,
+        "name": "Mudanza y alta",
+        "order": 6,
+        "state": "next",
+        "dependsOn": "de la administración irlandesa",
+        "tasks": [
+          {
+            "id": 14,
+            "name": "Llega a Irlanda",
+            "isRequired": false,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 15,
+            "name": "Alta en Educación",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 16,
+            "name": "Empieza a trabajar",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "note": null,
+            "materials": []
+          }
+        ],
+        "normalDays": 30,
+        "stalledDays": 45
+      }
+    ]
+  }
+}

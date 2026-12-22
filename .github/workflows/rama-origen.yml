@@ -1,0 +1,29 @@
+name: Rama origen
+
+# GitHub no permite restringir desde qué rama se abre una PR. Este check lo
+# hace: una PR hacia `main` solo puede venir de `develop` (ver CONTRIBUTING.md).
+# Es un check obligatorio en el ruleset de `main`.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  check:
+    name: Rama origen de la promoción
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Comprobar que la PR hacia main sale de develop
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "${HEAD_REF}" != "develop" ] || [ "${HEAD_REPO}" != "${BASE_REPO}" ]; then
+            echo "::error title=Rama origen no permitida::Las PR hacia main solo pueden venir de develop de este repositorio (origen: ${HEAD_REPO}:${HEAD_REF})."
+            exit 1
+          fi
+          echo "Promoción develop → main: rama origen correcta."
