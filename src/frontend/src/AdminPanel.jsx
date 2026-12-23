@@ -1,284 +1,245 @@
-import { useEffect, useState } from 'react'
-import { getAdminOverview, reviewTask } from './api.js'
-import TrafficLight from './components/TrafficLight.jsx'
-import PaceBars from './components/PaceBars.jsx'
-import ReviewPanel from './components/ReviewPanel.jsx'
+import { useEffect, useRef, useState } from 'react'
+import { addExtraTask, getAdminOverview, getAdminTeacher, reviewTask } from './api.js'
+import PaceCounts from './components/PaceCounts.jsx'
+import TeacherFile from './components/TeacherFile.jsx'
+import TeacherList from './components/TeacherList.jsx'
+import TeamSummary from './components/TeamSummary.jsx'
+import ValidationQueue from './components/ValidationQueue.jsx'
+import { ALL_PROGRAMS, findTeachers, inProgram, oldestFirst } from './team.js'
+import './team.css'
 
-const ALL_PROGRAMS = ''
-const PACE_ORDER = { stalled: 0, slow: 1, on_track: 2 }
-const COUNT_LABELS = [
-  { pace: 'on_track', label: 'Normal' },
-  { pace: 'slow', label: 'Más lento' },
-  { pace: 'stalled', label: 'Parado' },
-]
+const VIEWS = [{ id: 'teachers', label: 'Profes' }, { id: 'summary', label: 'Resumen' }]
+const PACE_LABELS = { stalled: 'Parado', slow: 'Más lento', on_track: 'Normal' }
+const NO_FILTER = { pace: null, phaseId: null }
+const NOTICE_MS = 8000
 const LOAD_ERROR = 'No hemos podido cargar el panel. Recarga la página en un momento.'
-const REVIEW_ERROR = 'No hemos podido guardar la revisión. Inténtalo de nuevo.'
+const SAVE_ERROR = 'No hemos podido guardar el cambio. Inténtalo de nuevo.'
 
-function byUrgency(a, b) {
-  return PACE_ORDER[a.pace] - PACE_ORDER[b.pace] || b.daysInPhase - a.daysInPhase
-}
-
-function formatDate(isoDate) {
-  return new Date(isoDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+function useMediaQuery(query) {
+  const [isMatch, setIsMatch] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const update = () => setIsMatch(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [query])
+  return isMatch
 }
 
 function ProgramTabs({ programs, selected, onSelect }) {
-  const tabs = [{ value: ALL_PROGRAMS, label: 'Todos' }, ...programs.map((program) => ({ value: program, label: program }))]
   return (
     <div className="tabs" role="group" aria-label="Filtrar por programa">
-      {tabs.map((tab) => (
-        <button
-          key={tab.label}
-          type="button"
-          className="tabs__button"
-          aria-pressed={tab.value === selected}
-          onClick={() => onSelect(tab.value)}
-        >
-          {tab.label}
+      {[ALL_PROGRAMS, ...programs.map((program) => program.name)].map((name) => (
+        <button key={name} type="button" className="tabs__button" aria-pressed={name === selected} onClick={() => onSelect(name)}>
+          {name || 'Todos'}
         </button>
       ))}
     </div>
   )
 }
 
-function ValidationItem({ item, onOpen }) {
+function Notice({ notice }) {
   return (
-    <li className="validation">
-      <span className="validation__info">
-        <span className="validation__title"><strong>{item.teacherCode}</strong> · {item.taskName}</span>
-        <span className="validation__meta">{item.phaseName} · enviada el {formatDate(item.submittedAt)}</span>
-      </span>
-      <div className="validation__actions">
-        <button type="button" className="button" onClick={() => onOpen(item)}>Revisar documento</button>
-      </div>
-    </li>
-  )
-}
-
-// shortcut: the mock shows the first page only; with the real API the queue must be paginated server-side.
-const QUEUE_PAGE_SIZE = 5
-
-function ValidationQueue({ items, onOpen }) {
-  const [isShowingAll, setIsShowingAll] = useState(false)
-  const oldestFirst = [...items].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
-  const visible = isShowingAll ? oldestFirst : oldestFirst.slice(0, QUEUE_PAGE_SIZE)
-  const hiddenCount = oldestFirst.length - visible.length
-  return (
-    <section className="card" aria-labelledby="queue-title">
-      <div className="card__head">
-        <h2 id="queue-title" className="eyebrow">Pendientes de validar</h2>
-        {items.length > 0 && <span className="badge">{items.length}</span>}
-      </div>
-      {items.length === 0
-        ? <p className="empty">No hay tareas pendientes. Todo al día.</p>
-        : (
-          <>
-            <p className="validation__hint">Las más antiguas primero.</p>
-            <ul className="validation-list">
-              {visible.map((item) => <ValidationItem key={item.progressId} item={item} onOpen={onOpen} />)}
-            </ul>
-            {(hiddenCount > 0 || isShowingAll) && items.length > QUEUE_PAGE_SIZE && (
-              <button type="button" className="button button--ghost queue__more" onClick={() => setIsShowingAll(!isShowingAll)}>
-                {isShowingAll ? 'Ver menos' : `Ver las ${hiddenCount} restantes`}
-              </button>
-            )}
-          </>
-        )}
-    </section>
-  )
-}
-
-function matchesFocus(teacher, focus) {
-  return (!focus.pace || teacher.pace === focus.pace)
-    && (!focus.program || teacher.program === focus.program)
-    && (!focus.phaseName || teacher.phaseName === focus.phaseName)
-}
-
-const FOCUS_LABELS = { on_track: 'profes en «Normal»', slow: 'profes en «Más lento»', stalled: 'profes en «Parado»' }
-
-function describeFocus(focus) {
-  return [FOCUS_LABELS[focus.pace] ?? 'profes', focus.program, focus.phaseName].filter(Boolean).join(' · ')
-}
-
-function FocusBar({ focus, count, onClear }) {
-  return (
-    <div className="focus-bar">
-      <p className="focus-bar__text" role="status">
-        Mostrando <strong>{describeFocus(focus)}</strong> ({count})
-      </p>
-      <button type="button" className="focus-bar__clear" onClick={onClear} aria-label="Quitar filtro">✕</button>
-      <div className="focus-bar__contact">
-        <button type="button" className="button button--ghost" disabled aria-describedby="contact-note">Contactar a estas profes</button>
-        <p id="contact-note" className="focus-bar__note">Próximamente: se decide en la reunión si se abre en GoHighLevel o por WhatsApp.</p>
-      </div>
+    <div className="toast" role="status">
+      {notice && (
+        <p className="toast__box">
+          {notice.text}
+          {notice.onUndo && <button type="button" className="toast__undo" onClick={notice.onUndo}>Deshacer</button>}
+        </p>
+      )}
     </div>
   )
 }
 
-function phaseRows(distribution) {
-  return [...distribution].sort((a, b) => a.order - b.order).map((row) => ({ ...row, key: `${row.program}-${row.phaseName}`, label: row.phaseName }))
-}
-
-function programRows(summary) {
-  return summary.map((row) => ({ ...row, key: row.program, label: row.program }))
-}
-
 export default function AdminPanel() {
+  const [view, setView] = useState('teachers')
   const [program, setProgram] = useState(ALL_PROGRAMS)
-  const [programs, setPrograms] = useState([])
+  const [filter, setFilter] = useState(NO_FILTER)
+  // What the user opened: { teacherCode, isFromQueue }. Without it, wide screens suggest a teacher.
+  const [opened, setOpened] = useState(null)
   const [overview, setOverview] = useState(null)
+  const [file, setFile] = useState(null)
+  // Increased after every change, to read the data again.
+  const [version, setVersion] = useState(0)
+  const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
-  const [reviewing, setReviewing] = useState(null)
-  const [focus, setFocus] = useState(null)
-  const [search, setSearch] = useState('')
+  const [notice, setNotice] = useState(null)
+  const isWide = useMediaQuery('(min-width: 1024px)')
+  const lastOpenedCode = useRef(null)
 
   useEffect(() => {
     let isStale = false
-    getAdminOverview(program || undefined)
-      .then((loaded) => {
-        if (isStale) return
-        setOverview(loaded)
-        if (!program) {
-          setPrograms([...new Set(loaded.teachers.map((teacher) => teacher.program))].sort((a, b) => a.localeCompare(b, 'es')))
-        }
-      })
+    getAdminOverview()
+      .then((loaded) => { if (!isStale) setOverview(loaded) })
       .catch(() => { if (!isStale) setErrorMessage(LOAD_ERROR) })
-    // A slower answer for a previous filter must not overwrite the current one.
     return () => { isStale = true }
-  }, [program])
+  }, [version])
+
+  useEffect(() => {
+    if (!notice) return undefined
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  const teachers = inProgram(overview?.teachers ?? [], program)
+  const queue = oldestFirst(inProgram(overview?.pendingValidations ?? [], program))
+  const isFiltered = Boolean(filter.pace || filter.phaseId)
+  const firstPending = isFiltered ? null : queue[0]
+  const suggested = isWide
+    ? { teacherCode: (firstPending ?? findTeachers(teachers, filter)[0])?.teacherCode, isFromQueue: Boolean(firstPending) }
+    : {}
+  const { teacherCode, isFromQueue } = opened ?? suggested
+  const fileKey = `${teacherCode}:${version}`
+
+  useEffect(() => {
+    if (!teacherCode) return undefined
+    let isStale = false
+    getAdminTeacher(teacherCode)
+      .then((teacher) => { if (!isStale) setFile({ key: fileKey, teacher }) })
+      .catch(() => { if (!isStale) setErrorMessage(LOAD_ERROR) })
+    // A slower answer for a previous teacher must not overwrite the current one.
+    return () => { isStale = true }
+  }, [teacherCode, fileKey])
+
+  // Phones replace the list with the file: start at its top, and go back to where the user was.
+  useEffect(() => {
+    if (opened) {
+      lastOpenedCode.current = opened.teacherCode
+      if (!isWide) window.scrollTo(0, 0)
+    } else if (!isWide && lastOpenedCode.current) {
+      document.querySelector(`[data-teacher="${lastOpenedCode.current}"]`)?.focus()
+    }
+  }, [opened, isWide])
 
   function selectProgram(newProgram) {
-    setFocus(null)
     setProgram(newProgram)
+    setFilter(NO_FILTER)
+    setOpened(null)
   }
 
-  function showInList(newFocus) {
-    setFocus(newFocus)
-    const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    document.getElementById('teachers-title').scrollIntoView({ behavior: isReducedMotion ? 'auto' : 'smooth', block: 'start' })
+  function selectFilter(newFilter) {
+    setFilter({ ...NO_FILTER, ...newFilter })
+    setOpened(null)
   }
 
-  async function handleReview(progressId, decision, note) {
-    const previous = overview
-    setReviewing(null)
+  function showInList(newFilter) {
+    selectFilter(newFilter)
+    setView('teachers')
+    window.scrollTo(0, 0)
+  }
+
+  async function save(change) {
+    setIsSaving(true)
     setErrorMessage('')
-    setOverview({ ...overview, pendingValidations: overview.pendingValidations.filter((item) => item.progressId !== progressId) })
+    setNotice(null)
     try {
-      await reviewTask(progressId, decision, note)
+      await change()
+      setVersion((current) => current + 1)
+      return true
     } catch {
-      setOverview(previous)
-      setErrorMessage(REVIEW_ERROR)
+      setErrorMessage(SAVE_ERROR)
+      return false
+    } finally {
+      setIsSaving(false)
     }
   }
 
-  // shortcut: matches the code only, because the mock has no names; with the API it searches by name (from `usuario`).
-  const searchText = search.trim().toLowerCase()
-  const visibleTeachers = (overview?.teachers ?? [])
-    .filter((teacher) => !focus || matchesFocus(teacher, focus))
-    .filter((teacher) => !searchText || teacher.teacherCode.toLowerCase().includes(searchText))
-    .sort(byUrgency)
+  async function handleReview(task, decision, note) {
+    const reviewedCode = file.teacher.teacherCode
+    const next = isFromQueue && queue.find((item) => item.progressId !== task.progressId)
+    if (!await save(() => reviewTask(task.progressId, decision, note))) return
+    setOpened(next ? { teacherCode: next.teacherCode, isFromQueue: true } : { teacherCode: reviewedCode, isFromQueue: false })
+    if (decision === 'rechazada') {
+      setNotice({ text: 'Rechazada. La profe verá tu nota.' })
+      return
+    }
+    setNotice({
+      text: 'Validada. La profe ya ve el OK.',
+      onUndo: async () => {
+        if (await save(() => reviewTask(task.progressId, 'completada'))) setOpened({ teacherCode: reviewedCode, isFromQueue: true })
+      },
+    })
+  }
+
+  async function handleExtraTask(extraTask) {
+    if (await save(() => addExtraTask(file.teacher.teacherCode, extraTask))) setNotice({ text: 'Tarea extra añadida.' })
+  }
+
+  const phases = overview?.programs.flatMap((item) => item.phases) ?? []
+  const phaseName = phases.find((phase) => phase.id === filter.phaseId)?.name
+  const filterLabel = [PACE_LABELS[filter.pace], phaseName].filter(Boolean).join(' · ')
+  const isFileOpen = view === 'teachers' && Boolean(opened)
 
   return (
-    <div className="page page--wide">
-      <header className="app-header">
+    <div className="page page--team">
+      <header className="app-header app-header--team">
         <p className="brand">Profes <span className="brand__star" aria-hidden="true">★</span> Nómadas</p>
+        <nav className="sections" aria-label="Secciones">
+          {VIEWS.map(({ id, label }) => (
+            <button key={id} type="button" className="sections__button" aria-current={id === view ? 'page' : undefined} onClick={() => setView(id)}>{label}</button>
+          ))}
+        </nav>
         <p className="app-header__meta">Panel del equipo</p>
       </header>
 
-      {!overview ? (
-        errorMessage
-          ? <p className="card notice notice--error" role="alert">{errorMessage}</p>
-          : <p className="card notice" role="status">Cargando el panel…</p>
-      ) : (
-        <main className="admin-layout">
-          <h1 className="visually-hidden">Panel del equipo</h1>
-          <ProgramTabs programs={programs} selected={program} onSelect={selectProgram} />
+      {errorMessage && <p className="card notice notice--error" role="alert">{errorMessage}</p>}
+      {!overview && !errorMessage && <p className="card notice" role="status">Cargando el panel…</p>}
 
-          <section className="counts" aria-label="Resumen del ritmo">
-            {COUNT_LABELS.map(({ pace, label }) => (
-              <button
-                key={pace}
-                type="button"
-                className="card count"
-                aria-pressed={focus?.pace === pace && !focus.phaseName && !focus.program}
-                onClick={() => setFocus({ pace })}
-              >
-                <span className={`count__number count__number--${pace}`}>{overview.counts[pace]}</span>
-                <span className={`traffic traffic--${pace}`}>
-                  <span className="traffic__dot" aria-hidden="true" />
-                  {label}
-                </span>
-              </button>
-            ))}
-          </section>
-
-          {errorMessage && <p className="card notice notice--error" role="alert">{errorMessage}</p>}
-
-          <div className="admin-layout__columns">
-            <section className="card" aria-labelledby="teachers-title">
-              <div className="card__head">
-                <h2 id="teachers-title" className="eyebrow">Profes</h2>
-                <div className="search">
-                  <label htmlFor="teacher-search" className="visually-hidden">Buscar profe por nombre o código</label>
-                  <input
-                    id="teacher-search"
-                    type="search"
-                    className="field__input search__input"
-                    placeholder="Buscar profe…"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+      {overview && (
+        <main className={`team ${isFileOpen ? 'team--file-open' : ''}`}>
+          <h1 className="visually-hidden">{view === 'summary' ? 'Resumen' : 'Profes'}</h1>
+          <ProgramTabs programs={overview.programs} selected={program} onSelect={selectProgram} />
+          {view === 'summary' ? (
+            <>
+              <PaceCounts teachers={teachers} onSelect={(pace) => showInList({ pace })} />
+              <TeamSummary
+                programs={overview.programs.filter((item) => program === ALL_PROGRAMS || item.name === program)}
+                teachers={teachers}
+                onSelect={showInList}
+              />
+            </>
+          ) : (
+            <>
+              <PaceCounts teachers={teachers} selectedPace={filter.pace} onSelect={(pace) => selectFilter({ pace: pace === filter.pace ? null : pace })} />
+              <div className="team__columns">
+                <div className="team__list">
+                  {isFiltered
+                    ? queue.length > 0 && (
+                      <button type="button" className="card queue queue--folded" onClick={() => selectFilter(NO_FILTER)}>
+                        Pendientes de validar <span className="badge">{queue.length}</span>
+                      </button>
+                    )
+                    : <ValidationQueue items={queue} openTeacherCode={teacherCode} onOpen={(code) => setOpened({ teacherCode: code, isFromQueue: true })} />}
+                  <TeacherList
+                    key={`${program}-${filter.pace}-${filter.phaseId}`}
+                    teachers={teachers}
+                    filter={filter}
+                    filterLabel={filterLabel}
+                    openTeacherCode={teacherCode}
+                    onOpen={(code) => setOpened({ teacherCode: code, isFromQueue: false })}
+                    onClearFilter={() => selectFilter(NO_FILTER)}
                   />
                 </div>
-              </div>
-              {focus && (
-                <FocusBar focus={focus} count={overview.teachers.filter((teacher) => matchesFocus(teacher, focus)).length} onClear={() => setFocus(null)} />
-              )}
-              <ul className="teacher-list">
-                {visibleTeachers.length === 0 && <li className="empty">Ninguna profe coincide con «{search}».</li>}
-                {visibleTeachers.map((teacher) => (
-                  <li key={teacher.teacherCode} className="teacher-row">
-                    <a className="teacher-row__code" href={`?codigo=${teacher.teacherCode}&vista=equipo`}>{teacher.teacherCode}</a>
-                    <span className="teacher-row__phase">{teacher.program} · {teacher.phaseName}</span>
-                    <span className="teacher-row__days" title={`Lo normal en esta fase: hasta ${teacher.normalDays} días`}>{teacher.daysInPhase} d</span>
-                    <TrafficLight pace={teacher.pace} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <div className="admin-layout__side">
-              <section className="card" aria-labelledby="distribution-title">
-                <h2 id="distribution-title" className="eyebrow">{overview.programSummary ? 'Profes por programa' : `${program} · profes por fase`}</h2>
-                {overview.programSummary
-                  ? (
-                    <PaceBars
-                      rows={programRows(overview.programSummary)}
-                      onSelectRow={(row) => selectProgram(row.program)}
-                      onSelectSegment={(row, pace) => showInList({ program: row.program, pace })}
-                    />
-                  )
-                  : (
-                    <PaceBars
-                      rows={phaseRows(overview.distribution)}
-                      onSelectSegment={(row, pace) => showInList({ phaseName: row.phaseName, pace })}
+                <div className="team__file">
+                  {!teacherCode && <p className="card empty">Elige una profe de la lista.</p>}
+                  {teacherCode && file?.teacher && (
+                    <TeacherFile
+                      teacher={file.teacher}
+                      isBusy={isSaving || file.key !== fileKey}
+                      hasFocus={Boolean(opened)}
+                      onReview={handleReview}
+                      onAddExtraTask={handleExtraTask}
+                      onClose={() => setOpened(null)}
                     />
                   )}
-              </section>
-              <ValidationQueue items={overview.pendingValidations} onOpen={setReviewing} />
-
-            </div>
-          </div>
+                  {teacherCode && file && !file.teacher && <p className="card empty">No encontramos a esta profe.</p>}
+                </div>
+              </div>
+            </>
+          )}
         </main>
       )}
-
-      {reviewing && (
-        <ReviewPanel
-          item={reviewing}
-          submittedLabel={`enviada el ${formatDate(reviewing.submittedAt)}`}
-          onReview={handleReview}
-          onClose={() => setReviewing(null)}
-        />
-      )}
+      <Notice notice={notice} />
     </div>
   )
 }

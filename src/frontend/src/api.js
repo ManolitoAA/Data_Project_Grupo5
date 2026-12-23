@@ -1,14 +1,13 @@
 // Single data-access module: the only file that knows URLs.
 // Empty VITE_API_URL -> in-memory mocks; any value -> real API with fetch.
 import teachersMock from './mocks/teachers.json'
-import adminMock from './mocks/admin.json'
+import * as teamMock from './mocks/team.js'
 
 const API_URL = import.meta.env.VITE_API_URL
 const MOCK_DELAY_MS = 150
 const DONE_STATUSES = ['completada', 'validada']
 
 const mockTeachers = structuredClone(teachersMock)
-const mockAdmin = structuredClone(adminMock)
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, {
@@ -18,6 +17,13 @@ async function request(path, options = {}) {
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`API ${response.status} en ${path}`)
   return response.json()
+}
+
+// `request` turns a 404 into null, which is right for a read but would hide a change that was not saved.
+async function send(path, body) {
+  const result = await request(path, { method: 'POST', body: JSON.stringify(body) })
+  if (result === null) throw new Error(`API 404 en ${path}`)
+  return result
 }
 
 function mockResponse(value) {
@@ -47,35 +53,27 @@ export async function setTaskCompleted(teacherCode, taskId, isCompleted) {
   return mockResponse(journey)
 }
 
-function filterOverview(overview, program) {
-  if (!program) return overview
-  const teachers = overview.teachers.filter((teacher) => teacher.program === program)
-  const teacherCodes = new Set(teachers.map((teacher) => teacher.teacherCode))
-  const counts = { on_track: 0, slow: 0, stalled: 0 }
-  teachers.forEach((teacher) => { counts[teacher.pace] += 1 })
-  return {
-    counts,
-    teachers,
-    distribution: overview.distribution.filter((row) => row.program === program),
-    pendingValidations: overview.pendingValidations.filter((item) => teacherCodes.has(item.teacherCode)),
-  }
+export async function getAdminOverview() {
+  if (API_URL) return request('/admin/overview')
+  return mockResponse(teamMock.getOverview())
 }
 
-export async function getAdminOverview(program) {
-  if (API_URL) {
-    const query = program ? `?program=${encodeURIComponent(program)}` : ''
-    return request(`/admin/overview${query}`)
-  }
-  return mockResponse(filterOverview(mockAdmin, program))
+export async function getAdminTeacher(teacherCode) {
+  if (API_URL) return request(`/admin/teachers/${encodeURIComponent(teacherCode)}`)
+  return mockResponse(teamMock.getTeacher(teacherCode))
 }
 
+// decision: 'validada', 'rechazada' (needs a note) or 'completada' (undoes a validation).
 export async function reviewTask(progressId, decision, note) {
   if (API_URL) {
-    return request(`/admin/validations/${progressId}`, {
-      method: 'POST',
-      body: JSON.stringify({ decision, note }),
-    })
+    return send(`/admin/validations/${encodeURIComponent(progressId)}`, { decision, note })
   }
-  mockAdmin.pendingValidations = mockAdmin.pendingValidations.filter((item) => item.progressId !== progressId)
-  return mockResponse(mockAdmin)
+  teamMock.review(progressId, decision, note)
+  return mockResponse(null)
+}
+
+export async function addExtraTask(teacherCode, extraTask) {
+  if (API_URL) return send(`/admin/teachers/${encodeURIComponent(teacherCode)}/extra-tasks`, extraTask)
+  teamMock.addExtraTask(teacherCode, extraTask)
+  return mockResponse(null)
 }
