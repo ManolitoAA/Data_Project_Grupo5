@@ -60,6 +60,7 @@ function Header({ program }) {
 }
 
 function StatusCard({ journey, currentPhase, isTeamView }) {
+  const [showPace, setShowPace] = useState(false)
   if (journey.status === 'trabajando') {
     return (
       <section className="card card--hero" aria-labelledby="status-title">
@@ -96,23 +97,38 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
       </section>
     )
   }
-  return (
+    return (
     <section className="card card--hero" aria-labelledby="status-title">
       <h1 id="status-title" className="status__title">
         Estás en <strong>{currentPhase.name}</strong>
       </h1>
-      <p className="status__day">
-        {journey.daysInCurrentPhase} días en esta fase
-        {currentPhase.normalDays && <span className="status__normal"> · la mayoría tarda hasta {currentPhase.normalDays}</span>}
-      </p>
-      <p className={`status__pace status__pace--${journey.pace}`}>{PACE_MESSAGES[journey.pace]}</p>
       {currentPhase.dependsOn && (
         <p className="status__depends">Ahora depende <strong>{currentPhase.dependsOn}</strong></p>
       )}
       <ProgressBar percent={journey.progressPercent} />
+      <div className="status__pace-toggle">
+        <button
+          type="button"
+          className="chip"
+          aria-expanded={showPace}
+          onClick={() => setShowPace((prev) => !prev)}
+        >
+          {showPace ? 'Ocultar ritmo' : '¿Cómo voy?'}
+        </button>
+      </div>
+      {showPace && (
+        <div className="status__pace-panel">
+          <p className="status__day">
+            {journey.daysInCurrentPhase} días en esta fase
+            {currentPhase.normalDays && <span className="status__normal"> · la mayoría tarda hasta {currentPhase.normalDays}</span>}
+          </p>
+          <p className={`status__pace status__pace--${journey.pace}`}>{PACE_MESSAGES[journey.pace]}</p>
+        </div>
+      )}
     </section>
   )
 }
+
 
 function NextPhaseCard({ phases, currentPhase }) {
   const nextPhase = phases.find((phase) => phase.order > currentPhase.order)

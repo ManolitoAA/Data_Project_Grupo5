@@ -6,11 +6,14 @@ export function countDoneTasks(tasks) {
 }
 
 function TaskStatusTag({ task }) {
+  if (task.progressStatus === 'validada') {
+    return <span className="tag tag--ok">Validada (OK)</span>
+  }
   if (task.progressStatus === 'completada' && task.requiresValidation) {
     return <span className="tag tag--wait">Pendiente de validar</span>
   }
   if (task.progressStatus === 'rechazada') {
-    return <span className="tag tag--rejected">Rechazada · {task.note}</span>
+    return <span className="tag tag--rejected">Rechazada{task.note ? ` · ${task.note}` : ''}</span>
   }
   return null
 }
@@ -40,6 +43,14 @@ export default function TaskChecklist({ tasks, onToggle, isReadOnly = false }) {
                 <span className="task__name">{task.name}</span>
                 <span className="task__tags">
                   {!task.isRequired && <span className="tag">Opcional</span>}
+                  {task.isExtra && (
+                    <span className="tag tag--extra">
+                      Pedido adicional{task.extraMessage ? ` · ${task.extraMessage}` : ''}
+                    </span>
+                  )}
+                  {task.isArchived && isChecked && (
+                    <span className="tag tag--archived">Ya no es necesaria</span>
+                  )}
                   <TaskStatusTag task={task} />
                 </span>
               </span>
