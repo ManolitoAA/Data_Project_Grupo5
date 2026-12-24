@@ -42,7 +42,7 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
                 <span className="timeline__state">
                   {STATE_LABELS[phase.state]}
                   {tasks.length > 0 ? ` · ${doneCount}/${tasks.length}` : ''}
-                  {phase.date ? ` · ${phase.date}` : ''}
+                  {phase.startedAt ? ` · ${phase.startedAt}` : ''}
                 </span>
               </span>
               <span className="timeline__chevron" aria-hidden="true">
@@ -65,7 +65,7 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
                         <span className="timeline__subname">{task.name}</span>
                         <span className="timeline__submeta">
                           {phase.state !== 'next' ? getTaskStatusLabel(task) : ''}
-                          {task.date ? `${phase.state !== 'next' && getTaskStatusLabel(task) ? ' · ' : ''}${task.date}` : ''}
+                          {task.completedAt ? `${phase.state !== 'next' && getTaskStatusLabel(task) ? ' · ' : ''}${task.completedAt}` : ''}
                       </span>
                       </span>
                     </li>
@@ -105,10 +105,10 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
                         Ver detalle de la fase
                       </button>
                     )}
-                    {phase.state === 'current' && phase.contactUrl && (
+                    {phase.state === 'current' && import.meta.env.VITE_CONTACT_URL && (
                       <a
                         className="chip timeline__contact-btn"
-                        href={phase.contactUrl}
+                        href={import.meta.env.VITE_CONTACT_URL}
                       >
                         Contactar con el equipo
                       </a>
