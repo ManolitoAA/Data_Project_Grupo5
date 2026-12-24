@@ -355,12 +355,16 @@ a { color: var(--color-accent-ink); }
   border: 2px solid var(--color-line);
   font: 700 0.9rem/1 var(--font-heading);
 }
-.timeline__text { display: grid; min-width: 0; }
+.timeline__text { display: grid; min-width: 0; flex: 1 }
 .timeline__name { font-weight: 600; color: var(--color-ink); }
 .timeline__state { font-size: 0.8rem; }
 .timeline__step--done .timeline__button { background: #e6eee5; color: var(--color-ok); }
 .timeline__step--done .timeline__marker { background: var(--color-ok); border-color: var(--color-ok); color: #fff; }
-.timeline__step--current .timeline__button { background: var(--color-surface); color: var(--color-accent-ink); }
+.timeline__step--current .timeline__button {
+  background: #fff7f7;
+  border-color: #f0d0d0;
+  color: var(--color-accent-ink);
+}
 .timeline__step--current .timeline__marker { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
 .timeline__step--next .timeline__name { color: var(--color-muted); }
 
@@ -658,8 +662,14 @@ a { color: var(--color-accent-ink); }
 }
 
 @media (min-width: 1024px) {
-  .teacher-layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
-  .teacher-layout__side { position: sticky; top: var(--space-5); }
+  .teacher-layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  .teacher-layout__side {
+    position: static;
+    order: -1;
+  }
   .admin-layout__columns { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
 }
 
@@ -680,7 +690,7 @@ a { color: var(--color-accent-ink); }
 /* Línea temporal estilo envío (DHL) */
 .timeline__sublist {
   list-style: none;
-  margin: 6px 0 10px 27px;
+  margin: 6px 0 14px 27px;
   padding: 4px 0 4px 18px;
   border-left: 2px solid #e2ddd3;
   display: flex;
@@ -692,8 +702,8 @@ a { color: var(--color-accent-ink); }
   position: relative;
   display: flex;
   align-items: flex-start;
-  font-size: 0.85rem;
-  line-height: 1.3;
+  font-size: 0.95rem;
+  line-height: 1.35;
 }
 
 .timeline__dot {
@@ -723,7 +733,7 @@ a { color: var(--color-accent-ink); }
 }
 
 .timeline__submeta {
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   color: #6b665d;
 }
 
@@ -757,4 +767,91 @@ a { color: var(--color-accent-ink); }
 .tag--archived {
   background: #f0ece4;
   color: #6b665d;
+}
+
+
+/* Ayuda del equipo / empujoncito */
+.timeline__subitem--support .timeline__dot {
+  background: #d9a036;
+}
+
+.timeline__subitem--support .timeline__submeta {
+  color: #8a5a00;
+}
+
+/* Botón de contactar dentro de la fase actual */
+.timeline__subitem--action {
+  margin-top: 4px;
+}
+
+.timeline__contact-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-size: 0.8rem;
+}
+
+/* Vista centrada tipo seguimiento (padre -> hija) */
+.teacher-layout--centered {
+  max-width: 720px;
+  margin: 0 auto;
+  grid-template-columns: 1fr;
+}
+
+.phase-back-bar {
+  display: flex;
+  align-items: center;
+}
+
+.timeline__contact-btn {
+  white-space: nowrap;
+}
+
+
+.timeline__chevron {
+  margin-left: auto;
+  font-size: 1.90rem;
+  line-height: 1;
+  color: var(--color-ink);
+  padding-left: 8px;
+}
+
+
+.app-header {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+
+.status__pace-toggle .chip {
+  border: 0;
+  cursor: pointer;
+}
+
+
+/* Acciones dentro del desplegable de cada fase */
+.timeline__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.timeline__detail-btn {
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+
+/* Estado "Contactado" por el equipo */
+.timeline__subitem--contact .timeline__dot {
+  background: var(--color-accent-ink);
+}
+
+.tag--contact {
+  background: #f3e6f1;
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  margin-left: 6px;
 }

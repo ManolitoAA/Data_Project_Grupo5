@@ -97,7 +97,7 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
       </section>
     )
   }
-    return (
+  return (
     <section className="card card--hero" aria-labelledby="status-title">
       <h1 id="status-title" className="status__title">
         Estás en <strong>{currentPhase.name}</strong>
@@ -129,7 +129,6 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
   )
 }
 
-
 function NextPhaseCard({ phases, currentPhase }) {
   const nextPhase = phases.find((phase) => phase.order > currentPhase.order)
   return (
@@ -142,14 +141,16 @@ function NextPhaseCard({ phases, currentPhase }) {
 
 export default function TeacherProgress({ teacherCode, isTeamView = false }) {
   const [journey, setJourney] = useState(undefined)
-  const [selectedPhaseId, setSelectedPhaseId] = useState(null)
+  const [expandedPhaseId, setExpandedPhaseId] = useState(null)
+  const [activePhaseId, setActivePhaseId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
     getTeacherJourney(teacherCode)
       .then((loaded) => {
         setJourney(loaded)
-        setSelectedPhaseId(loaded?.currentPhaseId ?? null)
+        setExpandedPhaseId(loaded?.currentPhaseId ?? null)
+        setActivePhaseId(null)
       })
       .catch(() => setErrorMessage(LOAD_ERROR))
   }, [teacherCode])
@@ -191,11 +192,8 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
 
   const phases = [...journey.phases].sort((a, b) => a.order - b.order)
   const currentPhase = phases.find((phase) => phase.id === journey.currentPhaseId)
-  const selectedPhase = phases.find((phase) => phase.id === selectedPhaseId) ?? currentPhase
+  const activePhase = phases.find((phase) => phase.id === activePhaseId) ?? null
   const isWorking = journey.status === 'trabajando'
-  const checklistTitle = selectedPhase.id === currentPhase.id && !isWorking
-    ? 'Tareas de esta fase'
-    : `Tareas de ${selectedPhase.name}`
 
   return (
     <div className="page">
@@ -206,31 +204,64 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
           <p className="team-banner__text">Vista del equipo · <strong>{journey.teacherCode}</strong> · solo lectura</p>
         </div>
       )}
-      <main className="teacher-layout">
-        <div className="teacher-layout__main">
-          <StatusCard journey={journey} currentPhase={currentPhase} isTeamView={isTeamView} />
 
-          <section className="card" aria-labelledby="tasks-title">
-            <div className="card__head">
-              <h2 id="tasks-title" className="eyebrow">{checklistTitle}</h2>
-              {selectedPhase.tasks.length > 0 && (
-                <span className="task-count" aria-label={`${countDoneTasks(selectedPhase.tasks)} de ${selectedPhase.tasks.length} tareas hechas`}>
-                  {countDoneTasks(selectedPhase.tasks)}/{selectedPhase.tasks.length}
-                </span>
-              )}
+      <main className="teacher-layout teacher-layout--centered">
+        {!activePhase ? (
+          <>
+            <StatusCard journey={journey} currentPhase={currentPhase} isTeamView={isTeamView} />
+
+            <nav className="card" aria-labelledby="journey-title">
+              <h2 id="journey-title" className="eyebrow">{isTeamView ? 'Recorrido' : 'Tu recorrido'}</h2>
+              <PhaseTimeline
+                phases={phases}
+                selectedPhaseId={expandedPhaseId}
+                onSelect={(phaseId) =>
+                  setExpandedPhaseId((prev) => (prev === phaseId ? null : phaseId))
+                }
+                onOpenDetail={setActivePhaseId}
+              />
+            </nav>
+          </>
+        ) : (
+          <>
+            <div className="phase-back-bar">
+              <button
+                type="button"
+                className="team-banner__back"
+                onClick={() => setActivePhaseId(null)}
+              >
+                ← Volver a mi recorrido
+              </button>
             </div>
-            {errorMessage && <p className="notice notice--error" role="alert">{errorMessage}</p>}
-            <TaskChecklist tasks={selectedPhase.tasks} onToggle={handleToggle} isReadOnly={isTeamView} />
-          </section>
 
-          {!isWorking && <NextPhaseCard phases={phases} currentPhase={currentPhase} />}
-        </div>
+            <section className="card card--hero" aria-labelledby="phase-detail-title">
+                            <p className="eyebrow">Fase {activePhase.order}</p>
+              <h1 id="phase-detail-title" className="status__title">{activePhase.name}</h1>
+              {activePhase.dependsOn && (
+                <p className="status__depends">Ahora depende <strong>{activePhase.dependsOn}</strong></p>
+              )}
+            </section>
 
-        <nav className="card teacher-layout__side" aria-labelledby="journey-title">
-          <h2 id="journey-title" className="eyebrow">{isTeamView ? 'Recorrido' : 'Tu recorrido'}</h2>
-          <PhaseTimeline phases={phases} selectedPhaseId={selectedPhase.id} onSelect={setSelectedPhaseId} />
-        </nav>
+            <section className="card" aria-labelledby="tasks-title">
+              <div className="card__head">
+                <h2 id="tasks-title" className="eyebrow">
+                  {activePhase.id === currentPhase?.id && !isWorking
+                    ? 'Tareas de esta fase'
+                    : `Tareas de ${activePhase.name}`}
+                </h2>
+                {activePhase.tasks.length > 0 && (
+                  <span className="task-count" aria-label={`${countDoneTasks(activePhase.tasks)} de ${activePhase.tasks.length} tareas hechas`}>
+                    {countDoneTasks(activePhase.tasks)}/{activePhase.tasks.length}
+                  </span>
+                )}
+              </div>
+              {errorMessage && <p className="notice notice--error" role="alert">{errorMessage}</p>}
+              <TaskChecklist tasks={activePhase.tasks} onToggle={handleToggle} isReadOnly={isTeamView} />
+            </section>
+          </>
+        )}
       </main>
     </div>
   )
 }
+
