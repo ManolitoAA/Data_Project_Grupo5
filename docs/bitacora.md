@@ -2,6 +2,37 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 24/12/2026 · Versiones del recorrido: esquema y datos simulados (#42, prioridad 0)
+
+**Hecho**
+- Reescribimos la issue #42 partiendo de la necesidad de Sonia (situación actual, objetivo, historias de usuario, reglas de negocio, endpoints, criterios de aceptación y alcance por prioridades). Tras una revisión externa, ajustamos las issues #13, #39, #40, #41 y #38 para que encajen con ella.
+- ADR-010 «Versiones del recorrido». Lo numeramos 010 porque el 009 es el de contactos (#38, PR #45).
+- `db/schema.sql` pasa de 8 a 10 tablas:
+  - `programa_version` (`borrador` → `publicada` → `reemplazada`, como mucho un borrador y una publicada por programa) y `novedad`.
+  - `fase` cuelga de la versión, y `profesor` guarda la suya, que tiene que ser de su mismo programa.
+  - `tarea.profesor_id` para las tareas extraordinarias y `tarea.origen_id` para no partir la historia de una tarea al copiar una versión.
+  - `archivado_en` y `motivo_archivo` en `fase`, `tarea` y `material`, en lugar de `activo`.
+  - `profesor.codigo`: un código anónimo y no correlativo (`PN-XXXXXX`) con el que la API identifica el caso.
+- El seed pasa a las 6 fases de cada programa del Customer Journey, con «Llega a Irlanda» no obligatoria. Incluye la versión 1 publicada de cada programa, un borrador de Crèche v2, una tarea archivada, tareas extraordinarias y novedades. Los materiales guardan un enlace.
+
+**Decisiones y porqué**
+- Los cambios estructurales de un programa valen para las profes que empiezan después; a las que ya están dentro solo les llega lo que Sonia decida, como tarea extraordinaria con su novedad. Así cuidamos la ansiedad de la profe y Sonia puede ir mejorando los programas jóvenes (Finlandia, en enero).
+- Archivar en vez de borrar, para conservar el historial y poder explicar a cada profe qué cambió.
+- Una tarea extraordinaria aparece en la fase actual de la profe y nunca reabre una fase cerrada. Una tarea sin historia no tiene color en el semáforo (lo decide el ADR de la #39).
+- Lo que la BBDD no puede comprobar sin triggers (una sola tarea final por versión, qué se puede tocar en una versión publicada) lo comprueba la API en un solo sitio.
+- El código del caso es aleatorio para que no se pueda adivinar el de otra profe. La seguridad de verdad llega con el login (20/01).
+- «Primera entrevista» y «Primer contacto con crèches» siguen sin validación: la profe las marca con su fecha.
+
+**Problemas y cómo los resolvimos**
+- El diagrama ER también lo cambia la PR #45 (contactos), y un SVG no se puede fusionar a mano. Lo actualizaremos en una PR aparte, después de la #45, con las tablas de las dos.
+- Con 6 fases, algunas profes `trabajando` no llegaban a la tarea final antes de hoy. Ajustamos sus fechas para que siempre la tengan validada.
+
+**Pendiente**
+- PR del diagrama ER con `contacto`, `programa_version` y `novedad`.
+- Endpoints `/admin` (prioridad 1-3) sobre la base de la API de la #13, y la pantalla de configuración.
+- Pasar a inglés los endpoints del texto de la #42 (`/admin/countries`, `/admin/programs`…).
+- Dudas de GCS en `docs/Anotaciones_Joaquin/dudas_generales.md`.
+
 ## 21/12/2026 · Customer Journey final (#12)
 
 **Hecho**
