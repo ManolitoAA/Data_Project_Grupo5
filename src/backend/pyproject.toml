@@ -1,0 +1,8 @@
+# Configuración de pytest para que `pytest src/backend` encuentre el paquete app.
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+# Ruff: el paquete app es código propio (orden de imports).
+[tool.ruff]
+src = ["."]

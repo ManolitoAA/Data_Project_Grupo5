@@ -15,7 +15,7 @@ Cada decisión tiene su ADR en `docs/decisiones/` (índice: `docs/decisiones/Dec
 |---|---|---|
 | Backend / API | **Python + FastAPI** (OpenAPI autogenerado en `/docs`) | ✅ acordado |
 | Base de datos | **PostgreSQL** (+ JSONB para lo semiestructurado). Local: Docker. GCP: Cloud SQL | ✅ aceptado — ADR-001 |
-| ORM / migraciones | ⏳ PENDIENTE (stack-tecnologico) | |
+| Acceso a datos | **SQL directo con psycopg 3**, sin ORM ni migraciones; el esquema solo cambia en `db/schema.sql` | 🟡 propuesta — ADR-009 |
 | Frontend | ⏳ PENDIENTE (stack-tecnologico) | |
 | Librería de gráficas | ⏳ PENDIENTE — **una sola** para todo el proyecto | |
 | Auth / login | ⏳ PENDIENTE (hito 20/01) | |
@@ -61,6 +61,9 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 | Levantar todo en local | `docker compose up -d` |
 | Consola SQL de la BBDD | `docker compose exec db psql -U profes -d profes_nomadas` |
 | Recrear la BBDD desde cero (borra los datos locales) | `docker compose down -v && docker compose up -d` |
+| API en local (con la BBDD) | `docker compose up -d --build` → http://localhost:8000/docs |
+| Instalar dependencias del backend | `pip install -r src/backend/requirements.txt pytest` |
+| Regenerar el lockfile del backend | `uv pip compile src/backend/requirements.in -o src/backend/requirements.txt --python-version 3.12 --python-platform linux` |
 | Tests backend | `pytest src/backend` |
 | Lint / formato backend | `ruff format src/backend && ruff check src/backend` |
 | Arrancar frontend | `cd src/frontend && npm ci && npm run dev` |
