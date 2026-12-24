@@ -4,7 +4,7 @@ PostgreSQL 17 en Docker con el esquema del modelo de datos y datos simulados.
 
 | Fichero | Qué es |
 |---|---|
-| `schema.sql` | Las 8 tablas con sus PK, FK, `UNIQUE` y `CHECK`. Modelo: `docs/Modelo_Datos/modelo_er.svg` y ADR-005. |
+| `schema.sql` | Las 10 tablas con sus PK, FK, `UNIQUE` y `CHECK`. Modelo: `docs/Modelo_Datos/modelo_er.svg`, ADR-005 y ADR-010 (versiones del recorrido). |
 | `seed.sql` | Datos simulados (ADR-004). Se genera con `generate_seed.py`, no se edita a mano. |
 | `generate_seed.py` | Script que genera `seed.sql`. |
 
