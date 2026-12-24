@@ -42,7 +42,7 @@ El detalle de cada capa, y lo que aún está por decidir, está en [AGENTS.md](A
 
 El proyecto está en marcha. Ya están:
 
-- **Modelo de datos** (8 tablas): [diagrama ER](docs/Modelo_Datos/modelo_er.svg) y [ADR-003](<docs/decisiones/ADR-003 - Modelo entidad-relación del MVP.md>).
+- **Modelo de datos** (9 tablas): [diagrama ER](docs/Modelo_Datos/modelo_er.svg) y [ADR-003](<docs/decisiones/ADR-003 - Modelo entidad-relación del MVP.md>).
 - **Datos simulados**: 200 profes ficticias, reproducibles, en [`db/`](db/).
 - **CI** con checks de formato, seguridad, tests, integración y evidencias de prueba en cada PR.
 
