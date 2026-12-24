@@ -1,31 +1,52 @@
 const MATERIAL_LABELS = { video: 'Vídeo', pdf: 'PDF', imagen: 'Imagen' }
 const CHECKED_STATUSES = ['completada', 'validada']
 
+export function isTaskDone(task) {
+  return CHECKED_STATUSES.includes(task.progressStatus)
+}
+
+export function getTaskStatusLabel(task) {
+  if (task.progressStatus === 'validada') return '✓ Validada'
+  if (task.progressStatus === 'completada' && task.requiresValidation) return 'Pendiente de validar'
+  if (task.progressStatus === 'completada') return 'Hecha'
+  if (task.progressStatus === 'rechazada') return 'Rechazada'
+  return ''
+}
+
+
 export function countDoneTasks(tasks) {
-  return tasks.filter((task) => CHECKED_STATUSES.includes(task.progressStatus)).length
+  return tasks.filter(isTaskDone).length
 }
 
 function TaskStatusTag({ task }) {
   if (task.progressStatus === 'validada') {
-    return <span className="tag tag--ok">Validada (OK)</span>
+    return <span className="tag tag--ok">{getTaskStatusLabel(task)}</span>
   }
   if (task.progressStatus === 'completada' && task.requiresValidation) {
-    return <span className="tag tag--wait">Pendiente de validar</span>
+    return <span className="tag tag--wait">{getTaskStatusLabel(task)}</span>
   }
   if (task.progressStatus === 'rechazada') {
-    return <span className="tag tag--rejected">Rechazada{task.note ? ` · ${task.note}` : ''}</span>
+    return (
+      <span className="tag tag--rejected">
+        {getTaskStatusLabel(task)}
+        {task.note ? ` · ${task.note}` : ''}
+      </span>
+    )
   }
   return null
 }
 
 export default function TaskChecklist({ tasks, onToggle, isReadOnly = false }) {
-  if (tasks.length === 0) {
+  const visibleTasks = tasks.filter((task) => !task.isArchived || isTaskDone(task))
+
+  if (visibleTasks.length === 0) {
     return <p className="empty">Aún no hay tareas en esta fase. Te avisaremos cuando el equipo las añada.</p>
   }
+
   return (
     <ul className="checklist">
-      {tasks.map((task) => {
-        const isChecked = CHECKED_STATUSES.includes(task.progressStatus)
+      {visibleTasks.map((task) => {
+        const isChecked = isTaskDone(task)
         return (
           <li key={task.id} className="task">
             <label className="task__row">
@@ -33,7 +54,7 @@ export default function TaskChecklist({ tasks, onToggle, isReadOnly = false }) {
                 type="checkbox"
                 className="task__input"
                 checked={isChecked}
-                disabled={isReadOnly}
+                disabled={isReadOnly || task.isArchived}
                 onChange={(event) => onToggle(task.id, event.target.checked)}
               />
               <span className="task__box" aria-hidden="true">
@@ -66,7 +87,7 @@ export default function TaskChecklist({ tasks, onToggle, isReadOnly = false }) {
                     rel="noreferrer"
                     title={material.title}
                   >
-                    {MATERIAL_LABELS[material.type]}
+                    {material.title ? `${material.title} (${MATERIAL_LABELS[material.type]})` : `Ver guía (${MATERIAL_LABELS[material.type]})`}
                     <span className="visually-hidden">: {material.title} (se abre en otra pestaña)</span>
                   </a>
                 ))}

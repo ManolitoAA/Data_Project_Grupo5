@@ -96,12 +96,16 @@
         "normalDays": 20,
         "stalledDays": 30
       },
-      {
+            {
         "id": 3,
         "name": "Espera y número",
         "order": 3,
         "state": "current",
         "dependsOn": "del Teaching Council",
+        "date": "Hace 38 días",
+        "lastContact": "Te escribimos el 20 dic para confirmar el envío del Garda Vetting.",
+        "supportNote": "El Teaching Council suele tardar unas 10 semanas en responder.",
+        "contactUrl": "mailto:equipo@profesnomadas.es",
         "tasks": [
           {
             "id": 7,
@@ -110,6 +114,7 @@
             "requiresValidation": false,
             "progressStatus": "completada",
             "note": null,
+            "date": "18 dic",
             "materials": [
               {
                 "type": "pdf",
@@ -126,11 +131,33 @@
             "progressStatus": null,
             "note": null,
             "materials": []
+          },
+          {
+            "id": 99,
+            "name": "Traducción extra de antecedentes",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "isExtra": true,
+            "extraMessage": "Nos lo pidió el Teaching Council para tu expediente",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 100,
+            "name": "Formulario antiguo de registro",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "isArchived": true,
+            "note": null,
+            "materials": []
           }
         ],
         "normalDays": 75,
         "stalledDays": 112
       },
+
       {
         "id": 4,
         "name": "CV y formulario",

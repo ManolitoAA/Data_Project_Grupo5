@@ -1,3 +1,5 @@
+import { countDoneTasks, getTaskStatusLabel, isTaskDone } from './TaskChecklist.jsx'
+
 const STATE_LABELS = { done: 'Hecha', current: 'Estás aquí', next: 'Más adelante' }
 const TASK_STATUS_LABELS = {
   validada: 'Validada (OK)',
@@ -18,14 +20,7 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
       {phases.map((phase) => {
         const isExpanded = phase.id === selectedPhaseId
         const tasks = phase.tasks ?? []
-        const doneCount = tasks.filter(
-          (t) => t.progressStatus === 'validada' || t.progressStatus === 'completada'
-        ).length
-        const contactMessage =
-          phase.lastContact ??
-          (phase.state === 'current'
-            ? 'Te contactamos hace 2 días para revisar cómo vas.'
-            : null)
+        const doneCount = countDoneTasks(tasks)
 
         return (
           <li
@@ -36,7 +31,6 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
               type="button"
               className="timeline__button"
               aria-expanded={isExpanded}
-              aria-pressed={isExpanded}
               aria-current={phase.state === 'current' ? 'step' : undefined}
               onClick={() => onSelect(phase.id)}
             >
@@ -70,22 +64,22 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
                       <span className="timeline__subtext">
                         <span className="timeline__subname">{task.name}</span>
                         <span className="timeline__submeta">
-                          {getTaskLabel(task)}
-                          {task.date ? ` · ${task.date}` : ''}
-                        </span>
+                          {phase.state !== 'next' ? getTaskStatusLabel(task) : ''}
+                          {task.date ? `${phase.state !== 'next' && getTaskStatusLabel(task) ? ' · ' : ''}${task.date}` : ''}
+                      </span>
                       </span>
                     </li>
                   )
                 })}
 
-                {contactMessage && (
+                {phase.lastContact && (
                   <li className="timeline__subitem timeline__subitem--contact">
                     <span className="timeline__dot" aria-hidden="true" />
                     <span className="timeline__subtext">
                       <span className="timeline__subname">
                         Contactado <span className="tag tag--contact">Equipo</span>
                       </span>
-                      <span className="timeline__submeta">{contactMessage}</span>
+                      <span className="timeline__submeta">{phase.lastContact}</span>
                     </span>
                   </li>
                 )}
@@ -111,13 +105,10 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
                         Ver detalle de la fase
                       </button>
                     )}
-                    {phase.state === 'current' && (
+                    {phase.state === 'current' && phase.contactUrl && (
                       <a
                         className="chip timeline__contact-btn"
-                        href={
-                          phase.contactUrl ??
-                          'mailto:hola@profesnomadas.com?subject=Duda%20sobre%20mi%20recorrido'
-                        }
+                        href={phase.contactUrl}
                       >
                         Contactar con el equipo
                       </a>
