@@ -6,7 +6,7 @@
   },
   "teachers": [
     {
-      "teacherCode": "P-002",
+      "teacherCode": "PN-4M8RT2",
       "program": "Crèche",
       "phaseName": "Búsqueda",
       "daysInPhase": 52,
@@ -14,7 +14,7 @@
       "normalDays": 30
     },
     {
-      "teacherCode": "P-007",
+      "teacherCode": "PN-3F9QZ7",
       "program": "Secundaria",
       "phaseName": "Papeles",
       "daysInPhase": 95,
@@ -22,7 +22,7 @@
       "normalDays": 60
     },
     {
-      "teacherCode": "P-003",
+      "teacherCode": "PN-9B5LP6",
       "program": "Secundaria",
       "phaseName": "Papeles",
       "daysInPhase": 64,
@@ -38,7 +38,7 @@
       "normalDays": 75
     },
     {
-      "teacherCode": "P-006",
+      "teacherCode": "PN-8D1HK5",
       "program": "Crèche",
       "phaseName": "CV y carta",
       "daysInPhase": 23,
@@ -46,7 +46,7 @@
       "normalDays": 20
     },
     {
-      "teacherCode": "P-001",
+      "teacherCode": "PN-7K3QX9",
       "program": "Primaria",
       "phaseName": "Espera y número",
       "daysInPhase": 38,
@@ -54,7 +54,7 @@
       "normalDays": 75
     },
     {
-      "teacherCode": "P-008",
+      "teacherCode": "PN-5G2MX1",
       "program": "Crèche",
       "phaseName": "Conoce el proceso",
       "daysInPhase": 9,
@@ -62,7 +62,7 @@
       "normalDays": 14
     },
     {
-      "teacherCode": "P-009",
+      "teacherCode": "PN-1R7SW3",
       "program": "Primaria",
       "phaseName": "Papeles",
       "daysInPhase": 30,
@@ -251,7 +251,7 @@
   "pendingValidations": [
     {
       "progressId": 101,
-      "teacherCode": "P-003",
+      "teacherCode": "PN-9B5LP6",
       "taskName": "C1 oficial",
       "phaseName": "Papeles",
       "submittedAt": "2026-12-18T10:20:00Z",
@@ -262,7 +262,7 @@
     },
     {
       "progressId": 102,
-      "teacherCode": "P-006",
+      "teacherCode": "PN-8D1HK5",
       "taskName": "CV y carta corregidos",
       "phaseName": "CV y carta",
       "submittedAt": "2026-12-19T16:05:00Z",
@@ -284,7 +284,7 @@
     },
     {
       "progressId": 104,
-      "teacherCode": "P-009",
+      "teacherCode": "PN-1R7SW3",
       "taskName": "Título y notas",
       "phaseName": "Papeles",
       "submittedAt": "2026-12-14T11:00:00Z",
@@ -306,7 +306,7 @@
     },
     {
       "progressId": 106,
-      "teacherCode": "P-007",
+      "teacherCode": "PN-3F9QZ7",
       "taskName": "Guías docentes traducidas",
       "phaseName": "Papeles",
       "submittedAt": "2026-12-16T17:30:00Z",
@@ -328,7 +328,7 @@
     },
     {
       "progressId": 108,
-      "teacherCode": "P-008",
+      "teacherCode": "PN-5G2MX1",
       "taskName": "CV y carta corregidos",
       "phaseName": "CV y carta",
       "submittedAt": "2026-12-19T12:10:00Z",
