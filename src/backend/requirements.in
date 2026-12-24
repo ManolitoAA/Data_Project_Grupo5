@@ -1,0 +1,7 @@
+# Dependencias directas de la API. El lockfile requirements.txt se genera con:
+#   uv pip compile src/backend/requirements.in -o src/backend/requirements.txt --python-version 3.12 --python-platform linux
+fastapi
+uvicorn
+psycopg[binary]
+# Solo para tests: TestClient de FastAPI lo necesita.
+httpx2
