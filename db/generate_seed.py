@@ -13,6 +13,15 @@ SEED = 42
 NUM_TEACHERS = 200
 TODAY = date.today()
 NOW_UTC = datetime.now(timezone.utc)
+ACTIVE_STAFF_IDS = [1, 2]
+STALLED_WITHOUT_CONTACT_DAYS = 30
+CONTACT_ATTEMPTS_BEFORE_DROPOUT = 3
+CONTACT_NOTES = [
+    "Resuelta una duda sobre los papeles",
+    "Repaso de los siguientes pasos",
+    "Enviada la guía de la fase",
+    "Acordada fecha para la próxima llamada",
+]
 
 
 def sql_str(value: str | None) -> str:
@@ -32,6 +41,47 @@ def sql_date(value: date | None) -> str:
 
 def sql_ts(value: datetime | None) -> str:
     return f"'{value.isoformat(timespec='seconds')}'" if value else "NULL"
+
+
+def build_contact_lines(
+    rng: random.Random, cases: list[tuple[int, date, date | None, str, str]]
+) -> list[str]:
+    """Contactos de cada caso: (id, inicio, cierre o None si sigue abierto, escenario, origen)."""
+    contact_lines = ["-- 9. CONTACTO"]
+    contact_id = 1
+    for teacher_id, start_date, closed_on, scenario, case_origin in cases:
+        # El histórico no trae contactos: esas profes salen sin ninguno.
+        if case_origin == "histórico":
+            continue
+
+        last_day = closed_on or TODAY - timedelta(days=1)
+        if scenario == "activa_lenta":
+            last_day = TODAY - timedelta(days=STALLED_WITHOUT_CONTACT_DAYS + 1)
+        if scenario == "abandono":
+            contact_count = CONTACT_ATTEMPTS_BEFORE_DROPOUT
+        else:
+            contact_count = rng.randint(0, 4)
+
+        days_available = (last_day - start_date).days
+        contact_dates = sorted(
+            start_date + timedelta(days=rng.randint(0, days_available)) for _ in range(contact_count)
+        )
+        for contact_date in contact_dates:
+            channel = rng.choice(["llamada", "whatsapp", "email"])
+            # Unos pocos simulan venir del CRM, que no dice quién escribió ni trae nota.
+            source = rng.choices(["manual", "crm"], weights=[85, 15], k=1)[0]
+            staff_id = rng.choice(ACTIVE_STAFF_IDS) if source == "manual" else None
+            note = None
+            if source == "manual":
+                note = "No contesta" if scenario == "abandono" else rng.choice(CONTACT_NOTES)
+            created_at = datetime.combine(contact_date, datetime.min.time(), tzinfo=timezone.utc)
+            contact_lines.append(
+                "INSERT INTO contacto (id, profesor_id, fecha, canal, registrado_por, nota, origen, creado_en) VALUES "
+                f"({contact_id}, {teacher_id}, {sql_date(contact_date)}, {sql_str(channel)}, "
+                f"{staff_id if staff_id is not None else 'NULL'}, {sql_str(note)}, {sql_str(source)}, {sql_ts(created_at)});"
+            )
+            contact_id += 1
+    return contact_lines
 
 
 def main() -> None:
@@ -231,6 +281,7 @@ def main() -> None:
     cities = ["Dublin", "Cork", "Galway", "Limerick", "Waterford"]
     prof_lines = ["-- 6. PROFESOR"]
     progress_lines = ["-- 7. PROGRESO"]
+    contact_cases: list[tuple[int, date, date | None, str, str]] = []
     prof_id = 1
     progress_id = 1
 
@@ -325,6 +376,8 @@ def main() -> None:
 
         current_prof_id = prof_id
         prof_id += 1
+        closed_on = None if status == "activa" else estado_desde
+        contact_cases.append((current_prof_id, start_date, closed_on, scenario, origin))
         prof_lines.append(
             "INSERT INTO profesor (id, usuario_id, programa_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
             f"({current_prof_id}, {user_id}, {prog_id}, {sql_date(start_date)}, {sql_str(status)}, {sql_ts(estado_desde_ts)}, {sql_str(origin)}, {sql_str(hist_code)}, {sql_str(city)}, {sql_ts(created_at)});"
@@ -398,12 +451,14 @@ def main() -> None:
         "INSERT INTO profesor (id, usuario_id, programa_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
         f"({prof_id}, {extra_user_id}, 1, {sql_date(extra_start_old)}, 'abandono', {sql_ts(extra_new_ts)}, 'app', NULL, NULL, {sql_ts(extra_old_ts)});"
     )
+    contact_cases.append((prof_id, extra_start_old, extra_start_new, "abandono", "app"))
     prof_id += 1
     # Nueva inscripción (activa en Primaria)
     prof_lines.append(
         "INSERT INTO profesor (id, usuario_id, programa_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
         f"({prof_id}, {extra_user_id}, 2, {sql_date(extra_start_new)}, 'activa', {sql_ts(extra_new_ts)}, 'app', NULL, NULL, {sql_ts(extra_new_ts)});"
     )
+    contact_cases.append((prof_id, extra_start_new, None, "activa_normal", "app"))
     prof_id += 1
 
     lines.append("")
@@ -425,10 +480,14 @@ def main() -> None:
         )
         mat_id += 1
 
-    # 9. Reajustar secuencias de PostgreSQL (punto 2)
+    # 9. CONTACTO (después de todo lo demás para no alterar los datos aleatorios anteriores)
     lines.append("")
-    lines.append("-- 9. Reajuste de secuencias tras insertar IDs explícitos")
-    for table in ["pais", "programa", "fase", "tarea", "usuario", "profesor", "progreso", "material"]:
+    lines.extend(build_contact_lines(rng, contact_cases))
+
+    # 10. Reajustar secuencias de PostgreSQL (punto 2)
+    lines.append("")
+    lines.append("-- 10. Reajuste de secuencias tras insertar IDs explícitos")
+    for table in ["pais", "programa", "fase", "tarea", "usuario", "profesor", "progreso", "material", "contacto"]:
         lines.append(
             f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), COALESCE((SELECT MAX(id) FROM {table}), 1), true);"
         )
