@@ -64,7 +64,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 | API en local (con la BBDD) | `docker compose up -d --build` → http://localhost:8000/docs |
 | Instalar dependencias del backend | `pip install -r src/backend/requirements.txt pytest` |
 | Regenerar el lockfile del backend | `uv pip compile src/backend/requirements.in -o src/backend/requirements.txt --python-version 3.12 --python-platform linux` |
-| Tests backend | `pytest src/backend` |
+| Tests backend | `pytest src/backend` (los de integración con la BBDD: ver `src/backend/README.md`) |
 | Lint / formato backend | `ruff format src/backend && ruff check src/backend` |
 | Arrancar frontend | `cd src/frontend && npm ci && npm run dev` |
 | Plan de infraestructura | `cd infra && terraform plan` |

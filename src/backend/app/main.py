@@ -1,16 +1,15 @@
 import os
-from typing import Annotated
 
-import psycopg
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import get_connection
+from app import admin, teachers
+from app.database import Connection
 
 app = FastAPI(
     title="Profes Nómadas API",
     description="Seguimiento del recorrido de cada profe y panel del equipo.",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 
@@ -25,8 +24,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Content-Type"],
 )
-
-Connection = Annotated[psycopg.Connection, Depends(get_connection)]
+app.include_router(teachers.router)
+app.include_router(admin.router)
 
 
 @app.get("/health", tags=["sistema"])

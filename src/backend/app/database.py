@@ -1,8 +1,12 @@
 import os
 from collections.abc import Iterator
+from typing import Annotated
 
 import psycopg
-from fastapi import HTTPException, status
+from fastapi import Depends, status
+from psycopg.rows import dict_row
+
+from app.errors import api_error
 
 CONNECT_TIMEOUT_SECONDS = 5
 
@@ -14,11 +18,16 @@ def get_connection() -> Iterator[psycopg.Connection]:
         raise RuntimeError("DATABASE_URL is not set (see .env.example)")
     try:
         connection = psycopg.connect(
-            database_url, connect_timeout=CONNECT_TIMEOUT_SECONDS
+            database_url, connect_timeout=CONNECT_TIMEOUT_SECONDS, row_factory=dict_row
         )
     except psycopg.OperationalError as error:
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "Base de datos no disponible"
+        raise api_error(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "database_unavailable",
+            "Base de datos no disponible",
         ) from error
     with connection:
         yield connection
+
+
+Connection = Annotated[psycopg.Connection, Depends(get_connection)]
