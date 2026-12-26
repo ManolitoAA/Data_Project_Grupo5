@@ -10,6 +10,7 @@ const PACE_MESSAGES = {
   slow: 'Esta fase suele llevar algo más; sigue así',
   stalled: 'Llevas un tiempo aquí. Escríbenos si te has atascado',
 }
+
 // shortcut: the next step is decided here from the mock; with the API this rule lives in the backend.
 function getTeamNextStep(journey, phase) {
   const hasRejected = phase.tasks.some((task) => task.progressStatus === 'rechazada')
@@ -37,6 +38,7 @@ function TaskSummary({ phase }) {
     </p>
   )
 }
+
 const SAVE_ERROR = 'No hemos podido guardar el cambio. Inténtalo de nuevo.'
 const LOAD_ERROR = 'No hemos podido cargar tu proceso. Recarga la página en un momento.'
 
@@ -60,6 +62,7 @@ function Header({ program }) {
 }
 
 function StatusCard({ journey, currentPhase, isTeamView }) {
+  const [showPace, setShowPace] = useState(false)
   if (journey.status === 'trabajando') {
     return (
       <section className="card card--hero" aria-labelledby="status-title">
@@ -101,39 +104,50 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
       <h1 id="status-title" className="status__title">
         Estás en <strong>{currentPhase.name}</strong>
       </h1>
-      <p className="status__day">
-        {journey.daysInCurrentPhase} días en esta fase
-        {currentPhase.normalDays && <span className="status__normal"> · la mayoría tarda hasta {currentPhase.normalDays}</span>}
-      </p>
-      <p className={`status__pace status__pace--${journey.pace}`}>{PACE_MESSAGES[journey.pace]}</p>
       {currentPhase.dependsOn && (
         <p className="status__depends">Ahora depende <strong>{currentPhase.dependsOn}</strong></p>
       )}
       <ProgressBar percent={journey.progressPercent} />
-    </section>
-  )
-}
+      <div className="status__pace-toggle">
+        <button
+          type="button"
+          className="chip"
+          aria-expanded={showPace}
+          onClick={() => setShowPace((prev) => !prev)}
+        >
+          ¿Cómo voy? <span aria-hidden="true">{showPace ? '▾' : '▸'}</span>
+        </button>
+      </div>
+      {showPace && (
+        <div className="status__pace-panel">
+          <p className={`status__pace status__pace--${journey.pace}`} style={{ fontSize: '1.05rem', marginBottom: '6px' }}>
+            {PACE_MESSAGES[journey.pace]}
+          </p>
+          <p className="status__day">
+            {journey.daysInCurrentPhase} días en esta fase
+            {currentPhase.normalDays && (
+              <span className="status__normal"> · habitual hasta {currentPhase.normalDays} días</span>
+            )}
+          </p>
+        </div>
+      )}
 
-function NextPhaseCard({ phases, currentPhase }) {
-  const nextPhase = phases.find((phase) => phase.order > currentPhase.order)
-  return (
-    <section className="card" aria-labelledby="next-title">
-      <h2 id="next-title" className="eyebrow">Lo siguiente</h2>
-      <p className="next__name">{nextPhase ? nextPhase.name : 'Es la última fase: después, ¡a trabajar!'}</p>
     </section>
   )
 }
 
 export default function TeacherProgress({ teacherCode, isTeamView = false }) {
   const [journey, setJourney] = useState(undefined)
-  const [selectedPhaseId, setSelectedPhaseId] = useState(null)
+  const [expandedPhaseId, setExpandedPhaseId] = useState(null)
+  const [activePhaseId, setActivePhaseId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
     getTeacherJourney(teacherCode)
       .then((loaded) => {
         setJourney(loaded)
-        setSelectedPhaseId(loaded?.currentPhaseId ?? null)
+        setExpandedPhaseId(loaded?.currentPhaseId ?? null)
+        setActivePhaseId(null)
       })
       .catch(() => setErrorMessage(LOAD_ERROR))
   }, [teacherCode])
@@ -152,7 +166,7 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
 
   if (journey === undefined) {
     return (
-      <div className="page">
+      <div className="page teacher-page">
         <Header />
         {errorMessage
           ? <p className="card notice notice--error" role="alert">{errorMessage}</p>
@@ -163,7 +177,7 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
 
   if (journey === null) {
     return (
-      <div className="page">
+      <div className="page teacher-page">
         <Header />
         <section className="card notice" role="alert">
           <h1 className="status__title">No encontramos ese código</h1>
@@ -175,14 +189,11 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
 
   const phases = [...journey.phases].sort((a, b) => a.order - b.order)
   const currentPhase = phases.find((phase) => phase.id === journey.currentPhaseId)
-  const selectedPhase = phases.find((phase) => phase.id === selectedPhaseId) ?? currentPhase
+  const activePhase = phases.find((phase) => phase.id === activePhaseId) ?? null
   const isWorking = journey.status === 'trabajando'
-  const checklistTitle = selectedPhase.id === currentPhase.id && !isWorking
-    ? 'Tareas de esta fase'
-    : `Tareas de ${selectedPhase.name}`
 
   return (
-    <div className="page">
+    <div className="page teacher-page">
       <Header program={journey.program} />
       {isTeamView && (
         <div className="team-banner" role="note">
@@ -190,30 +201,82 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
           <p className="team-banner__text">Vista del equipo · <strong>{journey.teacherCode}</strong> · solo lectura</p>
         </div>
       )}
-      <main className="teacher-layout">
-        <div className="teacher-layout__main">
-          <StatusCard journey={journey} currentPhase={currentPhase} isTeamView={isTeamView} />
 
-          <section className="card" aria-labelledby="tasks-title">
-            <div className="card__head">
-              <h2 id="tasks-title" className="eyebrow">{checklistTitle}</h2>
-              {selectedPhase.tasks.length > 0 && (
-                <span className="task-count" aria-label={`${countDoneTasks(selectedPhase.tasks)} de ${selectedPhase.tasks.length} tareas hechas`}>
-                  {countDoneTasks(selectedPhase.tasks)}/{selectedPhase.tasks.length}
-                </span>
-              )}
+      <main className="teacher-layout teacher-layout--centered">
+        {!activePhase ? (
+          <>
+            <StatusCard journey={journey} currentPhase={currentPhase} isTeamView={isTeamView} />
+
+            {!isWorking && currentPhase && currentPhase.tasks.length > 0 && (
+              <section className="card" aria-labelledby="current-tasks-title">
+                <div className="card__head">
+                  <h2 id="current-tasks-title" className="eyebrow">Tareas de esta fase</h2>
+                  <span
+                    className="task-count"
+                    aria-label={`${countDoneTasks(currentPhase.tasks)} de ${currentPhase.tasks.length} tareas hechas`}
+                  >
+                    {countDoneTasks(currentPhase.tasks)}/{currentPhase.tasks.length}
+                  </span>
+                </div>
+                {errorMessage && <p className="notice notice--error" role="alert">{errorMessage}</p>}
+                <TaskChecklist tasks={currentPhase.tasks} onToggle={handleToggle} isReadOnly={isTeamView} />
+              </section>
+            )}
+
+            <nav className="card" aria-labelledby="journey-title">
+              <h2 id="journey-title" className="eyebrow">{isTeamView ? 'Recorrido' : 'Tu recorrido'}</h2>
+              <PhaseTimeline
+                phases={phases}
+                selectedPhaseId={expandedPhaseId}
+                onSelect={(phaseId) =>
+                  setExpandedPhaseId((prev) => (prev === phaseId ? null : phaseId))
+                }
+                onOpenDetail={setActivePhaseId}
+              />
+            </nav>
+          </>
+        ) : (
+          <>
+            <div className="phase-back-bar">
+              <button
+                type="button"
+                className="team-banner__back"
+                onClick={() => setActivePhaseId(null)}
+              >
+                {isTeamView ? '← Volver al recorrido' : '← Volver a mi recorrido'}
+              </button>
             </div>
-            {errorMessage && <p className="notice notice--error" role="alert">{errorMessage}</p>}
-            <TaskChecklist tasks={selectedPhase.tasks} onToggle={handleToggle} isReadOnly={isTeamView} />
-          </section>
 
-          {!isWorking && <NextPhaseCard phases={phases} currentPhase={currentPhase} />}
-        </div>
+            <section className="card card--hero" aria-labelledby="phase-detail-title">
+              <p className="eyebrow">Fase {activePhase.order}</p>
+              <h1 id="phase-detail-title" className="status__title">{activePhase.name}</h1>
+              {activePhase.id === currentPhase?.id && activePhase.dependsOn && (
+                <p className="status__depends">ⓘ Ahora depende <strong>{activePhase.dependsOn}</strong></p>
+              )}
 
-        <nav className="card teacher-layout__side" aria-labelledby="journey-title">
-          <h2 id="journey-title" className="eyebrow">{isTeamView ? 'Recorrido' : 'Tu recorrido'}</h2>
-          <PhaseTimeline phases={phases} selectedPhaseId={selectedPhase.id} onSelect={setSelectedPhaseId} />
-        </nav>
+            </section>
+
+            <section className="card" aria-labelledby="tasks-title">
+              <div className="card__head">
+                <h2 id="tasks-title" className="eyebrow">
+                  {activePhase.id === currentPhase?.id && !isWorking
+                    ? 'Tareas de esta fase'
+                    : `Tareas de ${activePhase.name}`}
+                </h2>
+                {activePhase.tasks.length > 0 && (
+                  <span
+                    className="task-count"
+                    aria-label={`${countDoneTasks(activePhase.tasks)} de ${activePhase.tasks.length} tareas hechas`}
+                  >
+                    {countDoneTasks(activePhase.tasks)}/{activePhase.tasks.length}
+                  </span>
+                )}
+              </div>
+              {errorMessage && <p className="notice notice--error" role="alert">{errorMessage}</p>}
+              <TaskChecklist tasks={activePhase.tasks} onToggle={handleToggle} isReadOnly={isTeamView} />
+            </section>
+          </>
+        )}
       </main>
     </div>
   )

@@ -178,7 +178,6 @@ a { color: var(--color-accent-ink); }
   text-decoration: none;
   transition: transform 160ms var(--ease), background-color 160ms var(--ease);
 }
-.chip::before { content: '▸'; margin-right: var(--space-2); color: var(--color-accent-ink); }
 .chip:hover { transform: translateY(-2px); background: var(--color-surface-soft); }
 .chip:active { transform: translateY(1px); }
 
@@ -242,7 +241,14 @@ a { color: var(--color-accent-ink); }
 .status__normal { font-weight: 400; }
 .status__next { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-small); background: var(--color-bg); }
 .status__summary { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
-.status__depends { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); background: var(--color-bg); font-size: 0.95rem; }
+.status__depends {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+}
+
 .status__pace--on_track { color: var(--color-ok); }
 .status__pace--slow { color: #8a5a12; }
 .status__pace--stalled { color: var(--color-stop); }
@@ -343,7 +349,10 @@ a { color: var(--color-accent-ink); }
 }
 .timeline__button:hover { transform: translateY(-2px); }
 .timeline__button:active { transform: translateY(1px); }
-.timeline__button[aria-pressed='true'] { border-color: var(--color-accent); }
+.timeline__button[aria-expanded='true'] {
+  border-color: var(--color-line);
+  box-shadow: 0 2px 8px rgba(46, 42, 36, 0.08);
+}
 .timeline__marker {
   flex: none;
   display: grid;
@@ -355,14 +364,31 @@ a { color: var(--color-accent-ink); }
   border: 2px solid var(--color-line);
   font: 700 0.9rem/1 var(--font-heading);
 }
-.timeline__text { display: grid; min-width: 0; }
+.timeline__text { display: grid; min-width: 0; flex: 1 }
 .timeline__name { font-weight: 600; color: var(--color-ink); }
 .timeline__state { font-size: 0.8rem; }
-.timeline__step--done .timeline__button { background: #e6eee5; color: var(--color-ok); }
-.timeline__step--done .timeline__marker { background: var(--color-ok); border-color: var(--color-ok); color: #fff; }
-.timeline__step--current .timeline__button { background: var(--color-surface); color: var(--color-accent-ink); }
-.timeline__step--current .timeline__marker { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.timeline__step--done .timeline__button {
+  background: var(--color-surface);
+  border-color: var(--color-line);
+  color: var(--color-ok);
+}
+.timeline__step--done .timeline__marker {
+  background: var(--color-ok);
+  border-color: var(--color-ok);
+  color: #fff;
+}
+.timeline__step--current .timeline__button {
+  background: #f3f7f3;
+  border-color: var(--color-sage);
+  color: var(--color-ink);
+}
+.timeline__step--current .timeline__marker {
+  background: var(--color-sage);
+  border-color: var(--color-sage);
+  color: #fff;
+}
 .timeline__step--next .timeline__name { color: var(--color-muted); }
+
 
 /* ---------- Admin panel ---------- */
 .admin-layout,
@@ -658,8 +684,14 @@ a { color: var(--color-accent-ink); }
 }
 
 @media (min-width: 1024px) {
-  .teacher-layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
-  .teacher-layout__side { position: sticky; top: var(--space-5); }
+  .teacher-layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  .teacher-layout__side {
+    position: static;
+    order: -1;
+  }
   .admin-layout__columns { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
 }
 
@@ -674,4 +706,172 @@ a { color: var(--color-accent-ink); }
   .chip:hover,
   .tabs__button:hover,
   .timeline__button:hover { transform: none; }
+}
+
+
+/* Línea temporal estilo envío (DHL) */
+.timeline__sublist {
+  list-style: none;
+  margin: 6px 0 14px 27px;
+  padding: 4px 0 4px 18px;
+  border-left: 2px solid #e2ddd3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timeline__subitem {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.timeline__dot {
+  position: absolute;
+  left: -24px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d5cfc2;
+  border: 2px solid #fff;
+}
+
+.timeline__subitem--done .timeline__dot {
+  background: #48734d;
+}
+
+.timeline__subtext {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.timeline__subname {
+  font-weight: 600;
+  color: #2b2926;
+}
+
+.timeline__submeta {
+  font-size: 0.875rem;
+  color: #5f5a52;
+}
+
+.timeline__subitem--done .timeline__submeta {
+  color: #48734d;
+}
+
+/* Botón «¿Cómo voy?» */
+.status__pace-toggle {
+  margin-top: 12px;
+}
+
+.status__pace-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #ece7dd;
+}
+
+
+/* Etiquetas de estado en el checklist */
+.tag--ok {
+  background: #e6f2e7;
+  color: #2f5e35;
+}
+
+.tag--extra {
+  background: #fff4df;
+  color: #8a5a00;
+}
+
+.tag--archived {
+  background: #f0ece4;
+  color: #6b665d;
+}
+
+
+/* Ayuda del equipo / empujoncito */
+.timeline__subitem--support .timeline__dot {
+  background: #d9a036;
+}
+
+.timeline__subitem--support .timeline__submeta {
+  color: #8a5a00;
+}
+
+/* Botón de contactar dentro de la fase actual */
+.timeline__subitem--action {
+  margin-top: 4px;
+}
+
+.timeline__contact-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* Vista centrada tipo seguimiento (padre -> hija) */
+.teacher-layout--centered {
+  max-width: 720px;
+  margin: 0 auto;
+  grid-template-columns: 1fr;
+}
+
+.phase-back-bar {
+  display: flex;
+  align-items: center;
+}
+
+
+.timeline__chevron {
+  margin-left: auto;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--color-muted);
+  padding-left: 8px;
+}
+
+
+
+.teacher-page .app-header {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+
+.status__pace-toggle .chip {
+  border: 0;
+  cursor: pointer;
+}
+
+
+/* Acciones dentro del desplegable de cada fase */
+.timeline__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.timeline__detail-btn {
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+
+/* Estado "Contactado" por el equipo */
+.timeline__subitem--contact .timeline__dot {
+  background: var(--color-accent-ink);
+}
+
+.tag--contact {
+  background: #f3e6f1;
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  margin-left: 6px;
 }

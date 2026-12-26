@@ -1,6 +1,6 @@
 {
-  "P-001": {
-    "teacherCode": "P-001",
+  "PN-7K3QX9": {
+    "teacherCode": "PN-7K3QX9",
     "program": "Primaria",
     "status": "activa",
     "progressPercent": 44,
@@ -96,12 +96,15 @@
         "normalDays": 20,
         "stalledDays": 30
       },
-      {
+            {
         "id": 3,
         "name": "Espera y número",
         "order": 3,
         "state": "current",
         "dependsOn": "del Teaching Council",
+        "startedAt": "Hace 38 días",
+        "lastContact": "Te escribimos el 20 dic para confirmar el envío del Garda Vetting.",
+        "supportNote": "El Teaching Council suele tardar unas 10 semanas en responder.",
         "tasks": [
           {
             "id": 7,
@@ -110,6 +113,7 @@
             "requiresValidation": false,
             "progressStatus": "completada",
             "note": null,
+            "completedAt": "18 dic",
             "materials": [
               {
                 "type": "pdf",
@@ -126,11 +130,33 @@
             "progressStatus": null,
             "note": null,
             "materials": []
+          },
+          {
+            "id": 99,
+            "name": "Traducción extra de antecedentes",
+            "isRequired": true,
+            "requiresValidation": true,
+            "progressStatus": null,
+            "isExtra": true,
+            "extraMessage": "Nos lo pidió el Teaching Council para tu expediente",
+            "note": null,
+            "materials": []
+          },
+          {
+            "id": 100,
+            "name": "Formulario antiguo de registro",
+            "isRequired": true,
+            "requiresValidation": false,
+            "progressStatus": "completada",
+            "isArchived": true,
+            "note": null,
+            "materials": []
           }
         ],
         "normalDays": 75,
         "stalledDays": 112
       },
+
       {
         "id": 4,
         "name": "CV y formulario",
@@ -250,8 +276,8 @@
       }
     ]
   },
-  "P-002": {
-    "teacherCode": "P-002",
+  "PN-4M8RT2": {
+    "teacherCode": "PN-4M8RT2",
     "program": "Crèche",
     "status": "activa",
     "progressPercent": 31,
@@ -501,8 +527,8 @@
       }
     ]
   },
-  "P-003": {
-    "teacherCode": "P-003",
+  "PN-9B5LP6": {
+    "teacherCode": "PN-9B5LP6",
     "program": "Secundaria",
     "status": "activa",
     "progressPercent": 18,
@@ -761,8 +787,8 @@
       }
     ]
   },
-  "P-004": {
-    "teacherCode": "P-004",
+  "PN-2V6NW8": {
+    "teacherCode": "PN-2V6NW8",
     "program": "Crèche",
     "status": "trabajando",
     "progressPercent": 100,
@@ -1012,8 +1038,8 @@
       }
     ]
   },
-  "P-005": {
-    "teacherCode": "P-005",
+  "PN-6C3JY4": {
+    "teacherCode": "PN-6C3JY4",
     "program": "Primaria",
     "status": "pausada",
     "progressPercent": 62,
