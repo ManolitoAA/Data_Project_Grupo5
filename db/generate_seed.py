@@ -34,8 +34,22 @@ def sql_ts(value: datetime | None) -> str:
     return f"'{value.isoformat(timespec='seconds')}'" if value else "NULL"
 
 
+CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sin 0/O ni 1/I para que no se confundan
+
+
+def new_teacher_code(rng: random.Random, used: set[str]) -> str:
+    """Código anónimo y no correlativo del caso (PN- + 6 caracteres), único."""
+    while True:
+        code = "PN-" + "".join(rng.choice(CODE_CHARS) for _ in range(6))
+        if code not in used:
+            used.add(code)
+            return code
+
+
 def main() -> None:
     rng = random.Random(SEED)
+    code_rng = random.Random(SEED + 1)  # generador aparte: no cambia el resto de datos simulados
+    used_codes: set[str] = set()
     lines: list[str] = [
         "-- Seed generado automáticamente por db/generate_seed.py",
         f"-- Semilla: {SEED} | Profes simuladas: {NUM_TEACHERS} | Fecha base: {TODAY.isoformat()}",
@@ -65,101 +79,121 @@ def main() -> None:
         )
     lines.append("")
 
-    # 3. FASE y 4. TAREA por programa (alineadas con los hitos del CSV de Sonia y ADR-005)
+    # 2b. PROGRAMA_VERSION (ADR-010): la versión 1 de cada programa está publicada (id = id del programa).
+    lines.append("-- 2b. PROGRAMA_VERSION")
+    for pid, _country_id, _name in programs:
+        lines.append(
+            "INSERT INTO programa_version (id, programa_id, numero, estado, publicada_en, creado_en) VALUES "
+            f"({pid}, {pid}, 1, 'publicada', {sql_ts(NOW_UTC - timedelta(days=350))}, {sql_ts(NOW_UTC - timedelta(days=355))});"
+        )
+    lines.append("")
+
+    # 3. FASE y 4. TAREA por programa: las 6 fases de docs/Customer_Journey.md.
     # Formato de tarea: (nombre, es_hito, obligatoria, requiere_validacion, es_final)
+    final_task = ("Empieza a trabajar", True, True, True, True)
+    primary_phases = [
+        (
+            "Papeles",
+            [
+                ("Empieza con nosotras", True, True, False, False),
+                ("Título y notas", False, True, True, False),
+                ("Guías docentes traducidas", False, True, True, False),
+                ("C1 oficial", False, True, True, False),
+            ],
+        ),
+        (
+            "Solicitud",
+            [
+                ("Solicitud revisada", False, True, True, False),
+                ("Envía la solicitud al Teaching Council", True, True, True, False),
+            ],
+        ),
+        (
+            "Espera y número",
+            [
+                ("Garda Vetting", False, True, True, False),
+                ("Recibe su número del Teaching Council", True, True, True, False),
+            ],
+        ),
+        (
+            "CV y formulario",
+            [
+                ("CV, carta y formulario redactados", False, True, False, False),
+                ("CV, carta y formulario corregidos", False, True, True, False),
+            ],
+        ),
+        (
+            "Búsqueda",
+            [
+                ("Candidaturas enviadas", False, True, False, False),
+                ("Primera entrevista", True, True, False, False),
+                ("Primera oferta", True, True, True, False),
+            ],
+        ),
+        (
+            "Mudanza y alta",
+            [
+                ("Llega a Irlanda", True, False, True, False),
+                ("Alta en Educación", False, True, True, False),
+                final_task,
+            ],
+        ),
+    ]
+    secondary_phases = [
+        (primary_phases[0][0], primary_phases[0][1] + [("Elegir asignaturas", False, True, True, False)]),
+        *primary_phases[1:],
+    ]
     program_templates = {
         1: [
             (
-                "Preparación inicial",
+                "Conoce el proceso",
                 [
                     ("Empieza con nosotras", True, True, False, False),
-                    ("CV adaptado", False, True, True, False),
+                    ("Ver cómo funciona una crèche y el proceso", False, True, False, False),
                 ],
             ),
             (
-                "Busco crèche",
+                "CV y carta",
+                [
+                    ("Redactar CV y carta al estilo irlandés", False, True, False, False),
+                    ("CV y carta corregidos", False, True, True, False),
+                ],
+            ),
+            (
+                "Búsqueda",
                 [
                     ("Primer contacto con crèches", True, True, False, False),
+                    ("Ensayo de entrevista", False, True, False, False),
                     ("Primera entrevista", True, True, False, False),
+                ],
+            ),
+            (
+                "Oferta y papeles",
+                [
                     ("Primera oferta", True, True, True, False),
+                    ("Oferta revisada con el equipo", False, True, True, False),
+                    ("Garda Vetting", False, True, True, False),
                 ],
             ),
             (
-                "Trámites y llegada",
+                "Mudanza",
                 [
-                    ("PPS y cuenta bancaria", False, True, True, False),
-                    ("Llega a Irlanda", True, True, True, False),
+                    ("Piso revisado con el equipo", False, True, True, False),
+                    ("Llega a Irlanda", True, False, True, False),
                 ],
             ),
             (
-                "Inicio laboral",
+                "Llegada",
                 [
-                    ("Empieza a trabajar", True, True, True, True),
+                    ("PPS", False, True, False, False),
+                    ("Cuenta bancaria", False, True, False, False),
+                    ("Contrato firmado", False, True, True, False),
+                    final_task,
                 ],
             ),
         ],
-        2: [
-            (
-                "Preparación inicial",
-                [
-                    ("Empieza con nosotras", True, True, False, False),
-                    ("Nivel C1 verificado", True, True, True, False),
-                    ("CV adaptado", False, True, True, False),
-                ],
-            ),
-            (
-                "Registro Teaching Council",
-                [
-                    ("Envía la solicitud al Teaching Council", True, True, True, False),
-                    ("Recibe su número del Teaching Council", True, True, True, False),
-                ],
-            ),
-            (
-                "Búsqueda de colegio",
-                [
-                    ("Primera entrevista", True, True, False, False),
-                    ("Primera oferta", True, True, True, False),
-                ],
-            ),
-            (
-                "Llegada e inicio laboral",
-                [
-                    ("Llega a Irlanda", True, True, True, False),
-                    ("Empieza a trabajar", True, True, True, True),
-                ],
-            ),
-        ],
-        3: [
-            (
-                "Preparación inicial",
-                [
-                    ("Empieza con nosotras", True, True, False, False),
-                    ("Nivel C1 verificado", True, True, True, False),
-                    ("CV adaptado", False, True, True, False),
-                ],
-            ),
-            (
-                "Registro Teaching Council",
-                [
-                    ("Envía la solicitud al Teaching Council", True, True, True, False),
-                    ("Recibe su número del Teaching Council", True, True, True, False),
-                ],
-            ),
-            (
-                "Búsqueda de instituto",
-                [
-                    ("Primera entrevista", True, True, False, False),
-                    ("Primera oferta", True, True, True, False),
-                ],
-            ),
-            (
-                "Llegada e inicio laboral",
-                [
-                    ("Llega a Irlanda", True, True, True, False),
-                    ("Empieza a trabajar", True, True, True, True),
-                ],
-            ),
-        ],
+        2: primary_phases,
+        3: secondary_phases,
     }
 
     phases_rows = []
@@ -200,16 +234,16 @@ def main() -> None:
     lines.append("-- 3. FASE")
     for fid, pid, name, order in phases_rows:
         lines.append(
-            "INSERT INTO fase (id, programa_id, nombre, orden, activo, creado_en) VALUES "
-            f"({fid}, {pid}, {sql_str(name)}, {order}, TRUE, {sql_ts(NOW_UTC - timedelta(days=350))});"
+            "INSERT INTO fase (id, programa_version_id, nombre, orden, creado_en) VALUES "
+            f"({fid}, {pid}, {sql_str(name)}, {order}, {sql_ts(NOW_UTC - timedelta(days=350))});"
         )
     lines.append("")
 
     lines.append("-- 4. TAREA")
     for tid, fid, name, desc, order, is_m, is_req, req_v, is_final in tasks_rows:
         lines.append(
-            "INSERT INTO tarea (id, fase_id, nombre, descripcion, orden, es_hito, obligatoria, requiere_validacion, es_final, activo, creado_en) VALUES "
-            f"({tid}, {fid}, {sql_str(name)}, {sql_str(desc)}, {order}, {sql_bool(is_m)}, {sql_bool(is_req)}, {sql_bool(req_v)}, {sql_bool(is_final)}, TRUE, {sql_ts(NOW_UTC - timedelta(days=350))});"
+            "INSERT INTO tarea (id, fase_id, nombre, descripcion, orden, es_hito, obligatoria, requiere_validacion, es_final, creado_en) VALUES "
+            f"({tid}, {fid}, {sql_str(name)}, {sql_str(desc)}, {order}, {sql_bool(is_m)}, {sql_bool(is_req)}, {sql_bool(req_v)}, {sql_bool(is_final)}, {sql_ts(NOW_UTC - timedelta(days=350))});"
         )
     lines.append("")
 
@@ -233,6 +267,8 @@ def main() -> None:
     progress_lines = ["-- 7. PROGRESO"]
     prof_id = 1
     progress_id = 1
+    # (profesor_id, programa_id, estado, ids de las tareas que ha hecho) para los casos de ejemplo del ADR-010
+    teacher_records: list[tuple[int, int, str, list[int]]] = []
 
     # Reparto de los 200 escenarios (ADR-005: 'llegó' pasa a 'trabajando'):
     # 100 activas (normal), 40 activas (lentas/paradas), 30 trabajando, 20 abandono, 10 pausada/casos sucios
@@ -258,7 +294,8 @@ def main() -> None:
 
         if scenario == "trabajando":
             status = "trabajando"
-            days_ago = rng.randint(90, 240)
+            # 16 tareas como mucho x 12 días = 192 días: le da tiempo a terminar antes de hoy.
+            days_ago = rng.randint(200, 360)
             city = rng.choice(cities)
         elif scenario == "abandono":
             status = "abandono"
@@ -302,7 +339,7 @@ def main() -> None:
             if scenario == "activa_lenta":
                 step_days = rng.randint(25, 50)
             elif scenario == "trabajando":
-                step_days = rng.randint(5, 16)
+                step_days = rng.randint(5, 12)
             else:
                 step_days = rng.randint(4, 18)
 
@@ -326,8 +363,8 @@ def main() -> None:
         current_prof_id = prof_id
         prof_id += 1
         prof_lines.append(
-            "INSERT INTO profesor (id, usuario_id, programa_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
-            f"({current_prof_id}, {user_id}, {prog_id}, {sql_date(start_date)}, {sql_str(status)}, {sql_ts(estado_desde_ts)}, {sql_str(origin)}, {sql_str(hist_code)}, {sql_str(city)}, {sql_ts(created_at)});"
+            "INSERT INTO profesor (id, codigo, usuario_id, programa_id, programa_version_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
+            f"({current_prof_id}, {sql_str(new_teacher_code(code_rng, used_codes))}, {user_id}, {prog_id}, {prog_id}, {sql_date(start_date)}, {sql_str(status)}, {sql_ts(estado_desde_ts)}, {sql_str(origin)}, {sql_str(hist_code)}, {sql_str(city)}, {sql_ts(created_at)});"
         )
 
         for t_idx, base_task_date in enumerate(task_dates):
@@ -382,6 +419,10 @@ def main() -> None:
             )
             progress_id += 1
 
+        teacher_records.append(
+            (current_prof_id, prog_id, status, [prog_tasks[i][0] for i in range(len(task_dates))])
+        )
+
     # Caso extra (punto 7): una profe con cambio de programa (inscripción cerrada en Crèche + nueva activa en Primaria)
     extra_user_id = NUM_TEACHERS + 4
     extra_start_old = TODAY - timedelta(days=180)
@@ -395,14 +436,14 @@ def main() -> None:
     )
     # Inscripción anterior (abandono en Crèche)
     prof_lines.append(
-        "INSERT INTO profesor (id, usuario_id, programa_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
-        f"({prof_id}, {extra_user_id}, 1, {sql_date(extra_start_old)}, 'abandono', {sql_ts(extra_new_ts)}, 'app', NULL, NULL, {sql_ts(extra_old_ts)});"
+        "INSERT INTO profesor (id, codigo, usuario_id, programa_id, programa_version_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
+        f"({prof_id}, {sql_str(new_teacher_code(code_rng, used_codes))}, {extra_user_id}, 1, 1, {sql_date(extra_start_old)}, 'abandono', {sql_ts(extra_new_ts)}, 'app', NULL, NULL, {sql_ts(extra_old_ts)});"
     )
     prof_id += 1
     # Nueva inscripción (activa en Primaria)
     prof_lines.append(
-        "INSERT INTO profesor (id, usuario_id, programa_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
-        f"({prof_id}, {extra_user_id}, 2, {sql_date(extra_start_new)}, 'activa', {sql_ts(extra_new_ts)}, 'app', NULL, NULL, {sql_ts(extra_new_ts)});"
+        "INSERT INTO profesor (id, codigo, usuario_id, programa_id, programa_version_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
+        f"({prof_id}, {sql_str(new_teacher_code(code_rng, used_codes))}, {extra_user_id}, 2, 2, {sql_date(extra_start_new)}, 'activa', {sql_ts(extra_new_ts)}, 'app', NULL, NULL, {sql_ts(extra_new_ts)});"
     )
     prof_id += 1
 
@@ -418,17 +459,104 @@ def main() -> None:
     for tid, _fid, tname, *_ in tasks_rows:
         mat_type = rng.choice(["video", "pdf", "imagen"])
         ext = {"video": "mp4", "pdf": "pdf", "imagen": "png"}[mat_type]
-        ruta = f"gs://profes-nomadas-mock/tareas/{tid}/guia.{ext}"
+        # Hasta que se decida GCS, la ruta guarda un enlace (ADR-010).
+        ruta = f"https://example.test/materiales/tareas/{tid}/guia.{ext}"
         lines.append(
             "INSERT INTO material (id, tarea_id, titulo, tipo, ruta_gcs, subido_por, creado_en) VALUES "
             f"({mat_id}, {tid}, {sql_str(f'Guía de {tname}')}, {sql_str(mat_type)}, {sql_str(ruta)}, 1, {sql_ts(NOW_UTC - timedelta(days=340))});"
         )
         mat_id += 1
 
+    # 8b. Casos de ejemplo del ADR-010: borrador, tarea archivada, tareas extraordinarias y novedades
+    lines.append("")
+    lines.append("-- 8b. ADR-010: borrador de Crèche v2 (copia de v1 con origen_id y una tarea nueva)")
+    draft_version_id = len(programs) + 1
+    lines.append(
+        "INSERT INTO programa_version (id, programa_id, numero, estado, publicada_en, creado_en) VALUES "
+        f"({draft_version_id}, 1, 2, 'borrador', NULL, {sql_ts(NOW_UTC - timedelta(days=5))});"
+    )
+    next_phase_id = phase_id
+    next_task_id = task_id
+    for fid, pid, name, order in phases_rows:
+        if pid != 1:
+            continue
+        lines.append(
+            "INSERT INTO fase (id, programa_version_id, nombre, orden, creado_en) VALUES "
+            f"({next_phase_id}, {draft_version_id}, {sql_str(name)}, {order}, {sql_ts(NOW_UTC - timedelta(days=5))});"
+        )
+        last_order = 0
+        for tid, t_fid, t_name, desc, t_order, is_m, is_req, req_v, is_final in tasks_rows:
+            if t_fid != fid:
+                continue
+            lines.append(
+                "INSERT INTO tarea (id, fase_id, nombre, descripcion, orden, es_hito, obligatoria, requiere_validacion, es_final, origen_id, creado_en) VALUES "
+                f"({next_task_id}, {next_phase_id}, {sql_str(t_name)}, {sql_str(desc)}, {t_order}, {sql_bool(is_m)}, {sql_bool(is_req)}, {sql_bool(req_v)}, {sql_bool(is_final)}, {tid}, {sql_ts(NOW_UTC - timedelta(days=5))});"
+            )
+            next_task_id += 1
+            last_order = t_order
+        if name == "Llegada":
+            lines.append(
+                "INSERT INTO tarea (id, fase_id, nombre, descripcion, orden, es_hito, obligatoria, requiere_validacion, es_final, creado_en) VALUES "
+                f"({next_task_id}, {next_phase_id}, 'Seguro médico privado', 'Tarea nueva del borrador (simulada)', {last_order + 1}, FALSE, TRUE, FALSE, FALSE, {sql_ts(NOW_UTC - timedelta(days=5))});"
+            )
+            next_task_id += 1
+        next_phase_id += 1
+
+    novedad_lines: list[str] = []
+    novedad_id = 1
+
+    # Tarea archivada en Primaria v1: quien la hizo la conserva; quien no ha llegado recibe la novedad.
+    archived_task_id = next(t[0] for t in tasks_rows if t[2] == "Guías docentes traducidas")
+    archived_at = NOW_UTC - timedelta(days=10)
+    lines.append("")
+    lines.append("-- 8c. ADR-010: tarea archivada con motivo")
+    lines.append(
+        f"UPDATE tarea SET archivado_en = {sql_ts(archived_at)}, motivo_archivo = 'El Teaching Council ya no las pide (simulado)' "
+        f"WHERE id = {archived_task_id};"
+    )
+    for t_prof_id, t_prog_id, t_status, done_ids in teacher_records:
+        if t_prog_id == 2 and t_status == "activa" and archived_task_id not in done_ids:
+            novedad_lines.append(
+                "INSERT INTO novedad (id, profesor_id, fase_id, tarea_id, tipo, mensaje, creada_por, creado_en) VALUES "
+                f"({novedad_id}, {t_prof_id}, NULL, {archived_task_id}, 'archivo', "
+                f"'Ya no hace falta traducir las guías docentes: el Teaching Council ha dejado de pedirlas.', 1, {sql_ts(archived_at)});"
+            )
+            novedad_id += 1
+
+    # Tareas extraordinarias: 3 profes activas reciben un pedido de su centro en su fase actual.
+    lines.append("")
+    lines.append("-- 8d. ADR-010: tareas extraordinarias de un solo caso")
+    extra_at = NOW_UTC - timedelta(days=3)
+    task_phase = {t[0]: t[1] for t in tasks_rows}
+    extra_count = 0
+    for t_prof_id, t_prog_id, t_status, done_ids in teacher_records:
+        if extra_count == 3:
+            break
+        prog_task_ids = [t[0] for t in tasks_by_program[t_prog_id]]
+        if t_status != "activa" or len(done_ids) >= len(prog_task_ids):
+            continue
+        current_phase = task_phase[prog_task_ids[len(done_ids)]]
+        lines.append(
+            "INSERT INTO tarea (id, fase_id, nombre, descripcion, orden, es_hito, obligatoria, requiere_validacion, es_final, profesor_id, creado_en) VALUES "
+            f"({next_task_id}, {current_phase}, 'Certificado médico', 'Pedido adicional de su centro (simulado)', 100, FALSE, TRUE, TRUE, FALSE, {t_prof_id}, {sql_ts(extra_at)});"
+        )
+        novedad_lines.append(
+            "INSERT INTO novedad (id, profesor_id, fase_id, tarea_id, tipo, mensaje, creada_por, creado_en) VALUES "
+            f"({novedad_id}, {t_prof_id}, NULL, {next_task_id}, 'extraordinaria', "
+            f"'Tu centro nos ha pedido un certificado médico. Lo hemos añadido a tu fase actual; no cambia tu avance.', 1, {sql_ts(extra_at)});"
+        )
+        novedad_id += 1
+        next_task_id += 1
+        extra_count += 1
+
+    lines.append("")
+    lines.append("-- 8e. NOVEDAD")
+    lines.extend(novedad_lines)
+
     # 9. Reajustar secuencias de PostgreSQL (punto 2)
     lines.append("")
     lines.append("-- 9. Reajuste de secuencias tras insertar IDs explícitos")
-    for table in ["pais", "programa", "fase", "tarea", "usuario", "profesor", "progreso", "material"]:
+    for table in ["pais", "programa", "programa_version", "fase", "tarea", "usuario", "profesor", "progreso", "material", "novedad"]:
         lines.append(
             f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), COALESCE((SELECT MAX(id) FROM {table}), 1), true);"
         )
