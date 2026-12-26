@@ -2,6 +2,7 @@
 
 > Issue #42, prioridad 1: alta de país, crear programa en borrador, montar fases, tareas y materiales, leer el árbol y publicar. Forma parte del contrato de endpoints de la #13.
 > Modelo: `db/schema.sql` y ADR-010 (versiones del recorrido).
+> Implementación: `src/backend/app/journey_config.py` (endpoints) y `config_schemas.py` (JSON). Lo archivado (fase, tarea o material con `archivedAt`) cuenta como si no existiera: no suma en los recuentos ni en las reglas de publicar, y no se puede añadir nada dentro (`404`).
 
 ## Reglas generales
 - **Rutas y campos en inglés** (`camelCase`); **valores de la BBDD en español** (`"borrador"`, `"pdf"`…), como en `AGENTS.md`.
@@ -75,7 +76,7 @@ En un borrador, el árbol trae además `"publishIssues": [{ "code", "message" }]
 Fases y tareas, por `order`. Las tareas extraordinarias (`tarea.profesor_id`) no salen en el árbol de la versión.
 
 ## Publicar
-`POST /admin/versions/{id}/publish` → `200` con la versión (`status: "publicada"`, `publishedAt`).
+`POST /admin/versions/{id}/publish` → `200` con el árbol de la versión, como `GET /admin/versions/{id}` (`status: "publicada"`, `publishedAt`, y `versions` con la anterior ya `reemplazada`).
 
 Antes de publicar se comprueba todo y se devuelven **todos** los problemas a la vez (`409`):
 
@@ -98,6 +99,7 @@ Los ve Sonia en la pantalla de configuración. `{…}` se rellena con el dato re
 | Añade una fase, tarea o material a una versión publicada | `409 version_not_draft` | «No se puede cambiar una versión publicada: las profes ya la siguen. Crea una versión nueva para hacer cambios.» |
 | Crea la tarea final del recorrido sin que la valide el equipo (solo llamando a la API sin la pantalla) | `422 final_task_not_validated` | «La tarea final del recorrido es la que confirma que la profe ha empezado a trabajar, así que tiene que validarla el equipo. Marca las casillas "Hito" y "La valida el equipo" en esta tarea para que el recorrido quede bien configurado y se pueda publicar.» |
 | Pulsa «Publicar» en una versión ya publicada | `409 version_not_draft` | «Esta versión ya está publicada. Para cambiarla, crea una versión nueva.» |
+| Pulsa «Publicar» en una versión reemplazada | `409 version_not_draft` | «Esta versión ya no está en uso: la sustituyó otra. Para cambiar el recorrido, crea una versión nueva.» |
 | Publica sin fases | `409 no_phases` | «El programa necesita al menos una fase.» |
 | Publica con una fase sin tareas | `409 empty_phase` | «La fase "{nombre}" no tiene tareas. Añade al menos una antes de publicar.» |
 | Publica sin tarea final del recorrido | `409 missing_final_task` | «Falta la tarea final del recorrido: es la última del proceso y confirma que la profe ha empezado a trabajar (por ejemplo, "Empieza a trabajar"). Márcala antes de publicar.» |
