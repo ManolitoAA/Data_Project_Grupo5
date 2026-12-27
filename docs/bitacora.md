@@ -2,6 +2,28 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 27/12/2026 · Editar, ordenar y eliminar en la configuración del recorrido (#42, prioridad 2, PR 3a)
+
+**Hecho**
+- API (`src/backend/app/journey_edit.py`): editar países, programas, fases, tareas y materiales (`PATCH`), eliminar de un borrador (`DELETE`) y ordenar fases y tareas (`PUT`). CORS admite `PATCH` y `DELETE`; sin eso el navegador los bloqueaba.
+- Pantalla: lápiz para editar, flechas para ordenar y «Eliminar» con confirmación. En una versión publicada solo se corrigen textos y materiales, y las casillas salen bloqueadas. Se puede desactivar un país y cambiar el nombre de un programa.
+- `api.js`: acepta respuestas sin contenido (`204`) y trata como error un `404` al guardar (antes la pantalla lo daba por guardado).
+- 38 tests nuevos (12 sin BBDD y 26 con el seed). Probamos la pantalla en el navegador contra la API real, en escritorio y en móvil, y también con los datos de prueba.
+
+**Decisiones y porqué**
+- Partimos las prioridades 2 y 3 en tres PR (3a, 3b y 3c): una sola era demasiado grande para revisarla bien. La #42 queda en 6 PR.
+- Un `PATCH` con un campo que no se puede editar da `422` en vez de ignorarlo, para que nadie crea que ha cambiado algo.
+- Al ordenar se envía la lista completa: si otra persona ha añadido o quitado algo mientras tanto, la API avisa en vez de guardar un orden a medias.
+- Ordenamos con flechas y no arrastrando: funciona igual en el móvil y con teclado, y no necesita librerías.
+
+**Problemas y cómo los resolvimos**
+- La posición es única en la BBDD y numerar directamente chocaba con las posiciones ocupadas. Primero movemos todo detrás de la última y luego numeramos 1, 2, 3…
+- El seed no tiene materiales copiados entre versiones: el test que comprueba que corregir un material solo cambia su versión los crea él mismo.
+
+**Pendiente**
+- PR 3b (archivar y novedades). Hasta entonces, lo archivado se sigue viendo en la pantalla como una tarea más, sin botones para editarlo.
+- PR 3c (copiar versión, retirar programa y tareas extraordinarias).
+
 ## 26/12/2026 · API de configuración del recorrido `/admin` (#42, prioridad 1, PR 2)
 
 **Hecho**

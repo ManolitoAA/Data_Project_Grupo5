@@ -22,6 +22,7 @@ from app.config_schemas import (
     ProgramCreate,
     Task,
     TaskCreate,
+    TaskUpdate,
     VersionSummary,
     VersionTree,
 )
@@ -33,6 +34,8 @@ router = APIRouter(prefix="/admin", tags=["configuración"])
 # No login until 20/01: every material is uploaded by the demo staff user of the seed.
 DEMO_STAFF_USER_ID = 1
 NOT_FOUND_MESSAGE = "No encontrado."
+COUNTRY_EXISTS_MESSAGE = "Ya existe un país con ese código o nombre."
+PROGRAM_EXISTS_MESSAGE = "Ya existe un programa con ese nombre en este país."
 NOT_DRAFT_MESSAGE = (
     "No se puede cambiar una versión publicada: las profes ya la siguen. "
     "Crea una versión nueva para hacer cambios."
@@ -100,7 +103,7 @@ def live_tasks(phase: Phase) -> list[Task]:
     return [task for task in phase.tasks if task.archived_at is None]
 
 
-def is_final_task_validated(task: TaskCreate) -> bool:
+def is_final_task_validated(task: TaskCreate | TaskUpdate) -> bool:
     """The final task confirms she started working, so it must be a milestone the team validates."""
     return not task.is_final or (task.is_milestone and task.requires_validation)
 
@@ -348,7 +351,7 @@ def create_country(country: CountryCreate, connection: Connection) -> Country:
         country.model_dump(),
     ).fetchone()
     if duplicate is not None:
-        raise conflict("country_exists", "Ya existe un país con ese código o nombre.")
+        raise conflict("country_exists", COUNTRY_EXISTS_MESSAGE)
     row = connection.execute(
         f"INSERT INTO pais (codigo, nombre) VALUES (%(code)s, %(name)s) RETURNING {COUNTRY_COLUMNS}",
         country.model_dump(),
@@ -386,9 +389,7 @@ def create_program(program: ProgramCreate, connection: Connection) -> Program:
         program.model_dump(),
     ).fetchone()
     if duplicate is not None:
-        raise conflict(
-            "program_exists", "Ya existe un programa con ese nombre en este país."
-        )
+        raise conflict("program_exists", PROGRAM_EXISTS_MESSAGE)
     program_id = connection.execute(
         "INSERT INTO programa (pais_id, nombre) VALUES (%(country_id)s, %(name)s) RETURNING id",
         program.model_dump(),

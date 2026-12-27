@@ -17,8 +17,10 @@ async function request(path, options = {}) {
     ...options,
     headers: { 'Content-Type': 'application/json', ...options.headers },
   })
-  if (response.status === 404) return null
+  // Reading something that does not exist is an empty result; saving on it is an error.
+  if (response.status === 404 && !options.method) return null
   if (!response.ok) throw await toApiError(response, path)
+  if (response.status === 204) return null
   return response.json()
 }
 
@@ -104,6 +106,18 @@ function post(path, body) {
   return request(path, { method: 'POST', body: JSON.stringify(body) })
 }
 
+function patch(path, changes) {
+  return request(path, { method: 'PATCH', body: JSON.stringify(changes) })
+}
+
+function put(path, body) {
+  return request(path, { method: 'PUT', body: JSON.stringify(body) })
+}
+
+function remove(path) {
+  return request(path, { method: 'DELETE' })
+}
+
 function mockConflict(code, message) {
   return Promise.reject(new ApiError(409, [{ code, message }]))
 }
@@ -130,8 +144,16 @@ function findMockTask(taskId) {
   for (const version of mockConfig.versions) {
     for (const phase of version.phases) {
       const task = phase.tasks.find((candidate) => candidate.id === taskId)
-      if (task) return { version, task }
+      if (task) return { version, phase, task }
     }
+  }
+  return null
+}
+
+function findMockMaterial(materialId) {
+  for (const task of mockConfig.versions.flatMap((version) => version.phases).flatMap((phase) => phase.tasks)) {
+    const material = task.materials.find((candidate) => candidate.id === materialId)
+    if (material) return { ...findMockTask(task.id), material }
   }
   return null
 }
@@ -279,6 +301,106 @@ export async function addMaterial(taskId, { title, type, url }) {
   const material = { id: nextMockId(), title, type, url, archivedAt: null }
   task.materials.push(material)
   return mockResponse(material)
+}
+
+// ---------- Edit, reorder and delete ----------
+
+function hasSameName(item, name) {
+  return item.name.toLowerCase() === name.toLowerCase()
+}
+
+export async function updateCountry(countryId, changes) {
+  if (API_URL) return patch(`/admin/countries/${countryId}`, changes)
+  const country = mockConfig.countries.find((candidate) => candidate.id === countryId)
+  const isRepeated = changes.name
+    && mockConfig.countries.some((other) => other.id !== countryId && hasSameName(other, changes.name))
+  if (isRepeated) return mockConflict('country_exists', 'Ya existe un país con ese código o nombre.')
+  return mockResponse(Object.assign(country, changes))
+}
+
+export async function updateProgram(programId, changes) {
+  if (API_URL) return patch(`/admin/programs/${programId}`, changes)
+  const program = mockConfig.programs.find((candidate) => candidate.id === programId)
+  const isRepeated = changes.name && mockConfig.programs.some(
+    (other) => other.id !== programId && other.countryId === program.countryId && hasSameName(other, changes.name),
+  )
+  if (isRepeated) return mockConflict('program_exists', 'Ya existe un programa con ese nombre en este país.')
+  return mockResponse(toMockProgram(Object.assign(program, changes)))
+}
+
+export async function updatePhase(phaseId, changes) {
+  if (API_URL) return patch(`/admin/phases/${phaseId}`, changes)
+  return mockResponse(Object.assign(findMockPhase(phaseId).phase, changes))
+}
+
+const TASK_TEXT_FIELDS = ['name', 'description']
+
+export async function updateTask(taskId, changes) {
+  if (API_URL) return patch(`/admin/tasks/${taskId}`, changes)
+  const { version, task } = findMockTask(taskId)
+  const hasStructuralChange = Object.keys(changes)
+    .some((field) => !TASK_TEXT_FIELDS.includes(field) && changes[field] !== task[field])
+  if (version.status !== 'borrador' && hasStructuralChange) {
+    return mockConflict(
+      'structural_change_published',
+      'En una versión publicada solo se corrigen textos y materiales. Para cambiar lo demás, crea una versión nueva.',
+    )
+  }
+  return mockResponse(Object.assign(task, changes))
+}
+
+export async function updateMaterial(materialId, changes) {
+  if (API_URL) return patch(`/admin/materials/${materialId}`, changes)
+  return mockResponse(Object.assign(findMockMaterial(materialId).material, changes))
+}
+
+function removeFromMock(version, items, itemId) {
+  if (version.status !== 'borrador') {
+    return mockConflict('version_not_draft', 'En una versión publicada no se elimina: archívalo con un motivo.')
+  }
+  items.splice(items.findIndex((item) => item.id === itemId), 1)
+  return mockResponse(null)
+}
+
+export async function deletePhase(phaseId) {
+  if (API_URL) return remove(`/admin/phases/${phaseId}`)
+  const { version } = findMockPhase(phaseId)
+  return removeFromMock(version, version.phases, phaseId)
+}
+
+export async function deleteTask(taskId) {
+  if (API_URL) return remove(`/admin/tasks/${taskId}`)
+  const { version, phase } = findMockTask(taskId)
+  return removeFromMock(version, phase.tasks, taskId)
+}
+
+export async function deleteMaterial(materialId) {
+  if (API_URL) return remove(`/admin/materials/${materialId}`)
+  const { version, task } = findMockMaterial(materialId)
+  return removeFromMock(version, task.materials, materialId)
+}
+
+function numberInOrder(items, orderedIds) {
+  items.forEach((item) => { item.order = orderedIds.indexOf(item.id) + 1 })
+}
+
+// Both return the whole version, already in the new order.
+export async function reorderPhases(versionId, phaseIds) {
+  if (API_URL) return put(`/admin/versions/${versionId}/phase-order`, { phaseIds })
+  const version = findMockVersion(versionId)
+  const rejection = rejectIfNotDraft(version)
+  if (rejection) return rejection
+  numberInOrder(version.phases, phaseIds)
+  return mockResponse(toMockVersionTree(version))
+}
+
+export async function reorderTasks(phaseId, taskIds) {
+  if (API_URL) return put(`/admin/phases/${phaseId}/task-order`, { taskIds })
+  const { version, phase } = findMockPhase(phaseId)
+  const rejection = rejectIfNotDraft(version)
+  if (rejection) return rejection
+  numberInOrder(phase.tasks, taskIds)
+  return mockResponse(toMockVersionTree(version))
 }
 
 export async function publishVersion(versionId) {
