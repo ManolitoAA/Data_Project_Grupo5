@@ -52,6 +52,12 @@ requirements.in   ← dependencias directas
 requirements.txt  ← lockfile generado (no editar a mano)
 ```
 
+## Limitaciones conocidas
+
+- **Deshacer la tarea final siempre reabre el caso como `activa`**, aunque antes estuviera `pausada`. Al validar la tarea final, el caso pasa a `trabajando` y la BBDD no guarda el estado anterior. Es un caso raro (validar por error la final de una profe en pausa) y hoy las pausas no se pueden poner desde la API. Se arreglará guardando el estado anterior cuando exista la gestión de pausas. Ver `case_status_after` en `app/admin.py` y la PR #51.
+- **Sin login hasta el 20/01:** las validaciones se firman con el usuario staff de demo (`DEMO_STAFF_USER_ID = 1`) y la API no expone datos personales.
+- **Semáforo:** `pace` es `null` y sus recuentos salen a 0 hasta que entre la regla de la #39.
+
 ## Dependencias
 
 Se añaden en `requirements.in` y se regenera el lockfile:
