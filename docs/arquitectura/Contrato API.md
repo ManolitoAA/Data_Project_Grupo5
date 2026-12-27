@@ -131,4 +131,5 @@ Viven en `src/backend/app/journey.py` (recorrido) y `src/backend/app/admin.py` (
    - Rechazar exige nota.
    - `completada` deshace una revisión.
    - Validar la tarea final pasa el caso a `trabajando`, y deshacerlo lo devuelve a `activa`.
+   - **Limitación conocida:** deshacer siempre lo devuelve a `activa`, aunque antes estuviera `pausada`, porque la BBDD no guarda el estado anterior. Es un caso raro (validar por error la final de una profe en pausa) y hoy las pausas no se pueden poner desde la API. Se arreglará guardando el estado anterior cuando exista la gestión de pausas.
    - No se puede deshacer si la profe ya tiene otro caso abierto en otro programa (`409 another_open_case`): solo puede tener un caso abierto a la vez.

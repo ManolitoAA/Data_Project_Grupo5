@@ -163,6 +163,9 @@ def case_status_after(progress: dict, decision: str) -> str:
         return progress["case_status"]
     if decision == "validada":
         return "trabajando"
+    # Known limitation: the previous status is not stored, so undoing always reopens as 'activa',
+    # even if the case was 'pausada'. Rare, and pauses cannot be set from the API yet; fix it by
+    # storing the previous status when pause management arrives.
     if progress["case_status"] == "trabajando":
         return "activa"
     return progress["case_status"]
