@@ -295,9 +295,7 @@ export async function addTask(phaseId, task) {
 
 export async function addMaterial(taskId, { title, type, url }) {
   if (API_URL) return post(`/admin/tasks/${taskId}/materials`, { title, type, url })
-  const { version, task } = findMockTask(taskId)
-  const rejection = rejectIfNotDraft(version)
-  if (rejection) return rejection
+  const { task } = findMockTask(taskId)
   const material = { id: nextMockId(), title, type, url, archivedAt: null }
   task.materials.push(material)
   return mockResponse(material)
@@ -333,17 +331,17 @@ export async function updatePhase(phaseId, changes) {
   return mockResponse(Object.assign(findMockPhase(phaseId).phase, changes))
 }
 
-const TASK_TEXT_FIELDS = ['name', 'description']
+const LIVE_TASK_FIELDS = ['name', 'description', 'requiresValidation']
 
 export async function updateTask(taskId, changes) {
   if (API_URL) return patch(`/admin/tasks/${taskId}`, changes)
   const { version, task } = findMockTask(taskId)
   const hasStructuralChange = Object.keys(changes)
-    .some((field) => !TASK_TEXT_FIELDS.includes(field) && changes[field] !== task[field])
+    .some((field) => !LIVE_TASK_FIELDS.includes(field) && changes[field] !== task[field])
   if (version.status !== 'borrador' && hasStructuralChange) {
     return mockConflict(
       'structural_change_published',
-      'En una versión publicada solo se corrigen textos y materiales. Para cambiar lo demás, crea una versión nueva.',
+      'En una versión publicada solo se corrigen textos y materiales, y si la tarea la valida el equipo. Para cambiar lo demás, crea una versión nueva.',
     )
   }
   return mockResponse(Object.assign(task, changes))
@@ -401,6 +399,91 @@ export async function reorderTasks(phaseId, taskIds) {
   if (rejection) return rejection
   numberInOrder(phase.tasks, taskIds)
   return mockResponse(toMockVersionTree(version))
+}
+
+// ---------- Archive and recover (published and replaced versions) ----------
+
+const MOCK_NOTIFIED_TEACHERS = 28
+const MOCK_COMPLETED_TEACHERS = 6
+
+function isLive(item) {
+  return !item.archivedAt
+}
+
+function setMockArchived(version, item, reason, notifiedTeachers) {
+  item.archivedAt = reason ? new Date().toISOString() : null
+  item.archiveReason = reason
+  return mockResponse({ version: toMockVersionTree(version), notifiedTeachers })
+}
+
+// Stands in for the API, which also leaves out what a teacher in progress has already done.
+function mockFinalTaskCandidates(version) {
+  return version.phases.filter(isLive).flatMap((phase) => phase.tasks
+    .filter((task) => isLive(task) && task.isMilestone && task.requiresValidation && task.isMandatory && !task.isFinal)
+    .map((task) => ({ id: task.id, name: task.name, phaseId: phase.id, phaseName: phase.name })))
+}
+
+function replaceMockFinalTask(version, newFinalTaskId) {
+  if (!newFinalTaskId) return
+  version.phases.flatMap((phase) => phase.tasks).forEach((task) => { task.isFinal = task.id === newFinalTaskId })
+}
+
+export async function getFinalTaskCandidates(versionId) {
+  if (API_URL) return request(`/admin/versions/${versionId}/final-task-candidates`)
+  return mockResponse(mockFinalTaskCandidates(findMockVersion(versionId)))
+}
+
+// Who a change would affect, to say it before saving.
+export async function getPhaseImpact(phaseId) {
+  if (API_URL) return request(`/admin/phases/${phaseId}/impact`)
+  return mockResponse({ pendingTeachers: MOCK_NOTIFIED_TEACHERS })
+}
+
+export async function getTaskImpact(taskId) {
+  if (API_URL) return request(`/admin/tasks/${taskId}/impact`)
+  return mockResponse({ pendingTeachers: MOCK_NOTIFIED_TEACHERS, completedTeachers: MOCK_COMPLETED_TEACHERS })
+}
+
+// Archiving and recovering return { version, notifiedTeachers }.
+export async function archivePhase(phaseId, { reason, newFinalTaskId }) {
+  if (API_URL) return post(`/admin/phases/${phaseId}/archive`, { reason, newFinalTaskId })
+  const { version, phase } = findMockPhase(phaseId)
+  replaceMockFinalTask(version, newFinalTaskId)
+  return setMockArchived(version, phase, reason, MOCK_NOTIFIED_TEACHERS)
+}
+
+export async function archiveTask(taskId, { reason, newFinalTaskId }) {
+  if (API_URL) return post(`/admin/tasks/${taskId}/archive`, { reason, newFinalTaskId })
+  const { version, phase, task } = findMockTask(taskId)
+  if (phase.tasks.filter(isLive).length === 1) {
+    return mockConflict('last_task_in_phase', 'Es la única tarea de la fase: archiva la fase entera.')
+  }
+  replaceMockFinalTask(version, newFinalTaskId)
+  return setMockArchived(version, task, reason, MOCK_NOTIFIED_TEACHERS)
+}
+
+export async function archiveMaterial(materialId, { reason }) {
+  if (API_URL) return post(`/admin/materials/${materialId}/archive`, { reason })
+  const { version, material } = findMockMaterial(materialId)
+  return setMockArchived(version, material, reason, 0)
+}
+
+export async function unarchivePhase(phaseId) {
+  if (API_URL) return post(`/admin/phases/${phaseId}/unarchive`, {})
+  const { version, phase } = findMockPhase(phaseId)
+  return setMockArchived(version, phase, null, MOCK_NOTIFIED_TEACHERS)
+}
+
+export async function unarchiveTask(taskId) {
+  if (API_URL) return post(`/admin/tasks/${taskId}/unarchive`, {})
+  const { version, task } = findMockTask(taskId)
+  return setMockArchived(version, task, null, MOCK_NOTIFIED_TEACHERS)
+}
+
+export async function unarchiveMaterial(materialId) {
+  if (API_URL) return post(`/admin/materials/${materialId}/unarchive`, {})
+  const { version, material } = findMockMaterial(materialId)
+  return setMockArchived(version, material, null, 0)
 }
 
 export async function publishVersion(versionId) {

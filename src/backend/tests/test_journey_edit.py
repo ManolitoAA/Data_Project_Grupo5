@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.config_schemas import CountryUpdate, MaterialUpdate, PhaseUpdate, TaskUpdate
-from app.journey_edit import ensure_only_texts_change
+from app.journey_edit import ensure_structure_stays
 from app.main import app
 
 CURRENT_TASK = {
@@ -51,12 +51,12 @@ def test_fields_that_are_not_editable_are_rejected() -> None:
 
 
 def test_published_task_accepts_texts_and_repeated_values() -> None:
-    ensure_only_texts_change(CURRENT_TASK, {**CURRENT_TASK, "name": "DNI"})
+    ensure_structure_stays(CURRENT_TASK, {**CURRENT_TASK, "name": "DNI"})
 
 
 def test_published_task_rejects_a_structural_change() -> None:
     with pytest.raises(HTTPException) as error:
-        ensure_only_texts_change(CURRENT_TASK, {"name": "DNI", "is_mandatory": False})
+        ensure_structure_stays(CURRENT_TASK, {"name": "DNI", "is_mandatory": False})
 
     assert error.value.status_code == 409
     assert error.value.detail[0]["code"] == "structural_change_published"

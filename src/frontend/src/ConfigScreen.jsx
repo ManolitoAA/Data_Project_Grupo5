@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  addMaterial, addPhase, addTask, copyVersion, createCountry, createProgram,
-  deleteMaterial, deletePhase, deleteTask, getCountries, getPrograms, getVersion, publishVersion,
-  reorderPhases, reorderTasks, updateCountry, updateMaterial, updatePhase, updateProgram, updateTask,
+  addMaterial, addPhase, addTask, archiveMaterial, archivePhase, archiveTask, copyVersion, createCountry, createProgram,
+  deleteMaterial, deletePhase, deleteTask, getCountries, getFinalTaskCandidates, getPhaseImpact, getPrograms, getTaskImpact, getVersion, publishVersion,
+  reorderPhases, reorderTasks, unarchiveMaterial, unarchivePhase, unarchiveTask,
+  updateCountry, updateMaterial, updatePhase, updateProgram, updateTask,
 } from './api.js'
 import './config.css'
 
@@ -54,11 +55,19 @@ function sortByOrder(items) {
 
 // Ids in their new order after moving one item a place up (-1) or down (+1). Archived items have no place.
 function idsAfterMove(items, itemId, offset) {
-  const ids = sortByOrder(items).filter((item) => !item.archivedAt).map((item) => item.id)
+  const ids = sortByOrder(items).filter(isLive).map((item) => item.id)
   const index = ids.indexOf(itemId)
   ids.splice(index, 1)
   ids.splice(index + offset, 0, itemId)
   return ids
+}
+
+function isLive(item) {
+  return !item.archivedAt
+}
+
+function isArchived(item) {
+  return Boolean(item.archivedAt)
 }
 
 function nextOrder(items) {
@@ -292,6 +301,11 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
     load()
   }
 
+  function showChangeResult(message, result) {
+    setVersion(result.version)
+    setPanel({ type: 'changeDone', message, notifiedTeachers: result.notifiedTeachers })
+  }
+
   // One move at a time: a second one would send an order based on the old tree.
   async function move(saveOrder) {
     if (isMoving.current) return
@@ -313,7 +327,8 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
   if (version === null) return <NotFound onBack={onBack} />
 
   const isDraft = version.status === 'borrador'
-  const phases = sortByOrder(version.phases)
+  const phases = sortByOrder(version.phases).filter(isLive)
+  const archivedPhases = sortByOrder(version.phases).filter(isArchived)
   const selectedTask = panel?.type === 'task'
     ? phases.flatMap((phase) => phase.tasks).find((task) => task.id === panel.taskId)
     : null
@@ -322,14 +337,14 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
     <>
       <Breadcrumb version={version} onBack={onBack} />
       <div className="config__head config__head--version">
-        <h1 className="config__title">{version.programName} · versión {version.number}</h1>
+        <div className="config__title-row">
+          <h1 className="config__title">{version.programName} · versión {version.number}</h1>
+          <IconButton icon="✎" label="Cambiar nombre del programa" onClick={() => setPanel({ type: 'editProgram' })} />
+        </div>
         <StatusTag status={version.status} />
-        <button type="button" className="button button--ghost" onClick={() => setPanel({ type: 'editProgram' })}>
-          Cambiar nombre del programa
-        </button>
       </div>
       <VersionTabs versions={version.versions} currentId={version.id} onSelect={onOpenVersion} />
-      {phases.some((phase) => phase.tasks.some((task) => task.isNew)) && (
+      {phases.some((phase) => phase.tasks.some((task) => task.isNew && isLive(task))) && (
         <p className="config-hint">Las tareas marcadas con <span className="tag config-new">✨ Nueva</span> no estaban en la versión {version.number - 1}.</p>
       )}
       {!isDraft && <NewVersionBox version={version} onOpenVersion={onOpenVersion} />}
@@ -348,6 +363,8 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
               onOpenTask={(task) => setPanel({ type: 'task', taskId: task.id })}
               onEdit={() => setPanel({ type: 'editPhase', phase })}
               onDelete={() => setPanel({ type: 'deletePhase', phase })}
+              onArchive={() => setPanel({ type: 'archivePhase', phase })}
+              onRecoverTask={(task) => setPanel({ type: 'recoverTask', task })}
               onMove={(offset) => move(() => reorderPhases(version.id, idsAfterMove(phases, phase.id, offset)))}
               onMoveTask={(task, offset) => move(() => reorderTasks(phase.id, idsAfterMove(phase.tasks, task.id, offset)))}
             />
@@ -357,6 +374,11 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
               + Añadir fase
             </button>
           )}
+          <ArchivedItems
+            title="Fases archivadas" items={archivedPhases}
+            detailOf={(phase) => pluralize(phase.tasks.length, 'tarea', 'tareas')}
+            onRecover={(phase) => setPanel({ type: 'recoverPhase', phase })}
+          />
         </div>
         {isDraft && <PublishCard version={version} onPublished={load} />}
       </div>
@@ -379,11 +401,22 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
             onMaterialAdded={load}
             onEdit={() => setPanel({ type: 'editTask', task: selectedTask })}
             onDelete={() => setPanel({ type: 'deleteTask', task: selectedTask })}
+            onArchive={() => setPanel({ type: 'archiveTask', task: selectedTask })}
             onEditMaterial={(material) => setPanel({ type: 'editMaterial', task: selectedTask, material })}
             onDeleteMaterial={(material) => setPanel({ type: 'deleteMaterial', task: selectedTask, material })}
+            onArchiveMaterial={(material) => setPanel({ type: 'archiveMaterial', task: selectedTask, material })}
+            onRecoverMaterial={(material) => setPanel({ type: 'recoverMaterial', task: selectedTask, material })}
           />
         </Panel>
       )}
+      <ArchivePanels
+        panel={panel}
+        version={version}
+        onClose={() => setPanel(null)}
+        onChanged={showChangeResult}
+        onBackToTask={(taskId) => setPanel({ type: 'task', taskId })}
+        onTaskChanged={reloadAndOpenTask}
+      />
       <EditPanels
         panel={panel}
         version={version}
@@ -467,6 +500,213 @@ function EditPanels({ panel, version, onClose, onSaved, onBackToTask, onTaskChan
   }
 }
 
+const ARCHIVE_TEXT = 'Las profes que la tengan pendiente dejan de verla y reciben un aviso. Quien ya la hizo la conserva.'
+const RECOVER_TEXT = 'Vuelve al recorrido y avisamos a las profes que la tienen pendiente. Las que ya han pasado de esa fase reciben lo obligatorio como tarea extra, sin volver atrás. A quien ya trabaja no le cambia nada.'
+
+// Panels that archive or recover something teachers already follow.
+function ArchivePanels({ panel, version, onClose, onChanged, onBackToTask, onTaskChanged }) {
+  switch (panel?.type) {
+    case 'archivePhase': {
+      const { phase } = panel
+      return (
+        <ArchivePanel
+          name={phase.name} text={ARCHIVE_TEXT} loadImpact={() => getPhaseImpact(phase.id)} versionId={version.id}
+          isFinal={phase.tasks.some((task) => task.isFinal)}
+          canBeFinal={(candidate) => candidate.phaseId !== phase.id}
+          archive={(request) => archivePhase(phase.id, request)}
+          onArchived={(result) => onChanged(`La fase «${phase.name}» está archivada.`, result)} onClose={onClose}
+        />
+      )
+    }
+    case 'archiveTask': {
+      const { task } = panel
+      return (
+        <ArchivePanel
+          name={task.name} text={ARCHIVE_TEXT} loadImpact={() => getTaskImpact(task.id)} versionId={version.id} isFinal={task.isFinal}
+          archive={(request) => archiveTask(task.id, request)}
+          onArchived={(result) => onChanged(`La tarea «${task.name}» está archivada.`, result)}
+          onClose={() => onBackToTask(task.id)}
+        />
+      )
+    }
+    case 'archiveMaterial':
+      return (
+        <ArchivePanel
+          name={panel.material.title} text="Las profes dejan de verlo. No les llega ningún aviso." reasonHint="Solo lo ve el equipo."
+          archive={(request) => archiveMaterial(panel.material.id, request)}
+          onArchived={() => onTaskChanged(panel.task.id)} onClose={() => onBackToTask(panel.task.id)}
+        />
+      )
+    case 'recoverPhase':
+      return (
+        <RecoverPanel
+          name={panel.phase.name} text={RECOVER_TEXT} recover={() => unarchivePhase(panel.phase.id)}
+          onRecovered={(result) => onChanged(`La fase «${panel.phase.name}» vuelve al recorrido.`, result)} onClose={onClose}
+        />
+      )
+    case 'recoverTask':
+      return (
+        <RecoverPanel
+          name={panel.task.name} text={RECOVER_TEXT} recover={() => unarchiveTask(panel.task.id)}
+          onRecovered={(result) => onChanged(`La tarea «${panel.task.name}» vuelve al recorrido.`, result)} onClose={onClose}
+        />
+      )
+    case 'recoverMaterial':
+      return (
+        <RecoverPanel
+          name={panel.material.title} text="Las profes vuelven a verlo. No les llega ningún aviso."
+          recover={() => unarchiveMaterial(panel.material.id)}
+          onRecovered={() => onTaskChanged(panel.task.id)} onClose={() => onBackToTask(panel.task.id)}
+        />
+      )
+    case 'changeDone':
+      return (
+        <Panel title="Hecho" onClose={onClose} isCentered>
+          <div className="config-form" role="status">
+            <p>{panel.message}</p>
+            <p><strong>{notifiedText(panel.notifiedTeachers)}</strong></p>
+            <div className="config-actions">
+              <button type="button" className="button" onClick={onClose}>Entendido</button>
+            </div>
+          </div>
+        </Panel>
+      )
+    default:
+      return null
+  }
+}
+
+function notifiedText(count) {
+  if (count === 0) return 'Ninguna profe la tenía pendiente: no hemos avisado a nadie.'
+  return count === 1 ? 'Avisada 1 profe.' : `Avisadas ${count} profes.`
+}
+
+function pendingText(count) {
+  if (count === 0) return 'Ninguna profe la tiene pendiente: no avisaremos a nadie. Quien ya la hizo la conserva.'
+  return count === 1
+    ? '1 profe la tiene pendiente: deja de verla y recibe un aviso. Quien ya la hizo la conserva.'
+    : `${count} profes la tienen pendiente: dejan de verla y reciben un aviso. Quien ya la hizo la conserva.`
+}
+
+// Only informative: null while it loads or if it fails, and the general text still holds.
+function useImpact(loadImpact) {
+  const [impact, setImpact] = useState(null)
+  useEffect(() => { loadImpact?.().then(setImpact).catch(() => setImpact(null)) }, [])
+  return impact
+}
+
+// Archiving the final task (or its phase) asks for the new one here: a journey always has one.
+function ArchivePanel({ name, text, reasonHint = 'Lo leen las profes en su aviso.', loadImpact, versionId, isFinal = false, canBeFinal = () => true, archive, onArchived, onClose }) {
+  const [reason, setReason] = useState('')
+  const [newFinalTaskId, setNewFinalTaskId] = useState('')
+  const [candidates, setCandidates] = useState(null)
+  const [loadProblems, setLoadProblems] = useState([])
+  const impact = useImpact(loadImpact)
+  const { problems, isSaving, handleSubmit } = useSubmit(
+    () => archive({ reason: reason.trim(), newFinalTaskId: newFinalTaskId ? Number(newFinalTaskId) : null }), onArchived,
+  )
+
+  useEffect(() => {
+    if (!isFinal) return
+    getFinalTaskCandidates(versionId)
+      .then((loaded) => setCandidates(loaded.filter(canBeFinal)))
+      .catch((error) => setLoadProblems(problemsOf(error)))
+  }, [])
+
+  const isBlocked = isFinal && candidates?.length === 0
+  const isReady = reason.trim() !== '' && (!isFinal || newFinalTaskId !== '')
+  return (
+    <Panel title={`¿Archivar «${name}»?`} onClose={onClose} isCentered>
+      {isBlocked ? (
+        <div className="config-form">
+          <p>Aquí está la tarea final del recorrido y ninguna otra puede ocupar su lugar. Crea una versión nueva para cambiarla.</p>
+          <div className="config-actions">
+            <button type="button" className="button" onClick={onClose}>Entendido</button>
+          </div>
+        </div>
+      ) : (
+        <form className="config-form" onSubmit={handleSubmit}>
+          <p role="status">{impact ? pendingText(impact.pendingTeachers) : text}</p>
+          <div className="field">
+            <label htmlFor="archive-reason" className="field__label">Motivo</label>
+            <textarea
+              id="archive-reason" className="field__input" rows={2} required maxLength={500} placeholder="Ej.: Ya no lo piden en Irlanda"
+              value={reason} onChange={(event) => setReason(event.target.value)}
+            />
+            <p className="config-hint">{reasonHint}</p>
+          </div>
+          {isFinal && (
+            <FinalTaskSelect candidates={candidates ?? []} value={newFinalTaskId} onChange={setNewFinalTaskId} />
+          )}
+          <Problems problems={[...loadProblems, ...problems]} />
+          <div className="config-actions">
+            <SaveButton isSaving={isSaving} isDisabled={!isReady} label="Archivar" />
+            <button type="button" className="button button--ghost" onClick={onClose}>Cancelar</button>
+          </div>
+        </form>
+      )}
+    </Panel>
+  )
+}
+
+function FinalTaskSelect({ candidates, value, onChange }) {
+  return (
+    <div className="field">
+      <label htmlFor="new-final-task" className="field__label">Nueva tarea final del recorrido</label>
+      <select id="new-final-task" className="field__input" value={value} required onChange={(event) => onChange(event.target.value)}>
+        <option value="">Elige una tarea</option>
+        {candidates.map((task) => <option key={task.id} value={task.id}>{task.name} ({task.phaseName})</option>)}
+      </select>
+      <p className="config-hint">Aquí está la tarea final. Al validar la nueva, la profe pasará a «trabajando». Solo salen las que ninguna profe en curso ha hecho.</p>
+    </div>
+  )
+}
+
+function RecoverPanel({ name, text, recover, onRecovered, onClose }) {
+  const { problems, isSaving, handleSubmit } = useSubmit(recover, onRecovered)
+  return (
+    <Panel title={`¿Recuperar «${name}»?`} onClose={onClose} isCentered>
+      <form className="config-form" onSubmit={handleSubmit}>
+        <p>{text}</p>
+        <Problems problems={problems} />
+        <div className="config-actions">
+          <SaveButton isSaving={isSaving} label="Recuperar" />
+          <button type="button" className="button button--ghost" onClick={onClose}>Cancelar</button>
+        </div>
+      </form>
+    </Panel>
+  )
+}
+
+// Folded at the end of its phase, version or task: out of the way, but one click from coming back.
+function ArchivedItems({ title, items, detailOf, onRecover }) {
+  if (items.length === 0) return null
+  return (
+    <details className="config-archived">
+      <summary className="config-archived__summary">{title} ({items.length})</summary>
+      <ul className="config-list">
+        {items.map((item) => {
+          const name = item.name ?? item.title
+          return (
+            <li key={item.id} className="config-list__row config-archived__item">
+              <span className="config-list__name">
+                {name}
+                <span className="config-program__summary">
+                  {[detailOf?.(item), new Date(item.archivedAt).toLocaleDateString('es-ES', DATE_FORMAT), item.archiveReason]
+                    .filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <button type="button" className="button button--ghost" aria-label={`Recuperar «${name}»`} onClick={() => onRecover(item)}>
+                Recuperar
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </details>
+  )
+}
+
 function deletePhaseText(phase) {
   if (phase.tasks.length === 0) return 'La fase está vacía. No se puede deshacer.'
   return `Se elimina con ${pluralize(phase.tasks.length, 'tarea', 'tareas')} y sus materiales. No se puede deshacer.`
@@ -529,8 +769,8 @@ function NewVersionBox({ version, onOpenVersion }) {
   return (
     <div className="card config-new-version">
       <p>
-        Aquí puedes corregir textos y materiales: lo ven también las profes que ya siguen esta versión.
-        Para añadir, quitar u ordenar fases y tareas, crea una versión nueva: la siguen las profes que empiecen después de publicarla.
+        Aquí puedes corregir textos, añadir materiales, cambiar qué tareas valida el equipo y archivar lo que ya no haga falta: afecta también a las profes que ya siguen esta versión.
+        Para añadir u ordenar fases y tareas, crea una versión nueva: la siguen las profes que empiecen después de publicarla.
       </p>
       {draft ? (
         <button type="button" className="button button--ghost" onClick={() => onOpenVersion(draft.id)}>
@@ -565,8 +805,8 @@ function NotFound({ onBack }) {
   )
 }
 
-function PhaseCard({ phase, position, isLast, isDraft, onAddTask, onOpenTask, onEdit, onDelete, onMove, onMoveTask }) {
-  const tasks = sortByOrder(phase.tasks)
+function PhaseCard({ phase, position, isLast, isDraft, onAddTask, onOpenTask, onEdit, onDelete, onArchive, onRecoverTask, onMove, onMoveTask }) {
+  const tasks = sortByOrder(phase.tasks).filter(isLive)
   return (
     <section className="card config-phase" aria-labelledby={`phase-${phase.id}`}>
       <div className="config-phase__head">
@@ -574,13 +814,13 @@ function PhaseCard({ phase, position, isLast, isDraft, onAddTask, onOpenTask, on
           <span className="config-phase__number" aria-hidden="true">{position}</span>
           {phase.name}
         </h2>
-        {!phase.archivedAt && (
-          <div className="config-row-actions">
-            {isDraft && <MoveButtons name={phase.name} isFirst={position === 1} isLast={isLast} onMove={onMove} />}
-            <IconButton icon="✎" label={`Editar «${phase.name}»`} onClick={onEdit} />
-            {isDraft && <IconButton icon="✕" label={`Eliminar «${phase.name}»`} onClick={onDelete} />}
-          </div>
-        )}
+        <div className="config-row-actions">
+          {isDraft && <MoveButtons name={phase.name} isFirst={position === 1} isLast={isLast} onMove={onMove} />}
+          <IconButton icon="✎" label={`Editar «${phase.name}»`} onClick={onEdit} />
+          {isDraft
+            ? <DeleteButton name={phase.name} onClick={onDelete} />
+            : <ArchiveButton name={phase.name} onClick={onArchive} />}
+        </div>
       </div>
       {tasks.length === 0 ? (
         <p className="config-problem"><span aria-hidden="true">⚠</span> Esta fase no tiene tareas. Añade al menos una antes de publicar.</p>
@@ -604,11 +844,25 @@ function PhaseCard({ phase, position, isLast, isDraft, onAddTask, onOpenTask, on
       {isDraft && (
         <button type="button" className="button button--ghost config-add" onClick={onAddTask}>+ Añadir tarea</button>
       )}
+      <ArchivedItems title="Tareas archivadas" items={sortByOrder(phase.tasks).filter(isArchived)} onRecover={onRecoverTask} />
     </section>
   )
 }
 
+function DeleteButton({ name, onClick }) {
+  return (
+    <button type="button" className="button button--ghost" aria-label={`Eliminar «${name}»`} onClick={onClick}>Eliminar</button>
+  )
+}
+
+function ArchiveButton({ name, onClick }) {
+  return (
+    <button type="button" className="button button--ghost" aria-label={`Archivar «${name}»`} onClick={onClick}>Archivar</button>
+  )
+}
+
 function TaskButton({ task, onOpen }) {
+  const materialCount = task.materials.filter(isLive).length
   return (
     <button type="button" className="config-task" onClick={onOpen}>
       <span className="config-task__name">
@@ -618,8 +872,9 @@ function TaskButton({ task, onOpen }) {
       <span className="config-task__meta">
         {task.isNew && <span className="tag config-new">✨ Nueva</span>}
         {task.isFinal && <span className="tag config-final">Final del recorrido</span>}
+        {!task.isMandatory && <span className="tag">Opcional</span>}
         {task.requiresValidation && !task.isFinal && <span className="tag">La valida el equipo</span>}
-        {task.materials.length > 0 && <span className="tag">{pluralize(task.materials.length, 'material', 'materiales')}</span>}
+        {materialCount > 0 && <span className="tag">{pluralize(materialCount, 'material', 'materiales')}</span>}
       </span>
     </button>
   )
@@ -690,7 +945,7 @@ function MobilePublishBar({ pendingCount, onPublish }) {
     <div className="config-mobile-bar">
       {pendingCount > 0 ? (
         <button type="button" className="config-mobile-bar__pending" onClick={showChecklist}>
-          <span aria-hidden="true">⚠</span> Faltan {pendingCount} {pendingCount === 1 ? 'cosa' : 'cosas'} para publicar · <u>Ver</u>
+          <span aria-hidden="true">⚠</span> {pendingCount === 1 ? 'Falta 1 cosa' : `Faltan ${pendingCount} cosas`} para publicar · <u>Ver</u>
         </button>
       ) : (
         <button type="button" className="button" onClick={onPublish}>Publicar</button>
@@ -781,8 +1036,8 @@ function CheckField({ id, label, hint, checked, onChange, isLocked = false }) {
   )
 }
 
-function SaveButton({ isSaving, label }) {
-  return <button type="submit" className="button" disabled={isSaving}>{isSaving ? 'Guardando…' : label}</button>
+function SaveButton({ isSaving, label, isDisabled = false }) {
+  return <button type="submit" className="button" disabled={isSaving || isDisabled}>{isSaving ? 'Guardando…' : label}</button>
 }
 
 function CountryForm({ onSaved }) {
@@ -901,10 +1156,13 @@ function TaskForm({ phase, task: savedTask, isStructureLocked = false, onSaved }
         <label htmlFor="task-description" className="field__label">Descripción (opcional)</label>
         <textarea id="task-description" className="field__input" rows={3} value={task.description} onChange={(event) => update('description', event.target.value)} />
       </div>
-      {isStructureLocked && <p className="config-hint">{LIVE_TEXT_HINT} Lo demás no se puede cambiar en una versión publicada: para eso, crea una versión nueva.</p>}
+      {isStructureLocked && <p className="config-hint">{LIVE_TEXT_HINT} Lo que tiene candado no se puede cambiar en una versión publicada: para eso, crea una versión nueva.</p>}
       <CheckField id="task-mandatory" label="Obligatoria" hint="Si no lo es, no cuenta como retraso cuando la profe no la hace." checked={task.isMandatory} isLocked={isStructureLocked} onChange={(value) => update('isMandatory', value)} />
       <CheckField id="task-milestone" label="Hito" hint={task.isFinal ? autoHint : 'Un paso clave del proceso: sirve para medir cuánto dura cada parte.'} checked={task.isMilestone} isLocked={isStructureLocked || task.isFinal} onChange={(value) => update('isMilestone', value)} />
-      <CheckField id="task-validation" label="La valida el equipo" hint={task.isFinal ? autoHint : 'La profe la marca como hecha y el equipo confirma que está bien.'} checked={task.requiresValidation} isLocked={isStructureLocked || task.isFinal} onChange={(value) => update('requiresValidation', value)} />
+      <CheckField id="task-validation" label="La valida el equipo" hint={task.isFinal ? autoHint : 'La profe la marca como hecha y el equipo confirma que está bien.'} checked={task.requiresValidation} isLocked={task.isFinal} onChange={(value) => update('requiresValidation', value)} />
+      {isStructureLocked && task.requiresValidation !== savedTask.requiresValidation && (
+        <ValidationChange taskId={savedTask.id} requiresValidation={task.requiresValidation} />
+      )}
       <div className="config-final-box">
         <CheckField id="task-final" label="Tarea final del recorrido" hint="La última del proceso: confirma que la profe ha empezado a trabajar. Solo puede haber una." checked={task.isFinal} isLocked={isStructureLocked} onChange={updateIsFinal} />
       </div>
@@ -914,7 +1172,32 @@ function TaskForm({ phase, task: savedTask, isStructureLocked = false, onSaved }
   )
 }
 
-function TaskDetail({ task, isDraft, onMaterialAdded, onEdit, onDelete, onEditMaterial, onDeleteMaterial }) {
+// In a published version, what the new value does to the teachers who had already done the task.
+function ValidationChange({ taskId, requiresValidation }) {
+  const count = useImpact(() => getTaskImpact(taskId))?.completedTeachers
+  return <p className="config-notice" role="status">{validationChangeText(requiresValidation, count)}</p>
+}
+
+function validationChangeText(requiresValidation, count) {
+  if (requiresValidation) {
+    if (count === undefined) return 'Las profes que ya la marcaron como hecha pasarán a la cola de validación, sin perder avance.'
+    if (count === 0) return 'Ninguna profe en curso la tiene hecha sin validar: la cola de validación no cambia ahora.'
+    return count === 1
+      ? '1 profe ya la marcó como hecha: pasará a la cola de validación, sin perder avance.'
+      : `${count} profes ya la marcaron como hecha: pasarán a la cola de validación, sin perder avance.`
+  }
+  if (count === undefined) return 'Las que esperan validación salen de la cola y cuentan como hechas.'
+  if (count === 0) return 'Ninguna profe está esperando esta validación: la cola no cambia.'
+  return count === 1
+    ? '1 profe espera esta validación: sale de la cola y su tarea cuenta como hecha.'
+    : `${count} profes esperan esta validación: salen de la cola y su tarea cuenta como hecha.`
+}
+
+function TaskDetail({
+  task, isDraft, onMaterialAdded, onEdit, onDelete, onArchive,
+  onEditMaterial, onDeleteMaterial, onArchiveMaterial, onRecoverMaterial,
+}) {
+  const materials = task.materials.filter(isLive)
   const flags = [
     task.isMandatory ? 'Obligatoria' : 'Opcional',
     task.isMilestone && 'Hito',
@@ -926,32 +1209,36 @@ function TaskDetail({ task, isDraft, onMaterialAdded, onEdit, onDelete, onEditMa
     <div className="config-form">
       {task.description && <p>{task.description}</p>}
       <p className="config-task__meta">{flags.map((flag) => <span key={flag} className="tag">{flag}</span>)}</p>
-      {!task.archivedAt && (
-        <div className="config-actions">
-          <button type="button" className="button button--ghost" onClick={onEdit}>Editar tarea</button>
-          {isDraft && <button type="button" className="button button--ghost" onClick={onDelete}>Eliminar tarea</button>}
-        </div>
-      )}
+      <div className="config-actions">
+        <button type="button" className="button button--ghost" onClick={onEdit}>Editar tarea</button>
+        {isDraft
+          ? <button type="button" className="button button--ghost" onClick={onDelete}>Eliminar tarea</button>
+          : <button type="button" className="button button--ghost" onClick={onArchive}>Archivar tarea</button>}
+      </div>
       <h3 className="eyebrow">Materiales</h3>
-      {task.materials.length === 0 ? (
+      {materials.length === 0 ? (
         <p className="empty">Esta tarea no tiene materiales.</p>
       ) : (
         <ul className="config-list">
-          {task.materials.map((material) => (
+          {materials.map((material) => (
             <li key={material.id} className="config-list__row">
               <a href={material.url} target="_blank" rel="noreferrer">{material.title}</a>
               <span className="tag">{MATERIAL_TYPES.find((type) => type.value === material.type)?.label}</span>
-              {!task.archivedAt && !material.archivedAt && (
-                <div className="config-row-actions">
-                  <IconButton icon="✎" label={`Editar «${material.title}»`} onClick={() => onEditMaterial(material)} />
-                  {isDraft && <IconButton icon="✕" label={`Eliminar «${material.title}»`} onClick={() => onDeleteMaterial(material)} />}
-                </div>
-              )}
+              <div className="config-row-actions">
+                <IconButton icon="✎" label={`Editar «${material.title}»`} onClick={() => onEditMaterial(material)} />
+                {isDraft
+                  ? <DeleteButton name={material.title} onClick={() => onDeleteMaterial(material)} />
+                  : <ArchiveButton name={material.title} onClick={() => onArchiveMaterial(material)} />}
+              </div>
             </li>
           ))}
         </ul>
       )}
-      {isDraft && <MaterialForm taskId={task.id} onSaved={onMaterialAdded} />}
+      <ArchivedItems title="Materiales archivados" items={task.materials.filter(isArchived)} onRecover={onRecoverMaterial} />
+      <MaterialForm
+        taskId={task.id} onSaved={onMaterialAdded}
+        hint={isDraft ? undefined : 'Avisamos a las profes que aún no han hecho esta tarea.'}
+      />
     </div>
   )
 }
@@ -967,7 +1254,7 @@ function inferMaterialType(url) {
 const EMPTY_MATERIAL = { title: '', type: 'video', url: '' }
 
 // Adds a material to the task `taskId`, or edits `material`.
-function MaterialForm({ taskId, material: savedMaterial, onSaved }) {
+function MaterialForm({ taskId, material: savedMaterial, hint, onSaved }) {
   const [material, setMaterial] = useState(savedMaterial ?? EMPTY_MATERIAL)
   const [isTypeChosen, setIsTypeChosen] = useState(Boolean(savedMaterial))
   const { problems, isSaving, handleSubmit } = useSubmit(save, finish)
@@ -1003,6 +1290,7 @@ function MaterialForm({ taskId, material: savedMaterial, onSaved }) {
   return (
     <form className={savedMaterial ? 'config-form' : 'config-form config-form--nested'} onSubmit={handleSubmit}>
       {!savedMaterial && <h3 className="eyebrow">Añadir material</h3>}
+      {hint && <p className="config-hint">{hint}</p>}
       <TextField id="material-title" label="Título" value={material.title} onChange={(value) => update('title', value)} required maxLength={200} placeholder="Ej.: Guía paso a paso" />
       <div className="field">
         <label htmlFor="material-type" className="field__label">Tipo</label>
