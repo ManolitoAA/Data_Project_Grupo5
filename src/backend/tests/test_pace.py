@@ -11,6 +11,7 @@ from app.pace import (
     finished_task_days,
     pace_for,
     pace_thresholds,
+    slow_task_name,
     with_pace,
 )
 from app.schemas import Journey, JourneyPhase, JourneyTask
@@ -56,7 +57,7 @@ def journey_after(
     thresholds: dict[int, PaceThresholds | None],
     status: str = "activa",
 ) -> Journey:
-    case = TeacherCase(1, "PN-TEST22", "Primaria", status, START, 1)
+    case = TeacherCase(1, "PN-TEST22", "Primaria", status, START, START, 1)
     today = START + timedelta(days=days)
     return with_pace(build_journey(case, phases, today), thresholds, today)
 
@@ -153,3 +154,18 @@ def test_only_active_cases_have_a_pace(status: str) -> None:
     phases = [make_phase(1, make_task(1))]
 
     assert journey_after(70, phases, {1: USUAL}, status).pace is None
+
+
+def test_slow_task_name_is_the_worst_pending_task() -> None:
+    phases = [make_phase(1, make_task(1), make_task(2), make_task(3))]
+    thresholds = {1: PaceThresholds(50, 120), 2: USUAL, 3: USUAL}
+
+    assert slow_task_name(journey_after(70, phases, thresholds)) == "Tarea 2"
+    assert slow_task_name(journey_after(40, phases, thresholds)) == "Tarea 2"
+
+
+def test_there_is_no_slow_task_name_without_an_alert() -> None:
+    phases = [make_phase(1, make_task(1))]
+
+    assert slow_task_name(journey_after(10, phases, {1: USUAL})) is None
+    assert slow_task_name(journey_after(70, phases, {1: None})) is None

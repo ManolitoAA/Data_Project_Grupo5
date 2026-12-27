@@ -3,12 +3,14 @@ from collections.abc import Iterator
 from typing import Annotated
 
 import psycopg
-from fastapi import Depends, status
+from fastapi import Depends, Path, status
 from psycopg.rows import dict_row
 
 from app.errors import api_error
 
 CONNECT_TIMEOUT_SECONDS = 5
+# Every id in the schema is a PostgreSQL integer: a bigger number is a 422, not a database error.
+MAX_DATABASE_ID = 2_147_483_647
 
 
 def get_connection() -> Iterator[psycopg.Connection]:
@@ -33,3 +35,5 @@ def get_connection() -> Iterator[psycopg.Connection]:
 # scope="function": the commit runs before the response is sent, so a failed commit is an error
 # instead of a 200 for data that was never saved (by default FastAPI ends it after responding).
 Connection = Annotated[psycopg.Connection, Depends(get_connection, scope="function")]
+
+IdInPath = Annotated[int, Path(ge=1, le=MAX_DATABASE_ID)]

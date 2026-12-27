@@ -72,7 +72,7 @@ No se añade ninguna. Los percentiles salen de `statistics.quantiles` (librería
 Se calcula en Python y no en SQL para que la fecha de inicio de cada fase salga de la **misma función** que usa el recorrido (`with_phase_states`). En SQL habría que escribir esa regla dos veces.
 
 ## Decisión
-La regla descrita arriba, en un solo sitio: `src/backend/app/pace.py`. Los tres números (75, 90 y 20) son constantes con nombre, para ajustarlos tras hablar con Sonia.
+La regla descrita arriba, en un solo sitio: `src/backend/app/pace.py`. La alerta sale en la vista del equipo (lista y ficha) con el nombre de la tarea que frena a la profe (`slowTaskName`). Los tres números (75, 90 y 20) son constantes con nombre, para ajustarlos tras hablar con Sonia.
 
 ## Consecuencias
 - Positivas:
@@ -83,7 +83,7 @@ La regla descrita arriba, en un solo sitio: `src/backend/app/pace.py`. Los tres 
   - Al principio, con el histórico de Sonia, las tareas que no son hitos saldrán sin color hasta juntar 20 casos en la app.
   - Los umbrales suben si el proceso empeora para todas: compara con las demás profes, no con un objetivo.
   - Los días en pausa cuentan, porque no se guarda cuánto duró cada pausa (ADR-005).
-  - Se recalcula en cada petición (unos 27 ms por profe con el seed). Para la lista del equipo hay que calcular los umbrales una vez por programa, no una vez por profe.
+  - Se recalcula en cada petición. El histórico se lee una sola vez para todas las profes: con el seed, la lista del equipo (151 casos) tarda unos 0,3 s y la ficha menos de 0,1 s. Si crece mucho, habría que guardar los umbrales.
 - Qué tendría que pasar para revisarla:
   - Sonia dice que hay demasiados avisos o que faltan.
   - Se guarda la fecha en que empieza cada tarea.

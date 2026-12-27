@@ -107,3 +107,16 @@ def with_pace(
     ]
     current = next(phase for phase in phases if phase.id == journey.current_phase_id)
     return journey.model_copy(update={"phases": phases, "pace": phase_pace(current)})
+
+
+def slow_task_name(journey: Journey) -> str | None:
+    """The task the team should ask about: the first one with the journey's slow or stalled pace."""
+    if journey.pace not in ("slow", "stalled"):
+        return None
+    slow_tasks = (
+        task.name
+        for phase in journey.phases
+        for task in phase.tasks
+        if task.pace == journey.pace
+    )
+    return next(slow_tasks, None)

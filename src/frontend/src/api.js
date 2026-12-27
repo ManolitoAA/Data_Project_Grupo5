@@ -2,6 +2,7 @@
 // Empty VITE_API_URL -> in-memory mocks; any value -> real API with fetch.
 import teachersMock from './mocks/teachers.json'
 import adminMock from './mocks/admin.json'
+import configMock from './mocks/config.json'
 
 const API_URL = import.meta.env.VITE_API_URL
 const MOCK_DELAY_MS = 150
@@ -9,6 +10,7 @@ const DONE_STATUSES = ['completada', 'validada']
 
 const mockTeachers = structuredClone(teachersMock)
 const mockAdmin = structuredClone(adminMock)
+const mockConfig = structuredClone(configMock)
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, {
@@ -16,8 +18,24 @@ async function request(path, options = {}) {
     headers: { 'Content-Type': 'application/json', ...options.headers },
   })
   if (response.status === 404) return null
-  if (!response.ok) throw new Error(`API ${response.status} en ${path}`)
+  if (!response.ok) throw await toApiError(response, path)
   return response.json()
+}
+
+// Business-rule errors carry one { code, message } per problem (docs/api/contrato-admin.md).
+export class ApiError extends Error {
+  constructor(status, problems) {
+    super(problems.map((problem) => problem.message).join(' '))
+    this.status = status
+    this.problems = problems
+  }
+}
+
+async function toApiError(response, path) {
+  const body = await response.json().catch(() => null)
+  const detail = body?.detail
+  if (Array.isArray(detail) && detail.every((problem) => problem.message)) return new ApiError(response.status, detail)
+  return new ApiError(response.status, [{ code: 'unexpected', message: `API ${response.status} en ${path}` }])
 }
 
 function mockResponse(value) {
@@ -78,4 +96,239 @@ export async function reviewTask(progressId, decision, note) {
   }
   mockAdmin.pendingValidations = mockAdmin.pendingValidations.filter((item) => item.progressId !== progressId)
   return mockResponse(mockAdmin)
+}
+
+// ---------- Journey configuration (/admin, issue #42) ----------
+
+function post(path, body) {
+  return request(path, { method: 'POST', body: JSON.stringify(body) })
+}
+
+function mockConflict(code, message) {
+  return Promise.reject(new ApiError(409, [{ code, message }]))
+}
+
+let mockNextId = 100000
+function nextMockId() {
+  mockNextId += 1
+  return mockNextId
+}
+
+function findMockVersion(versionId) {
+  return mockConfig.versions.find((version) => version.id === versionId)
+}
+
+function findMockPhase(phaseId) {
+  for (const version of mockConfig.versions) {
+    const phase = version.phases.find((candidate) => candidate.id === phaseId)
+    if (phase) return { version, phase }
+  }
+  return null
+}
+
+function findMockTask(taskId) {
+  for (const version of mockConfig.versions) {
+    for (const phase of version.phases) {
+      const task = phase.tasks.find((candidate) => candidate.id === taskId)
+      if (task) return { version, task }
+    }
+  }
+  return null
+}
+
+function mockVersionsOf(programId) {
+  return mockConfig.versions
+    .filter((version) => version.programId === programId)
+    .sort((a, b) => a.number - b.number)
+    .map(({ id, number, status, publishedAt, phases }) => {
+      const livePhases = phases.filter((phase) => !phase.archivedAt)
+      const taskCount = livePhases.flatMap((phase) => phase.tasks).filter((task) => !task.archivedAt).length
+      return { id, number, status, publishedAt, phaseCount: livePhases.length, taskCount }
+    })
+}
+
+function toMockProgram(program) {
+  const versions = mockVersionsOf(program.id)
+  const country = mockConfig.countries.find((candidate) => candidate.id === program.countryId)
+  return {
+    ...program,
+    countryName: country.name,
+    versions,
+    draftVersionId: versions.find((version) => version.status === 'borrador')?.id ?? null,
+    publishedVersionId: versions.find((version) => version.status === 'publicada')?.id ?? null,
+  }
+}
+
+// Stands in for the API, which owns the real publish rule (docs/api/contrato-admin.md).
+function mockPublishIssues(version) {
+  const phases = version.phases.filter((phase) => !phase.archivedAt)
+  const issues = phases.length === 0 ? [{ code: 'no_phases', message: 'El programa necesita al menos una fase.' }] : []
+  phases
+    .filter((phase) => phase.tasks.filter((task) => !task.archivedAt).length === 0)
+    .forEach((phase) => issues.push({
+      code: 'empty_phase',
+      message: `La fase "${phase.name}" no tiene tareas. Añade al menos una antes de publicar.`,
+    }))
+  const finalTasks = phases.flatMap((phase) => phase.tasks).filter((task) => task.isFinal && !task.archivedAt)
+  if (finalTasks.length === 0) {
+    issues.push({
+      code: 'missing_final_task',
+      message: 'Falta la tarea final del recorrido: es la última del proceso y confirma que la profe ha empezado a trabajar (por ejemplo, "Empieza a trabajar"). Márcala antes de publicar.',
+    })
+  }
+  if (finalTasks.length > 1) {
+    const names = finalTasks.map((task) => `"${task.name}"`).join(', ')
+    issues.push({
+      code: 'multiple_final_tasks',
+      message: `El recorrido solo puede tener una tarea final y hay ${finalTasks.length} (${names}). Deja marcada solo la que cierra el proceso.`,
+    })
+  }
+  return issues
+}
+
+function toMockVersionTree(version) {
+  const program = toMockProgram(mockConfig.programs.find((candidate) => candidate.id === version.programId))
+  const publishIssues = version.status === 'borrador' ? mockPublishIssues(version) : []
+  // A task is new when it was not copied from the previous version (no originId, like tarea.origen_id).
+  const phases = version.phases.map((phase) => ({
+    ...phase,
+    tasks: phase.tasks.map((task) => ({ ...task, isNew: version.number > 1 && !task.originId })),
+  }))
+  return {
+    ...version, phases, programName: program.name, countryName: program.countryName, publishIssues,
+    versions: program.versions,
+  }
+}
+
+function rejectIfNotDraft(version) {
+  if (version.status === 'borrador') return null
+  return mockConflict(
+    'version_not_draft',
+    'No se puede cambiar una versión publicada: las profes ya la siguen. Crea una versión nueva para hacer cambios.',
+  )
+}
+
+export async function getCountries() {
+  if (API_URL) return request('/admin/countries')
+  const countries = [...mockConfig.countries].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  return mockResponse(countries)
+}
+
+export async function createCountry({ code, name }) {
+  if (API_URL) return post('/admin/countries', { code, name })
+  const upperCode = code.toUpperCase()
+  const exists = mockConfig.countries.some(
+    (country) => country.code === upperCode || country.name.toLowerCase() === name.toLowerCase(),
+  )
+  if (exists) return mockConflict('country_exists', 'Ya existe un país con ese código o nombre.')
+  const country = { id: nextMockId(), code: upperCode, name, isActive: true }
+  mockConfig.countries.push(country)
+  return mockResponse(country)
+}
+
+export async function getPrograms() {
+  if (API_URL) return request('/admin/programs')
+  return mockResponse(mockConfig.programs.map(toMockProgram))
+}
+
+export async function createProgram({ countryId, name }) {
+  if (API_URL) return post('/admin/programs', { countryId, name })
+  const exists = mockConfig.programs.some(
+    (program) => program.countryId === countryId && program.name.toLowerCase() === name.toLowerCase(),
+  )
+  if (exists) return mockConflict('program_exists', 'Ya existe un programa con ese nombre en este país.')
+  const program = { id: nextMockId(), countryId, name, isActive: true }
+  mockConfig.programs.push(program)
+  mockConfig.versions.push({
+    id: nextMockId(), programId: program.id, number: 1, status: 'borrador', publishedAt: null, phases: [],
+  })
+  return mockResponse(toMockProgram(program))
+}
+
+export async function getVersion(versionId) {
+  if (API_URL) return request(`/admin/versions/${versionId}`)
+  const version = findMockVersion(versionId)
+  return mockResponse(version ? toMockVersionTree(version) : null)
+}
+
+export async function addPhase(versionId, { name, order }) {
+  if (API_URL) return post(`/admin/versions/${versionId}/phases`, { name, order })
+  const version = findMockVersion(versionId)
+  const rejection = rejectIfNotDraft(version)
+  if (rejection) return rejection
+  const phase = { id: nextMockId(), name, order, archivedAt: null, tasks: [] }
+  version.phases.push(phase)
+  return mockResponse(phase)
+}
+
+export async function addTask(phaseId, task) {
+  if (API_URL) return post(`/admin/phases/${phaseId}/tasks`, task)
+  const { version, phase } = findMockPhase(phaseId)
+  const rejection = rejectIfNotDraft(version)
+  if (rejection) return rejection
+  const created = { id: nextMockId(), ...task, originId: null, archivedAt: null, materials: [] }
+  phase.tasks.push(created)
+  return mockResponse(created)
+}
+
+export async function addMaterial(taskId, { title, type, url }) {
+  if (API_URL) return post(`/admin/tasks/${taskId}/materials`, { title, type, url })
+  const { version, task } = findMockTask(taskId)
+  const rejection = rejectIfNotDraft(version)
+  if (rejection) return rejection
+  const material = { id: nextMockId(), title, type, url, archivedAt: null }
+  task.materials.push(material)
+  return mockResponse(material)
+}
+
+export async function publishVersion(versionId) {
+  if (API_URL) return post(`/admin/versions/${versionId}/publish`, {})
+  const version = findMockVersion(versionId)
+  if (version.status !== 'borrador') {
+    return mockConflict('version_not_draft', 'Esta versión ya está publicada. Para cambiarla, crea una versión nueva.')
+  }
+  const issues = mockPublishIssues(version)
+  if (issues.length > 0) return Promise.reject(new ApiError(409, issues))
+  mockConfig.versions
+    .filter((candidate) => candidate.programId === version.programId && candidate.status === 'publicada')
+    .forEach((candidate) => { candidate.status = 'reemplazada' })
+  version.status = 'publicada'
+  version.publishedAt = new Date().toISOString()
+  return mockResponse(toMockVersionTree(version))
+}
+
+function copyMockPhases(phases) {
+  return phases.filter((phase) => !phase.archivedAt).map((phase) => ({
+    ...phase,
+    id: nextMockId(),
+    tasks: phase.tasks.filter((task) => !task.archivedAt).map((task) => ({
+      ...task,
+      id: nextMockId(),
+      originId: task.originId ?? task.id,
+      materials: task.materials.filter((material) => !material.archivedAt)
+        .map((material) => ({ ...material, id: nextMockId() })),
+    })),
+  }))
+}
+
+export async function copyVersion(versionId) {
+  if (API_URL) return post(`/admin/versions/${versionId}/copy`, {})
+  const source = findMockVersion(versionId)
+  const siblings = mockConfig.versions.filter((version) => version.programId === source.programId)
+  if (siblings.some((version) => version.status === 'borrador')) {
+    return mockConflict(
+      'draft_exists',
+      'Este programa ya tiene una versión en borrador. Termínala y publícala antes de crear otra.',
+    )
+  }
+  const copy = {
+    id: nextMockId(),
+    programId: source.programId,
+    number: Math.max(...siblings.map((version) => version.number)) + 1,
+    status: 'borrador',
+    publishedAt: null,
+    phases: copyMockPhases(source.phases),
+  }
+  mockConfig.versions.push(copy)
+  return mockResponse(toMockVersionTree(copy))
 }
