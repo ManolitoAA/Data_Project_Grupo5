@@ -1,15 +1,15 @@
 # Contrato de la API · configuración del recorrido (`/admin`)
 
-> Issue #42. Prioridad 1: alta de país, crear programa en borrador, montar fases, tareas y materiales, leer el árbol y publicar. Prioridad 2: editar, ordenar, eliminar, archivar y recuperar. Forma parte del contrato de endpoints de la #13.
+> Issue #42. Prioridad 1: alta de país, crear programa en borrador, montar fases, tareas y materiales, leer el árbol y publicar. Prioridad 2: editar, ordenar, eliminar, archivar y recuperar. Prioridad 3: copiar, retirar y tareas extraordinarias. Forma parte del contrato de endpoints de la #13.
 > Modelo: `db/schema.sql` y ADR-010 (versiones del recorrido).
-> Implementación: `src/backend/app/journey_config.py` (crear, leer y publicar), `journey_edit.py` (editar, ordenar y eliminar), `journey_changes.py` (archivar y recuperar) y `config_schemas.py` (JSON). Lo archivado (fase, tarea o material con `archivedAt`) cuenta como si no existiera: no suma en los recuentos ni en las reglas de publicar, y no se puede añadir, editar ni eliminar (`404`). Solo se puede recuperar.
+> Implementación: `src/backend/app/journey_config.py` (crear, leer, copiar, publicar y retirar), `journey_edit.py` (editar, ordenar y eliminar), `journey_changes.py` (archivar y recuperar), `extra_tasks.py` (tareas extraordinarias) y `config_schemas.py` (JSON). Lo archivado (fase, tarea o material con `archivedAt`) cuenta como si no existiera: no suma en los recuentos ni en las reglas de publicar, y no se puede añadir, editar ni eliminar (`404`). Solo se puede recuperar.
 
 ## Reglas generales
 - **Rutas y campos en inglés** (`camelCase`); **valores de la BBDD en español** (`"borrador"`, `"pdf"`…), como en `AGENTS.md`.
 - Entrada y salida en JSON, validadas con Pydantic. Swagger en `/docs`.
 - **Errores:**
   - `404` si el recurso no existe.
-  - `422` si los datos no tienen el formato correcto (lo genera FastAPI).
+  - `422` si los datos no tienen el formato correcto (lo genera FastAPI). También si un texto lleva el carácter nulo (`\u0000`), que PostgreSQL no admite.
   - `409` si la petición choca con una regla de negocio (duplicado, versión que no está en borrador, publicar incompleto). Cuerpo: `{"detail": [{"code": "...", "message": "..."}]}`, con un elemento por problema y el mensaje en español, listo para mostrar.
 - Sin login hasta el 20/01: `material.subido_por` usa el usuario staff de demo (`id = 1`) de forma provisional.
 
@@ -25,7 +25,7 @@
 | Método y ruta | Entrada | Salida |
 |---|---|---|
 | `GET /admin/programs` | filtro opcional `?countryId=` | `200` `[Program]` |
-| `POST /admin/programs` | `{ "countryId": 3, "name": "Au pair Finlandia" }` | `201` `Program`, con su versión 1 en `borrador` ya creada · `404` · `409 program_exists` · `409 country_inactive` |
+| `POST /admin/programs` | `{ "countryId": 3, "name": "Au pair Finlandia", "copyFromVersionId"?: 2 }` | `201` `Program`, con su versión 1 en `borrador` ya creada: vacía o copia de esa versión · `404` · `409 program_exists` · `409 country_inactive` · `409 program_retired` (el de origen) |
 
 `Program = { id, countryId, countryName, name, isActive, draftVersionId, publishedVersionId, versions }` (`draftVersionId` y `publishedVersionId` pueden ser `null`; `versions = [{ id, number, status, publishedAt, phaseCount, taskCount }]` por número, para que la pantalla muestre «v1 publicada · v2 en borrador» y el resumen «6 fases · 15 tareas · publicada el 15/01/2026»; los recuentos no incluyen lo archivado ni las tareas extraordinarias).
 
@@ -79,12 +79,14 @@ Solo en una versión `publicada` o `reemplazada`: en un borrador se elimina. No 
 | `POST /admin/materials/{id}/unarchive` | — | `200` `ChangeResult` · `409 version_is_draft` · `409 not_archived` |
 | `GET /admin/phases/{id}/impact` | — | `200` `{ pendingTeachers }` · `409 version_is_draft` |
 | `GET /admin/tasks/{id}/impact` | — | `200` `{ pendingTeachers, completedTeachers }` · `409 version_is_draft` |
+| `GET /admin/phases/{id}/recovery-impact` · `GET /admin/tasks/{id}/recovery-impact` | — | `200` `{ pendingTeachers, extraTeachers }` · `409 version_is_draft` · `409 not_archived` |
 | `GET /admin/versions/{id}/final-task-candidates` | — | `200` `[{ id, name, phaseId, phaseName }]` |
 
 `ChangeResult = { version, notifiedTeachers }`: el árbol ya cambiado y a cuántas profes se ha avisado. `reason` es obligatorio (hasta 500 caracteres). Lo que está dentro de una fase archivada da `404`: se recupera la fase.
 
 - **Antes de guardar (`impact`):** `pendingTeachers` es a cuántas profes se avisaría al archivar. `completedTeachers`, cuántas tienen la tarea hecha y sin validar: entran en la cola de validación si se marca `requiresValidation` y salen si se desmarca. Nadie pierde avance, porque hecha y sin validar ya cuenta.
-- **A quién se avisa:** a los casos `activa` o `pausada` de esa versión con algo pendiente ahí (`novedad` de tipo `archivo` al archivar y `alta` al recuperar). Los materiales se archivan y se recuperan sin aviso.
+- **Antes de recuperar (`recovery-impact`):** `pendingTeachers` es a cuántas profes se avisaría y `extraTeachers`, a cuántas de ellas les llegaría como tarea extraordinaria.
+- **A quién se avisa:** a los casos `activa` o `pausada` de esa versión con algo pendiente ahí (`novedad` de tipo `archivo` al archivar y `alta` al recuperar). Un material se archiva sin aviso; al recuperarlo se avisa, igual que con uno nuevo, a las profes en curso que no han hecho esa tarea: «El material «…» de «…» vuelve a estar disponible.».
 - **Tarea final:** si se archiva la tarea final o su fase, hay que elegir la nueva en la misma petición. Candidatas: hitos obligatorios que valida el equipo y que ninguna profe en curso tiene hechos. Si no hay ninguna, el cambio va en una versión nueva. Quien ya trabaja no cambia.
 - **Tareas extraordinarias sin hacer de una fase archivada:** pasan a la nueva fase actual de su profe.
 - **Al recuperar, nadie vuelve atrás:** a quien ya había pasado de esa fase, lo obligatorio le llega como tarea extraordinaria en su fase actual (una copia con `origen_id`, con sus materiales); lo opcional no le llega ni se le avisa. A quien ya trabaja no le cambia nada. Si se archiva y se recupera otra vez, se reutiliza la misma copia.
@@ -95,7 +97,7 @@ Solo en una versión `publicada` o `reemplazada`: en un borrador se elimina. No 
 ```json
 {
   "id": 12, "programId": 5, "programName": "Au pair Finlandia", "countryName": "Finlandia",
-  "number": 1, "status": "borrador", "publishedAt": null,
+  "isProgramActive": true, "number": 1, "status": "borrador", "publishedAt": null,
   "phases": [
     {
       "id": 40, "name": "Preparación", "order": 1, "archivedAt": null,
@@ -133,8 +135,37 @@ Códigos posibles: `version_not_draft`, `no_phases`, `empty_phase`, `missing_fin
 
 Al publicar, en una sola transacción: la versión publicada anterior del programa pasa a `reemplazada` y esta queda `publicada` con su fecha. Las profes que ya seguían la anterior no cambian.
 
-## Crear una versión nueva (prioridad 3 de la #42)
-`POST /admin/versions/{id}/copy` → `201` con el árbol del borrador nuevo: copia la versión (fases, tareas y materiales sin archivar) con el número siguiente y conserva el `origen_id` de cada tarea. `409 draft_exists` si el programa ya tiene un borrador. La pantalla ya lo usa con los datos de prueba; la API lo implementa en la PR de la prioridad 3.
+## Crear una versión nueva
+| Método y ruta | Entrada | Salida |
+|---|---|---|
+| `POST /admin/versions/{id}/copy` | — | `201` con el árbol del borrador nuevo, copia de esa versión · `404` · `409 draft_exists` · `409 program_retired` |
+| `POST /admin/programs/{id}/versions` | — | `201` con el árbol de un borrador vacío · `404` · `409 draft_exists` · `409 program_retired` |
+
+El borrador lleva el número siguiente. La copia trae fases, tareas y materiales; no copia lo archivado ni las tareas extraordinarias. Dentro del mismo programa conserva el `origen_id` de cada tarea, que apunta siempre a la original aunque se copie una copia. En un programa nuevo (`copyFromVersionId`) queda vacío: es otro recorrido y no comparte estadísticas.
+
+## Retirar y reactivar un programa
+| Método y ruta | Entrada | Salida |
+|---|---|---|
+| `POST /admin/programs/{id}/retire` | — | `200` `Program` (`isActive: false`) · `404` · `409 already_retired` |
+| `POST /admin/programs/{id}/reactivate` | — | `200` `Program` (`isActive: true`) · `404` · `409 not_retired` |
+
+Un programa retirado no se copia ni se publica (`409 program_retired`) y no admite profes nuevas. Las que están en curso siguen hasta terminar: por eso en sus versiones publicadas se puede seguir corrigiendo, archivando, recuperando y enviando tareas extraordinarias.
+
+## Tareas extraordinarias
+Una tarea para un caso concreto, en su fase actual. No cambia su fase, sus días ni su avance, y crea una `novedad` de tipo `extraordinaria` con el mensaje.
+
+| Método y ruta | Entrada | Salida |
+|---|---|---|
+| `POST /admin/teachers/{code}/extra-tasks` | `{ "name", "description"?, "requiresValidation"?, "message" }` | `201` `{ id, teacherCode, phaseName, name }` · `404` · `409 case_closed` · `409 no_current_phase` |
+| `GET /admin/extra-tasks/audience` | `?scope=program&programId=1`, `?scope=country&countryId=1` o `?scope=all` | `200` `{ teacherCount }` · `404` · `422` si el alcance no cuadra |
+| `POST /admin/extra-tasks` | Lo de una profe más `"audience": { "scope", "programId"?, "countryId"? }` | `201` `{ teacherCount }` · `404` · `409 no_open_cases` · `422` |
+| `GET /admin/extra-tasks` | — | `200` `[{ id, name, createdAt, teacherCount, doneCount, undoneAt }]`, los más recientes primero. Solo los envíos a varias |
+| `POST /admin/extra-tasks/{id}/undo` | `{ "reason": "Al final no hace falta" }` | `200` `{ teacherCount }` (avisadas) · `404` · `409 already_undone` |
+
+- **A quién llega:** a los casos `activa` o `pausada` del alcance, también los de un programa retirado. O llegan todas o ninguna.
+- **Deshacer:** archiva las tareas de ese envío (`tarea.envio_id`) y no toca ninguna otra. Quien no la había hecho deja de verla y recibe una novedad `archivo`; quien la hizo la conserva como «ya no es necesaria».
+- `message` y `reason` son obligatorios (hasta 500 caracteres).
+- La tarea para una sola profe no tiene botón en esta pantalla: va en su ficha (#41).
 
 ## Mensajes de error
 Los ve Sonia en la pantalla de configuración. `{…}` se rellena con el dato real.
@@ -162,8 +193,14 @@ Los ve Sonia en la pantalla de configuración. `{…}` se rellena con el dato re
 | Publica sin tarea final del recorrido | `409 missing_final_task` | «Falta la tarea final del recorrido: es la última del proceso y confirma que la profe ha empezado a trabajar (por ejemplo, "Empieza a trabajar"). Márcala antes de publicar.» |
 | Publica con más de una tarea final | `409 multiple_final_tasks` | «El recorrido solo puede tener una tarea final y hay {n} ("{tarea 1}", "{tarea 2}"). Deja marcada solo la que cierra el proceso.» |
 | Crea una versión nueva y el programa ya tiene un borrador | `409 draft_exists` | «Este programa ya tiene una versión en borrador. Termínala y publícala antes de crear otra.» |
+| Copia o publica un programa retirado, o le crea una versión | `409 program_retired` | «Este programa está retirado: reactívalo antes de copiarlo o publicarlo.» |
+| Retira un programa ya retirado, o reactiva uno que no lo está (otra persona se ha adelantado) | `409 already_retired` · `409 not_retired` | «Este programa ya está retirado.» · «Este programa no está retirado.» |
+| Añade una tarea extraordinaria a una profe que ya terminó o abandonó | `409 case_closed` | «Esta profe ya terminó o abandonó: no se le pueden añadir tareas.» |
+| Añade una tarea extraordinaria a una profe sin fase en curso | `409 no_current_phase` | «Esta profe no tiene ninguna fase en curso: no hay dónde añadir la tarea.» |
+| Envía una tarea a un alcance sin profes en curso | `409 no_open_cases` | «No hay profes en curso en ese alcance.» |
+| Deshace un envío ya deshecho (otra persona se ha adelantado) | `409 already_undone` | «Este envío ya se había deshecho.» |
 | Abre algo que no existe (p. ej. un enlace viejo) | `404` | «No encontrado.» |
 
 ## Fuera de este contrato (los hace la #13)
 - `GET /teachers/{code}/journey` sale de la versión del caso (`profesor.programa_version_id`), nunca de un borrador.
-- Al crear un caso se le asigna la versión `publicada` vigente de su programa.
+- Al crear un caso se le asigna la versión `publicada` vigente de su programa. Antes hay que comprobar `programa.activo`: un programa retirado no admite profes nuevas.

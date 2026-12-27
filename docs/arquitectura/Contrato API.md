@@ -33,6 +33,7 @@
 {
   "teacherCode": "PN-CUK7ZG",
   "program": "Secundaria",
+  "country": "Irlanda",
   "status": "activa",
   "progressPercent": 12,
   "daysInCurrentPhase": 37,

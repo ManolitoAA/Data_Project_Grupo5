@@ -37,8 +37,8 @@ Opción **B**:
 2. **`fase` cuelga de la versión**, no del programa. El borrador solo lo ve el equipo.
 3. **Cada caso sigue su versión**: `profesor.programa_version_id`, asignada al crear el caso con la versión publicada vigente. Una clave foránea compuesta obliga a que la versión sea del mismo programa que el caso.
 4. **Una versión publicada no cambia de estructura**. Sí se corrigen sus textos (nombre de fases y tareas, descripción) y sus materiales, y lo ven también las profes que ya la siguen. También se puede cambiar si una tarea la valida el equipo: no mueve a nadie de fase, porque una tarea hecha y sin validar ya cuenta; solo cambia la cola de validación. En la tarea final no se puede quitar. Los cambios estructurales se preparan en una versión nueva y valen para las profes que empiecen después.
-5. **Tarea extraordinaria** (`tarea.profesor_id`): una tarea para un solo caso, que aparece en su fase actual y nunca reabre una fase cerrada. Lo masivo (por programa, país o todas) crea una tarea por caso afectado. No puede ser `es_final`.
-6. **`tarea.origen_id`**: apunta a la tarea original cuando se copia una versión. Las estadísticas por tarea agrupan por `coalesce(origen_id, id)`.
+5. **Tarea extraordinaria** (`tarea.profesor_id`): una tarea para un solo caso, que aparece en su fase actual y nunca reabre una fase cerrada. Lo masivo (por programa, país o todas) crea una tarea por caso afectado; `tarea.envio_id` apunta a la primera del envío, para poder deshacerlo entero. No puede ser `es_final`.
+6. **`tarea.origen_id`**: apunta a la tarea original cuando se copia una versión. Un programa nuevo creado a partir de otro lo deja vacío: es otro recorrido. Las estadísticas por tarea agrupan por `coalesce(origen_id, id)`.
 7. **Archivar en vez de borrar** (`archivado_en` y `motivo_archivo` en `fase`, `tarea` y `material`). Sustituye a la columna `activo` que el ADR-005 puso en `fase` y `tarea`. Solo se borra de verdad en un borrador, donde nadie tiene progreso.
    - Lo archivado se puede recuperar. A quien ya había pasado de esa fase, lo obligatorio le llega como tarea extraordinaria, copiada con su `origen_id`, para que nadie vuelva atrás; lo opcional no, porque ya no le hace falta. A quien ya trabaja no le aparece nada.
    - Archivar la tarea final obliga a elegir la nueva en el mismo paso, y solo entre las que ninguna profe en curso ha hecho: si no, alguna pasaría a haber terminado sin que el equipo lo confirme.
@@ -68,7 +68,7 @@ Partimos la #42 en PR pequeñas para que cada una se pueda revisar sola y no blo
 | PR 2 (#50) | Prioridad 1, API: endpoints `/admin` y sus tests | Que Sonia cree un país y un programa, lo monte y lo publique de verdad, sin tocar la BBDD |
 | PR 3a | Prioridad 2: editar, ordenar y eliminar | Que Sonia corrija y ordene un borrador, y corrija textos y enlaces en una versión publicada |
 | PR 3b | Prioridad 2: archivar, desarchivar y novedades | Quitar algo del recorrido con las profes ya dentro, con su explicación y sin perder el historial |
-| PR 3c | Prioridad 3: copiar una versión, retirar un programa y tareas extraordinarias | Preparar una versión o un país nuevos y añadir algo urgente a las profes que ya están dentro |
+| PR 3c | Prioridad 3: copiar una versión o empezarla vacía, retirar un programa y tareas extraordinarias (a una profe o a muchas, con «Deshacer») | Preparar una versión o un país nuevos y añadir algo urgente a las profes que ya están dentro |
 
 La regla de publicar (al menos una fase, ninguna fase sin tareas, una sola tarea final) vive en la API; la pantalla solo pinta lo que la API devuelve. Lo archivado cuenta como si no existiera.
 
