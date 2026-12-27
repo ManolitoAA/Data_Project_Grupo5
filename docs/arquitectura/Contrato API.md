@@ -1,4 +1,4 @@
-# Contrato de la API · vista de profe y ciclo de validación
+# Contrato de la API · vista de profe, vista del equipo y ciclo de validación
 
 > Contrato de los endpoints de la #13 para que frontend (#40, #41) y API avancen en paralelo.
 > La referencia viva, con los esquemas exactos, es `http://localhost:8000/docs` (OpenAPI que genera FastAPI).
@@ -10,8 +10,8 @@
 - **La profe se identifica por `profesor.codigo`** (`PN-` + 6 caracteres, p. ej. `PN-7K3QX9`), nunca por el id ni por el nombre.
 - **Errores** con el formato acordado en la #42: `{"detail": [{"code": "...", "message": "..."}]}`, con el mensaje en español listo para mostrar.
   - `404`: no existe (`teacher_not_found`, `task_not_found`, `progress_not_found`).
-  - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `invalid_transition`).
-  - `422`: el cuerpo no tiene el formato correcto (formato estándar de FastAPI). Por ejemplo, rechazar sin nota.
+  - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `invalid_transition`, `another_open_case`).
+  - `422`: la entrada no tiene el formato correcto (formato estándar de FastAPI). Por ejemplo, rechazar sin nota, o un id menor que 1 o mayor que el máximo de un `integer` de PostgreSQL (2.147.483.647).
   - `503`: la BBDD no responde (`database_unavailable`).
 - **Sin login hasta el 20/01**: las validaciones se guardan a nombre del usuario staff de demo (`usuario.id = 1`).
 
@@ -21,6 +21,8 @@
 |---|---|---|
 | `GET /teachers/{code}/journey` | Recorrido de la profe | `Journey` |
 | `PUT /teachers/{code}/tasks/{taskId}` | Marca (`{"isCompleted": true}`) o desmarca (`false`) una tarea | `Journey` actualizado |
+| `GET /admin/overview?program=` | Vista general del equipo: profes con el caso abierto, cuántas hay en cada fase y la cola de validación | `TeamOverview` |
+| `GET /admin/teachers/{code}` | Ficha de una profe para el equipo | `TeacherFile` |
 | `GET /admin/validations?program=&phaseId=` | Cola de tareas pendientes de validar; los dos filtros son opcionales | `PendingValidation[]` |
 | `POST /admin/validations/{progressId}` | `{"decision": "validada"}`, `{"decision": "rechazada", "note": "..."}` o `{"decision": "completada"}` para deshacer | `ReviewResult` |
 | `GET /health` | La API responde y llega a la BBDD | `{"status": "ok"}` |
@@ -63,10 +65,43 @@
 
 ```json
 { "progressId": 812, "teacherCode": "PN-CUK7ZG", "program": "Secundaria",
-  "phaseName": "Papeles", "taskName": "Título y notas", "submittedOn": "2026-12-20" }
+  "phaseName": "Papeles", "taskName": "Título y notas", "submittedAt": "2026-12-20" }
 ```
 
 No lleva datos personales: el nombre de la profe no sale de la API.
+
+### `TeamOverview` (ejemplo resumido)
+
+```json
+{
+  "counts": { "on_track": 0, "slow": 0, "stalled": 0 },
+  "teachers": [
+    { "teacherCode": "PN-24CV6S", "program": "Primaria", "status": "activa",
+      "phaseId": 7, "phaseName": "Papeles", "phaseOrder": 1,
+      "daysInPhase": 103, "progressPercent": 7, "pace": null }
+  ],
+  "distribution": [
+    { "program": "Primaria", "order": 1, "phaseName": "Papeles", "teachers": 28,
+      "counts": { "on_track": 0, "slow": 0, "stalled": 0 } }
+  ],
+  "pendingValidations": [ /* PendingValidation[], como GET /admin/validations */ ]
+}
+```
+
+- `teachers`: una fila por caso abierto (`activa` o `pausada`). La fase actual sale de las mismas reglas que el recorrido de la profe.
+- `distribution`: cuántas profes hay en cada fase de cada programa, incluidas las fases vacías. Las fases son las de la versión publicada de cada programa y se agrupa por la **posición** de la fase, así que una profe que sigue una versión anterior cuenta en la fase que ocupa esa posición.
+- `counts` (total y por fase): profes por color del semáforo. Mientras no exista la regla de la #39, `pace` es `null` y los recuentos salen a 0.
+- **Sin datos personales**: ni nombre ni email. Hasta que haya login (20/01), la API no expone datos que identifiquen a nadie.
+
+### `TeacherFile`
+
+Lo mismo que `Journey`, más:
+
+```json
+{ "startedAt": "2026-09-01", "statusSince": "2026-09-01" }
+```
+
+`startedAt` es el día en que empezó el caso, y `statusSince` desde cuándo está en su estado actual (`activa`, `pausada`…). Los contactos (#38) y la tarea lenta (#39) se añadirán cuando existan.
 
 ### `ReviewResult`
 
@@ -96,3 +131,4 @@ Viven en `src/backend/app/journey.py` (recorrido) y `src/backend/app/admin.py` (
    - Rechazar exige nota.
    - `completada` deshace una revisión.
    - Validar la tarea final pasa el caso a `trabajando`, y deshacerlo lo devuelve a `activa`.
+   - No se puede deshacer si la profe ya tiene otro caso abierto en otro programa (`409 another_open_case`): solo puede tener un caso abierto a la vez.

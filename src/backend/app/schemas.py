@@ -72,7 +72,7 @@ class PendingValidation(ApiModel):
     program: str
     phase_name: str
     task_name: str
-    submitted_on: date
+    submitted_at: date
 
 
 class ReviewRequest(ApiModel):
@@ -93,3 +93,38 @@ class ReviewResult(ApiModel):
     progress_status: ProgressStatus
     teacher_code: str
     teacher_status: str
+
+
+class TeacherFile(Journey):
+    """The team's view of one teacher: her journey plus when her case started and its status."""
+
+    started_at: date
+    status_since: date
+
+
+class TeamTeacher(ApiModel):
+    teacher_code: str
+    program: str
+    status: str
+    phase_id: int | None
+    phase_name: str | None
+    phase_order: int | None
+    days_in_phase: int | None
+    progress_percent: int
+    pace: str | None
+
+
+class PhaseDistribution(ApiModel):
+    program: str
+    order: int
+    phase_name: str
+    teachers: int
+    # Keyed by pace value ("on_track", "slow", "stalled"), as the traffic light names them.
+    counts: dict[str, int]
+
+
+class TeamOverview(ApiModel):
+    counts: dict[str, int]
+    teachers: list[TeamTeacher]
+    distribution: list[PhaseDistribution]
+    pending_validations: list[PendingValidation]

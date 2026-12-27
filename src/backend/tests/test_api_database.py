@@ -284,3 +284,95 @@ def test_unmarking_never_deletes_a_validation_made_in_between(
         "SELECT estado FROM progreso WHERE id = %(id)s", {"id": stale_task.progress_id}
     ).fetchone()
     assert status == {"estado": "validada"}
+
+
+def test_overview_lists_open_cases_with_their_current_phase(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    open_cases = database.execute(
+        "SELECT count(*) AS total FROM profesor WHERE estado IN ('activa', 'pausada')"
+    ).fetchone()["total"]
+
+    overview = client.get("/admin/overview").json()
+
+    assert len(overview["teachers"]) == open_cases
+    assert {row["status"] for row in overview["teachers"]} <= {"activa", "pausada"}
+    with_phase = [row for row in overview["teachers"] if row["phaseId"] is not None]
+    assert sum(item["teachers"] for item in overview["distribution"]) == len(with_phase)
+    assert set(overview["counts"]) == {"on_track", "slow", "stalled"}
+    assert "name" not in overview["teachers"][0]
+
+
+def test_overview_filters_by_program(client: TestClient) -> None:
+    creche = client.get("/admin/overview", params={"program": "Crèche"}).json()
+
+    assert creche["teachers"]
+    assert {row["program"] for row in creche["teachers"]} == {"Crèche"}
+    assert {item["program"] for item in creche["distribution"]} == {"Crèche"}
+
+
+def test_teacher_file_has_her_journey_and_case_dates(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    case = database.execute(
+        "SELECT codigo, fecha_inicio, estado_desde FROM profesor WHERE estado = 'activa' ORDER BY id LIMIT 1"
+    ).fetchone()
+
+    response = client.get(f"/admin/teachers/{case['codigo']}")
+
+    assert response.status_code == 200
+    file = response.json()
+    assert file["teacherCode"] == case["codigo"]
+    assert file["startedAt"] == case["fecha_inicio"].isoformat()
+    assert file["statusSince"] == case["estado_desde"].isoformat()
+    assert len(file["phases"]) == 6
+    assert client.get("/admin/teachers/PN-NOPE99").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("method", "url"),
+    [
+        ("get", "/admin/validations?phaseId=99999999999"),
+        ("post", "/admin/validations/99999999999"),
+        ("put", "/teachers/PN-NOPE99/tasks/99999999999"),
+    ],
+)
+def test_ids_out_of_range_are_422_not_500(
+    client: TestClient, method: str, url: str
+) -> None:
+    body = {"decision": "validada"} if method == "post" else {"isCompleted": True}
+    response = client.request(
+        method.upper(), url, json=body if method != "get" else None
+    )
+
+    assert response.status_code == 422
+
+
+def test_undoing_the_final_task_is_409_if_she_has_another_open_case(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    case = find_one(database, FINAL_TASK_OF_OPEN_CASE)
+    task_url = f"/teachers/{case['code']}/tasks/{case['task_id']}"
+    progress_id = find_task(
+        client.put(task_url, json={"isCompleted": True}).json(), case["task_id"]
+    )["progressId"]
+    client.post(f"/admin/validations/{progress_id}", json={"decision": "validada"})
+    database.execute(
+        """
+        INSERT INTO profesor (usuario_id, codigo, programa_id, programa_version_id,
+                              fecha_inicio, estado, estado_desde, origen)
+        SELECT p.usuario_id, 'PN-TESTZZ', v.programa_id, v.id, current_date, 'activa', current_date, 'app'
+        FROM profesor p
+        JOIN programa_version v ON v.programa_id <> p.programa_id AND v.estado = 'publicada'
+        WHERE p.codigo = %(code)s
+        LIMIT 1
+        """,
+        {"code": case["code"]},
+    )
+
+    undone = client.post(
+        f"/admin/validations/{progress_id}", json={"decision": "completada"}
+    )
+
+    assert undone.status_code == 409
+    assert undone.json()["detail"][0]["code"] == "another_open_case"

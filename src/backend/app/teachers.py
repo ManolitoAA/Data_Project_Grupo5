@@ -6,7 +6,7 @@ from typing import Annotated
 import psycopg
 from fastapi import APIRouter, Depends, status
 
-from app.database import Connection
+from app.database import Connection, IdInPath
 from app.errors import api_error
 from app.journey import TeacherCase, get_today
 from app.journey_data import find_case, load_journey
@@ -79,7 +79,7 @@ def get_journey(code: str, connection: Connection, today: Today) -> Journey:
 @router.put("/{code}/tasks/{task_id}")
 def set_task_completed(
     code: str,
-    task_id: int,
+    task_id: IdInPath,
     body: TaskCompletionRequest,
     connection: Connection,
     today: Today,

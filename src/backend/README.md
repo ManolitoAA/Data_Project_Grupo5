@@ -27,7 +27,7 @@ pytest src/backend
 ruff format src/backend && ruff check src/backend
 ```
 
-- **Tests unitarios** (`test_journey.py`, `test_health.py`): no necesitan la BBDD. Son los que ejecuta el CI.
+- **Tests unitarios** (`test_journey.py`, `test_team.py`, `test_health.py`): no necesitan la BBDD. Son los que ejecuta el CI.
 - **Tests de integración** (`test_api_database.py`): llaman a los endpoints contra la BBDD real con el seed, cada uno en una transacción que se deshace al final. Sin `TEST_DATABASE_URL` se saltan. Para ejecutarlos con la BBDD de Docker levantada (PowerShell; en Git Bash, antepón `MSYS_NO_PATHCONV=1`):
 
 ```bash
@@ -40,8 +40,10 @@ docker compose run --rm --no-deps --user root -v ./src/backend:/srv api sh -c 'p
 app/
   main.py       ← aplicación, CORS, /health y registro de routers
   teachers.py   ← vista de profe: recorrido y marcar tareas
-  admin.py      ← vista del equipo: pendientes de validar y validar/rechazar
+  admin.py      ← vista del equipo: vista general, ficha, pendientes y validar/rechazar
   journey.py    ← reglas del recorrido (fase actual, días, avance), sin BBDD
+  journey_data.py ← lee el recorrido de la BBDD, de una profe o de muchas a la vez
+  team.py       ← reglas de la vista del equipo (filas y distribución por fase), sin BBDD
   schemas.py    ← forma del JSON de entrada y salida (Pydantic, camelCase)
   errors.py     ← formato de error {"detail": [{"code", "message"}]}
   database.py   ← una conexión por petición (DATABASE_URL)
