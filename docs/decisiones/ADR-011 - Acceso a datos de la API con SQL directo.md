@@ -1,6 +1,6 @@
 ---
 tipo: adr
-id: ADR-009
+id: ADR-011
 estado: propuesta   # propuesta | aceptada | rechazada | sustituida
 fecha: 2026-12-24
 decisores: [Javier]
@@ -8,7 +8,7 @@ sustituye:
 sustituida-por: 
 tags: [adr, stack, backend, base-de-datos]
 ---
-# ADR-009 · Acceso a datos de la API con SQL directo
+# ADR-011 · Acceso a datos de la API con SQL directo
 
 > [!summary] Decisión en una frase
 > La API (FastAPI) habla con PostgreSQL con **SQL escrito a mano mediante psycopg 3**, sin ORM ni herramienta de migraciones, porque el esquema ya vive en `db/schema.sql` y las consultas importantes son analíticas.
@@ -55,6 +55,6 @@ tags: [adr, stack, backend, base-de-datos]
 > En local se recrea la BBDD desde `schema.sql` y el seed. En producción, mientras no haya datos reales que conservar, igual. Cuando los haya, es justo el disparador para revisar este ADR.
 
 ## Relacionado
-- [ADR-001](<ADR-001 - Tipo de base de datos.md>) PostgreSQL · [ADR-005](<ADR-005 - Ajustes al modelo entidad-relación tras la revisión QA.md>) esquema · [ADR-008](<ADR-008 - Regla del semaforo.md>) semáforo
+- [ADR-001](<ADR-001 - Tipo de base de datos.md>) PostgreSQL · [ADR-005](<ADR-005 - Ajustes al modelo entidad-relación tras la revisión QA.md>) esquema · [ADR-008](<ADR-008 - Regla del semaforo.md>) semáforo (lo sustituirá el ADR de la #39)
 - Issue #13 (API)
 - [Índice de decisiones](Decisiones.md)

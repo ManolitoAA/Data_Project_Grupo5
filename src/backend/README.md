@@ -1,6 +1,6 @@
 # Backend · API FastAPI
 
-API que conecta el frontend con la BBDD. Acceso a datos con SQL directo (psycopg 3), sin ORM: ver [ADR-009](<../../docs/decisiones/ADR-009 - Acceso a datos de la API con SQL directo.md>).
+API que conecta el frontend con la BBDD. Acceso a datos con SQL directo (psycopg 3), sin ORM: ver [ADR-011](<../../docs/decisiones/ADR-011 - Acceso a datos de la API con SQL directo.md>).
 
 ## Arrancar
 

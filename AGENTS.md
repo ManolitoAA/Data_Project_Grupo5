@@ -15,7 +15,7 @@ Cada decisión tiene su ADR en `docs/decisiones/` (índice: `docs/decisiones/Dec
 |---|---|---|
 | Backend / API | **Python + FastAPI** (OpenAPI autogenerado en `/docs`) | ✅ acordado |
 | Base de datos | **PostgreSQL** (+ JSONB para lo semiestructurado). Local: Docker. GCP: Cloud SQL | ✅ aceptado — ADR-001 |
-| Acceso a datos | **SQL directo con psycopg 3**, sin ORM ni migraciones; el esquema solo cambia en `db/schema.sql` | 🟡 propuesta — ADR-009 |
+| Acceso a datos | **SQL directo con psycopg 3**, sin ORM ni migraciones; el esquema solo cambia en `db/schema.sql` | 🟡 propuesta — ADR-011 |
 | Frontend | ⏳ PENDIENTE (stack-tecnologico) | |
 | Librería de gráficas | ⏳ PENDIENTE — **una sola** para todo el proyecto | |
 | Auth / login | ⏳ PENDIENTE (hito 20/01) | |
