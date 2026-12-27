@@ -1,105 +1,71 @@
-// Stands in for the API of the team view (#13): it owns the rules the backend will own.
-// The snapshot comes from db/seed.sql; pending, rejected and slow tasks and contacts are made up, the seed has none yet.
+// Stands in for the API of the team view (docs/arquitectura/Contrato API.md).
+// The snapshot is a sample of real API answers over db/seed.sql; the pending and rejected tasks are made up, the seed has none.
+// shortcut: reviewing a task does not move the teacher to another phase or close her case; only the API owns those rules.
 import snapshot from './team.json' with { type: 'json' }
 
-const VALIDATOR = 'Staff Demo 1'
-const DAY_MS = 24 * 60 * 60 * 1000
-const DONE_STATUSES = ['completada', 'validada']
+const PACES = ['on_track', 'slow', 'stalled']
 
-const { programs, teachers, today } = structuredClone(snapshot)
+const { phases: publishedPhases, teachers } = structuredClone(snapshot)
 
-const isDone = (task) => DONE_STATUSES.includes(task.status)
-const isPending = (task) => task.requiresValidation && task.status === 'completada'
-const daysBetween = (from, to) => Math.max(0, Math.round((new Date(to) - new Date(from)) / DAY_MS))
+const isPending = (task) => task.requiresValidation && task.progressStatus === 'completada'
 const findTeacher = (teacherCode) => teachers.find((teacher) => teacher.teacherCode === teacherCode)
-const progressIdOf = (teacher, taskId) => `${teacher.teacherCode}:${taskId}`
+const currentPhaseOf = (teacher) => teacher.phases.find((phase) => phase.id === teacher.currentPhaseId)
+const countPaces = (rows) => Object.fromEntries(PACES.map((pace) => [pace, rows.filter((row) => row.pace === pace).length]))
 
-// ADR-008. A phase with fewer than 20 finished cases has no thresholds, so it has no colour.
-function paceOf(phase, days) {
-  if (phase.normalDays === null) return null
-  if (days > phase.stalledDays) return 'stalled'
-  return days > phase.normalDays ? 'slow' : 'on_track'
-}
-
-function buildPhases(teacher) {
-  let startedAt = teacher.startedAt
-  let hasCurrent = false
-  const { phases } = programs.find((program) => program.name === teacher.program)
-  return phases.map((phase, index) => {
-    const tasks = phase.tasks.map((task) => ({
-      ...task, status: null, ...teacher.progress[task.id], progressId: progressIdOf(teacher, task.id),
-    }))
-    if (hasCurrent) return { ...phase, tasks, state: 'next', startedAt: null, completedAt: null }
-    // ADR-005: nobody is working in Ireland until the team validates the final task.
-    const isWaitingForTheEnd = index === phases.length - 1 && tasks.some(isPending)
-    if (!tasks.every(isDone) || isWaitingForTheEnd) {
-      hasCurrent = true
-      const extraTasks = teacher.extraTasks ?? []
-      return { ...phase, tasks: [...tasks, ...extraTasks], state: 'current', startedAt, completedAt: null }
-    }
-    const completedAt = tasks.map((task) => task.date).sort().at(-1)
-    const donePhase = { ...phase, tasks, state: 'done', startedAt, completedAt }
-    startedAt = completedAt
-    return donePhase
-  })
-}
-
-function buildTeacher(teacher) {
-  const phases = buildPhases(teacher)
-  const currentPhase = phases.find((phase) => phase.state === 'current') ?? null
-  const daysInPhase = currentPhase && daysBetween(currentPhase.startedAt, today)
-  const { teacherCode, name, email, city, program, startedAt, slowTaskName, contacts } = teacher
+function toRow(teacher) {
+  const { teacherCode, program, status, daysInCurrentPhase, progressPercent, pace, slowTaskName } = teacher
+  const { id, name, order } = currentPhaseOf(teacher)
   return {
-    teacherCode, name, email, city, program, startedAt, contacts, phases, daysInPhase,
-    status: currentPhase ? 'activa' : 'trabajando',
-    slowTaskName: slowTaskName ?? null,
-    pace: currentPhase && paceOf(currentPhase, daysInPhase),
+    teacherCode, program, status, phaseId: id, phaseName: name, phaseOrder: order,
+    daysInPhase: daysInCurrentPhase, progressPercent, pace, slowTaskName,
   }
 }
 
+function pendingOf(teacher) {
+  return teacher.phases.flatMap((phase) => phase.tasks.filter(isPending).map((task) => ({
+    progressId: task.progressId,
+    teacherCode: teacher.teacherCode,
+    program: teacher.program,
+    phaseName: phase.name,
+    taskName: task.name,
+    submittedAt: task.completedAt,
+  })))
+}
+
 export function getOverview() {
-  const active = teachers.map(buildTeacher).filter((teacher) => teacher.status === 'activa')
+  const rows = teachers.map(toRow)
   return {
-    programs: programs.map(({ name, phases }) => ({
-      name, phases: phases.map(({ id, name: phaseName, normalDays }) => ({ id, name: phaseName, normalDays })),
-    })),
-    teachers: active.map(({ teacherCode, name, program, phases, daysInPhase, pace, slowTaskName }) => {
-      const currentPhase = phases.find((phase) => phase.state === 'current')
-      return { teacherCode, name, program, phaseId: currentPhase.id, phaseName: currentPhase.name, daysInPhase, pace, slowTaskName }
+    counts: countPaces(rows),
+    teachers: rows,
+    distribution: publishedPhases.map((phase) => {
+      const here = rows.filter((row) => row.program === phase.program && row.phaseOrder === phase.order)
+      return { ...phase, teachers: here.length, counts: countPaces(here) }
     }),
-    pendingValidations: active.flatMap((teacher) => teacher.phases
-      .flatMap((phase) => phase.tasks)
-      .filter(isPending)
-      .map((task) => ({
-        progressId: task.progressId,
-        teacherCode: teacher.teacherCode,
-        teacherName: teacher.name,
-        program: teacher.program,
-        taskName: task.name,
-        submittedAt: task.date,
-      }))),
+    pendingValidations: teachers.flatMap(pendingOf).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)),
   }
 }
 
 export function getTeacher(teacherCode) {
   const teacher = findTeacher(teacherCode)
-  return teacher ? buildTeacher(teacher) : null
+  if (!teacher) return null
+  const { contacts, ...file } = teacher
+  return file
 }
 
-export function review(progressId, decision, note) {
-  const [teacherCode, taskId] = progressId.split(':')
-  const { progress } = findTeacher(teacherCode)
-  progress[taskId] = {
-    status: decision,
-    date: progress[taskId].date,
-    ...(note && { note }),
-    ...(decision === 'validada' && { validatedBy: VALIDATOR }),
-  }
+export function getContacts(teacherCode) {
+  return findTeacher(teacherCode)?.contacts ?? null
+}
+
+export function review(progressId, decision, note = null) {
+  const tasks = teachers.flatMap((teacher) => teacher.phases.flatMap((phase) => phase.tasks))
+  Object.assign(tasks.find((task) => task.progressId === progressId), { progressStatus: decision, note })
 }
 
 export function addExtraTask(teacherCode, { name, message }) {
-  const teacher = findTeacher(teacherCode)
-  teacher.extraTasks ??= []
-  const id = `extra-${teacher.extraTasks.length + 1}`
-  teacher.extraTasks.push({ id, name, message, isExtra: true, requiresValidation: false, status: null, progressId: progressIdOf(teacher, id) })
+  const { tasks } = currentPhaseOf(findTeacher(teacherCode))
+  tasks.push({
+    id: `extra-${tasks.length}`, name, description: message, order: tasks.length + 1,
+    isRequired: false, isMilestone: false, requiresValidation: false, isFinal: false, isExtra: true, isArchived: false,
+    progressId: null, progressStatus: null, completedAt: null, note: null, pace: null, materials: [],
+  })
 }

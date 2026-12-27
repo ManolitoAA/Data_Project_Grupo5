@@ -1,21 +1,21 @@
 import { findWorstPhase, plural, summarize } from '../team.js'
 
-const PACE_LABELS = { stalled: 'paradas', slow: 'más lentas', on_track: 'normal', null: 'sin histórico' }
+const PACE_LABELS = { stalled: 'paradas', slow: 'más lentas', on_track: 'normal', null: 'sin semáforo' }
 
 function WorstPhase({ phase, isSingleProgram, onSelect }) {
   if (!phase) return <section className="card headline"><h2 className="headline__title">Ninguna profe está parada</h2></section>
-  const isOne = phase.stalled === 1
+  const isOne = phase.counts.stalled === 1
   return (
     <section className="card headline">
       <div>
-        <h2 className="headline__title">Donde más se atascan: {phase.name}</h2>
+        <h2 className="headline__title">Donde más se atascan: {phase.phaseName}</h2>
         <p>
           {!isSingleProgram && `En ${phase.program}, `}
-          <strong>{phase.stalled} de {phase.total}</strong> profes de esta fase {isOne ? 'está parada' : 'están paradas'}.
+          <strong>{phase.counts.stalled} de {phase.teachers}</strong> profes de esta fase {isOne ? 'está parada' : 'están paradas'}.
         </p>
       </div>
-      <button type="button" className="button" onClick={() => onSelect({ phaseId: phase.id, pace: 'stalled' })}>
-        {isOne ? 'Ver su ficha' : `Ver a las ${phase.stalled}`}
+      <button type="button" className="button" onClick={() => onSelect({ phase, pace: 'stalled' })}>
+        {isOne ? 'Ver su ficha' : `Ver a las ${phase.counts.stalled}`}
       </button>
     </section>
   )
@@ -24,9 +24,9 @@ function WorstPhase({ phase, isSingleProgram, onSelect }) {
 function PhaseBar({ phase, longest, onSelect }) {
   return (
     <li>
-      <button type="button" className="phase-bar" onClick={() => onSelect({ phaseId: phase.id })}>
-        <span className="phase-bar__name">{phase.name}</span>
-        <span className="phase-bar__total">{phase.total}</span>
+      <button type="button" className="phase-bar" onClick={() => onSelect({ phase })}>
+        <span className="phase-bar__name">{phase.phaseName}</span>
+        <span className="phase-bar__total">{phase.teachers}</span>
         <span className="phase-bar__track" aria-hidden="true">
           {phase.paces.map(({ pace, count }) => (
             <span key={pace} className={`pace-fill pace-fill--${pace ?? 'unknown'}`} style={{ width: `${(count / longest) * 100}%` }} />
@@ -40,24 +40,23 @@ function PhaseBar({ phase, longest, onSelect }) {
             </span>
           ))}
         </span>
-        <span className="phase-bar__normal">{phase.normalDays === null ? 'Sin histórico' : `Lo normal: ${phase.normalDays} días`}</span>
       </button>
     </li>
   )
 }
 
 // Aggregated data only: no names or codes of teachers here.
-export default function TeamSummary({ programs, teachers, onSelect }) {
-  const summary = summarize(programs, teachers)
-  const longest = Math.max(1, ...summary.flatMap((program) => program.phases.map((phase) => phase.total)))
+export default function TeamSummary({ distribution, teachers, onSelect }) {
+  const summary = summarize(distribution)
+  const longest = Math.max(1, ...summary.flatMap((program) => program.phases.map((phase) => phase.teachers)))
   const unknownCount = teachers.filter((teacher) => teacher.pace === null).length
   return (
     <>
-      <WorstPhase phase={findWorstPhase(summary)} isSingleProgram={programs.length === 1} onSelect={onSelect} />
+      <WorstPhase phase={findWorstPhase(distribution)} isSingleProgram={summary.length === 1} onSelect={onSelect} />
       {unknownCount > 0 && (
         <p className="legend">
           <span className="pace-dot pace-fill--unknown" aria-hidden="true" />
-          En gris, {plural(unknownCount, 'profe', 'profes')} en fases sin histórico para comparar.
+          En gris, {plural(unknownCount, 'profe', 'profes')} sin semáforo: en pausa o sin histórico para comparar.
         </p>
       )}
       <div className={`journeys ${summary.length === 1 ? 'journeys--one' : ''}`}>
@@ -68,7 +67,7 @@ export default function TeamSummary({ programs, teachers, onSelect }) {
               <p className="hint">{plural(program.total, 'profe', 'profes')}</p>
             </div>
             <ol className="journeys__phases">
-              {program.phases.map((phase) => <PhaseBar key={phase.id} phase={phase} longest={longest} onSelect={onSelect} />)}
+              {program.phases.map((phase) => <PhaseBar key={phase.order} phase={phase} longest={longest} onSelect={onSelect} />)}
             </ol>
           </section>
         ))}

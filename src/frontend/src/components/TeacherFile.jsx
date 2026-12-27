@@ -1,33 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import FormDialog from './FormDialog.jsx'
+import ProgressBar from './ProgressBar.jsx'
 import TeacherHistory from './TeacherHistory.jsx'
 import TrafficLight from './TrafficLight.jsx'
+import { CAN_ADD_EXTRA_TASKS } from '../api.js'
 import { formatDate, plural } from '../team.js'
 
-function PhaseSteps({ phases }) {
+function Pace({ teacher }) {
+  if (teacher.status === 'trabajando') return <p className="status__pace status__pace--on_track">Ya trabaja en Irlanda. Recorrido completado.</p>
+  if (teacher.status === 'pausada') return <p><strong>En pausa</strong> desde el {formatDate(teacher.statusSince)}</p>
   return (
-    <ol className="steps" aria-label="Fases">
-      {phases.map((phase, index) => (
-        <li key={phase.id} className={`steps__item steps__item--${phase.state}`} aria-current={phase.state === 'current' ? 'step' : undefined}>
-          <span className="steps__marker">{phase.state === 'done' ? '✓' : index + 1}</span>
-          {phase.name}
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-function Pace({ teacher, currentPhase }) {
-  if (!currentPhase) return <p className="status__pace status__pace--on_track">Ya trabaja en Irlanda. Recorrido completado.</p>
-  return (
-    <div>
-      <p><TrafficLight pace={teacher.pace} /> · lleva <strong>{plural(teacher.daysInPhase, 'día', 'días')}</strong> en esta fase</p>
-      <p className="hint">
-        {currentPhase.normalDays === null
-          ? 'Aún no hay histórico suficiente para comparar.'
-          : `Lo normal es acabarla en ${currentPhase.normalDays} días.`}
-      </p>
-    </div>
+    <p>
+      <TrafficLight pace={teacher.pace} />
+      {teacher.daysInCurrentPhase !== null && <> · lleva <strong>{plural(teacher.daysInCurrentPhase, 'día', 'días')}</strong> en esta fase</>}
+    </p>
   )
 }
 
@@ -35,8 +21,8 @@ function PendingTask({ task, isBusy, onValidate, onReject }) {
   return (
     <div className="pending">
       <div>
-        <p>Por validar: <strong>{task.name}</strong></p>
-        <p className="hint">La marcó el {formatDate(task.date)}</p>
+        <p>Pendiente de validar: <strong>{task.name}</strong></p>
+        <p className="hint">La marcó el {formatDate(task.completedAt)}</p>
       </div>
       <div className="actions">
         <button type="button" className="button" disabled={isBusy} onClick={() => onValidate(task)}>Validar</button>
@@ -47,13 +33,12 @@ function PendingTask({ task, isBusy, onValidate, onReject }) {
 }
 
 function Facts({ teacher }) {
-  const lastContact = teacher.contacts.at(-1)
-  const facts = [
-    ['Último contacto', lastContact ? `${lastContact.channel}, ${formatDate(lastContact.date)}` : 'Sin registrar'],
-    ['Empezó', formatDate(teacher.startedAt)],
-    ['Email', teacher.email],
-    ['Ciudad', teacher.city || 'Sin indicar'],
-  ]
+  const facts = [['Empezó', formatDate(teacher.startedAt)]]
+  // Contacts come oldest first; null means the API does not have them yet (#38).
+  if (teacher.contacts) {
+    const lastContact = teacher.contacts.at(-1)
+    facts.unshift(['Último contacto', lastContact ? formatDate(lastContact.date) : 'Sin registrar'])
+  }
   return (
     <dl className="facts">
       {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
@@ -65,9 +50,8 @@ export default function TeacherFile({ teacher, isBusy, hasFocus, onReview, onAdd
   const headingRef = useRef(null)
   const [rejectedTask, setRejectedTask] = useState(null)
   const [isAddingTask, setIsAddingTask] = useState(false)
-  const currentPhase = teacher.phases.find((phase) => phase.state === 'current')
   const pendingTasks = teacher.phases.flatMap((phase) => phase.tasks)
-    .filter((task) => task.requiresValidation && task.status === 'completada')
+    .filter((task) => task.requiresValidation && !task.isArchived && task.progressStatus === 'completada')
 
   useEffect(() => {
     if (hasFocus) headingRef.current.focus({ preventScroll: true })
@@ -77,22 +61,22 @@ export default function TeacherFile({ teacher, isBusy, hasFocus, onReview, onAdd
     <section className="card file" aria-labelledby="file-name">
       <button type="button" className="button button--ghost file__back" onClick={onClose}>← Volver a la lista</button>
       <div>
-        <h2 id="file-name" className="file__name" ref={headingRef} tabIndex={-1}>{teacher.name}</h2>
-        <p className="hint">{teacher.program} · {teacher.teacherCode}</p>
+        <h2 id="file-name" className="file__name" ref={headingRef} tabIndex={-1}>{teacher.teacherCode}</h2>
+        <p className="hint">{teacher.program}</p>
       </div>
-      <PhaseSteps phases={teacher.phases} />
-      <Pace teacher={teacher} currentPhase={currentPhase} />
+      <Pace teacher={teacher} />
+      <ProgressBar percent={teacher.progressPercent} />
       {teacher.slowTaskName && <p><span className="tag tag--slow">Tarea lenta: {teacher.slowTaskName}</span></p>}
       {pendingTasks.map((task) => (
         <PendingTask key={task.id} task={task} isBusy={isBusy} onValidate={() => onReview(task, 'validada')} onReject={setRejectedTask} />
       ))}
       <Facts teacher={teacher} />
       <div>
-        <h3 className="eyebrow">Historial</h3>
-        <TeacherHistory teacher={teacher} />
+        <h3 className="eyebrow">Recorrido</h3>
+        <TeacherHistory key={teacher.teacherCode} teacher={teacher} />
       </div>
-      {currentPhase && (
-        <button type="button" className="link-button" disabled={isBusy} onClick={() => setIsAddingTask(true)}>Añadir tarea extra para esta profe</button>
+      {CAN_ADD_EXTRA_TASKS && teacher.currentPhaseId && (
+        <button type="button" className="button button--ghost file__add" disabled={isBusy} onClick={() => setIsAddingTask(true)}>+ Añadir tarea extra</button>
       )}
 
       {rejectedTask && (

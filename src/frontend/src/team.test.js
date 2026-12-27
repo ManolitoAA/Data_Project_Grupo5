@@ -1,45 +1,71 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as mock from './mocks/team.js'
-import { contactsInPhase, findTeachers, findWorstPhase, oldestFirst, phaseHistory, summarize } from './team.js'
+import { contactsInPhase, describeWait, findTeachers, findWorstPhase, phaseHistory, summarize } from './team.js'
 
 const teachers = [
-  { teacherCode: 'P-1', name: 'Ana', phaseId: 1, pace: 'on_track', daysInPhase: 5 },
-  { teacherCode: 'P-2', name: 'Bea', phaseId: 1, pace: 'stalled', daysInPhase: 40 },
-  { teacherCode: 'P-3', name: 'Cris', phaseId: 2, pace: null, daysInPhase: 90 },
-  { teacherCode: 'P-4', name: 'Dani', phaseId: 1, pace: 'stalled', daysInPhase: 60 },
+  { teacherCode: 'PN-AAA', program: 'Primaria', phaseOrder: 1, pace: 'on_track', daysInPhase: 5 },
+  { teacherCode: 'PN-BBB', program: 'Primaria', phaseOrder: 1, pace: 'stalled', daysInPhase: 40 },
+  { teacherCode: 'PN-CCC', program: 'Primaria', phaseOrder: 2, pace: null, daysInPhase: 90 },
+  { teacherCode: 'PN-DDD', program: 'Crèche', phaseOrder: 1, pace: 'stalled', daysInPhase: 60 },
 ]
 const codes = (list) => list.map((teacher) => teacher.teacherCode)
 
-test('the list puts stalled teachers first and those without history last', () => {
-  assert.deepEqual(codes(findTeachers(teachers, {})), ['P-4', 'P-2', 'P-1', 'P-3'])
+test('the list puts stalled teachers first and those without colour last', () => {
+  assert.deepEqual(codes(findTeachers(teachers, {})), ['PN-DDD', 'PN-BBB', 'PN-AAA', 'PN-CCC'])
+})
+
+test('the queue says how many days a task has been waiting for the team', () => {
+  const now = new Date(2026, 11, 27, 23, 30)
+  assert.equal(describeWait('2026-12-27', now), 'enviada hoy')
+  assert.equal(describeWait('2026-12-26', now), 'en espera 1 día')
+  assert.equal(describeWait('2026-12-21', now), 'en espera 6 días')
 })
 
 test('pace, phase and search filters combine', () => {
-  assert.deepEqual(codes(findTeachers(teachers, { pace: 'stalled', phaseId: 1, search: ' bea ' })), ['P-2'])
-  assert.deepEqual(codes(findTeachers(teachers, { search: 'p-3' })), ['P-3'])
+  const phase = { program: 'Primaria', order: 1 }
+  assert.deepEqual(codes(findTeachers(teachers, { pace: 'stalled', phase })), ['PN-BBB'])
+  assert.deepEqual(codes(findTeachers(teachers, { search: ' pn-c ' })), ['PN-CCC'])
 })
 
-test('the summary counts every teacher once and finds the worst phase', () => {
-  const summary = summarize([{ name: 'Primaria', phases: [{ id: 1, name: 'Uno' }, { id: 2, name: 'Dos' }] }], teachers)
-  assert.equal(summary[0].total, 4)
-  assert.deepEqual(summary[0].phases[0].paces, [{ pace: 'stalled', count: 2 }, { pace: 'on_track', count: 1 }])
-  assert.equal(findWorstPhase(summary).name, 'Uno')
-  assert.equal(findWorstPhase(summarize([], [])), null)
+test('the summary counts teachers without colour and finds the worst phase', () => {
+  const distribution = [
+    { program: 'Primaria', order: 1, phaseName: 'Uno', teachers: 5, counts: { on_track: 2, slow: 0, stalled: 1 } },
+    { program: 'Primaria', order: 2, phaseName: 'Dos', teachers: 0, counts: { on_track: 0, slow: 0, stalled: 0 } },
+  ]
+  const [primaria] = summarize(distribution)
+  assert.equal(primaria.total, 5)
+  assert.deepEqual(primaria.phases[0].paces, [{ pace: 'stalled', count: 1 }, { pace: 'on_track', count: 2 }, { pace: null, count: 2 }])
+  assert.equal(findWorstPhase(distribution).phaseName, 'Uno')
+  assert.equal(findWorstPhase([]), null)
 })
 
 test('the history orders tasks and contacts by date and leaves open tasks last', () => {
   const phase = {
     startedAt: '2026-01-01',
     completedAt: null,
-    tasks: [{ id: 1, status: 'rechazada', date: '2026-01-02' }, { id: 2, status: 'validada', date: '2026-01-05' }],
+    tasks: [
+      { id: 1, progressStatus: 'rechazada', completedAt: '2026-01-02' },
+      { id: 2, progressStatus: 'validada', completedAt: '2026-01-05' },
+    ],
   }
-  const contacts = contactsInPhase([{ date: '2025-12-30' }, { date: '2026-01-03' }], phase, false)
-  assert.deepEqual(phaseHistory(phase, contacts).map((entry) => entry.key), ['contact-2026-01-03-0', 'task-2', 'task-1'])
+  const contacts = contactsInPhase([{ id: 8, date: '2025-12-30' }, { id: 9, date: '2026-01-03' }], phase, false)
+  assert.deepEqual(phaseHistory(phase, contacts).map((entry) => entry.key), ['contact-9', 'task-2', 'task-1'])
+})
+
+test('a contact shows up in one phase only, never in a future one', () => {
+  const contacts = [{ id: 1, date: '2025-12-30' }, { id: 2, date: '2026-02-01' }, { id: 3, date: '2026-02-02' }]
+  const phases = [
+    { startedAt: '2026-01-01', completedAt: '2026-02-01' },
+    { startedAt: '2026-02-01', completedAt: null },
+    { startedAt: null, completedAt: null },
+  ]
+  const ids = phases.map((phase, index) => contactsInPhase(contacts, phase, index === 0).map(({ id }) => id))
+  assert.deepEqual(ids, [[1, 2], [3], []])
 })
 
 test('mock: validating takes the task out of the queue and undoing brings it back', () => {
-  const [oldest] = oldestFirst(mock.getOverview().pendingValidations)
+  const [oldest] = mock.getOverview().pendingValidations
   const isPending = () => mock.getOverview().pendingValidations.some((item) => item.progressId === oldest.progressId)
   mock.review(oldest.progressId, 'validada')
   assert.equal(isPending(), false)
@@ -47,10 +73,7 @@ test('mock: validating takes the task out of the queue and undoing brings it bac
   assert.equal(isPending(), true)
 })
 
-test('mock: a teacher finishes only when the team validates the final task', () => {
-  const { pendingValidations, teachers: active } = mock.getOverview()
-  const last = pendingValidations.find(({ teacherCode, taskName }) => mock.getTeacher(teacherCode).phases.at(-1).tasks.at(-1).name === taskName)
-  assert.ok(active.some((teacher) => teacher.teacherCode === last.teacherCode))
-  mock.review(last.progressId, 'validada')
-  assert.equal(mock.getTeacher(last.teacherCode).status, 'trabajando')
+test('mock: the distribution counts every teacher once', () => {
+  const { teachers: rows, distribution } = mock.getOverview()
+  assert.equal(distribution.reduce((sum, phase) => sum + phase.teachers, 0), rows.length)
 })

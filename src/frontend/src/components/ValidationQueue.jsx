@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatDate } from '../team.js'
+import { describeWait } from '../team.js'
 
 // shortcut: the whole queue is loaded at once; paginate it in the API if it grows to hundreds.
 const VISIBLE_ITEMS = 4
@@ -29,7 +29,7 @@ export default function ValidationQueue({ items, openTeacherCode, onOpen }) {
                     onClick={() => onOpen(item.teacherCode)}
                   >
                     <span className="person__name">{item.taskName}</span>
-                    <span className="person__meta">{item.teacherName} · {item.program} · enviada el {formatDate(item.submittedAt)}</span>
+                    <span className="person__meta">{item.teacherCode} · {item.program} · {describeWait(item.submittedAt)}</span>
                     <span className="person__go" aria-hidden="true">→</span>
                   </button>
                 </li>

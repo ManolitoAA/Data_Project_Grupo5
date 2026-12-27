@@ -1,0 +1,1214 @@
+{
+  "countries": [
+    {
+      "id": 1,
+      "code": "IE",
+      "name": "Irlanda",
+      "isActive": true
+    }
+  ],
+  "programs": [
+    {
+      "id": 1,
+      "countryId": 1,
+      "name": "Crèche",
+      "isActive": true
+    },
+    {
+      "id": 2,
+      "countryId": 1,
+      "name": "Primaria",
+      "isActive": true
+    },
+    {
+      "id": 3,
+      "countryId": 1,
+      "name": "Secundaria",
+      "isActive": true
+    }
+  ],
+  "versions": [
+    {
+      "id": 1,
+      "programId": 1,
+      "number": 1,
+      "status": "publicada",
+      "publishedAt": "2026-01-15T10:00:00Z",
+      "phases": [
+        {
+          "id": 101,
+          "name": "Conoce el proceso",
+          "order": 1,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1001,
+              "name": "Empieza con nosotras",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1002,
+              "name": "Ver cómo funciona una crèche y el proceso",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 102,
+          "name": "CV y carta",
+          "order": 2,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1003,
+              "name": "Redactar CV y carta al estilo irlandés",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5001,
+                  "title": "Plantilla de CV",
+                  "type": "pdf",
+                  "url": "https://example.test/materiales/plantilla-cv.pdf",
+                  "archivedAt": null
+                }
+              ]
+            },
+            {
+              "id": 1004,
+              "name": "CV y carta corregidos",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Búsqueda",
+          "order": 3,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1005,
+              "name": "Primer contacto con crèches",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1006,
+              "name": "Ensayo de entrevista",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1007,
+              "name": "Primera entrevista",
+              "description": null,
+              "order": 3,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Oferta y papeles",
+          "order": 4,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1008,
+              "name": "Primera oferta",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1009,
+              "name": "Oferta revisada con el equipo",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1010,
+              "name": "Garda Vetting",
+              "description": null,
+              "order": 3,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5002,
+                  "title": "Guía del Garda Vetting",
+                  "type": "pdf",
+                  "url": "https://example.test/materiales/garda-vetting.pdf",
+                  "archivedAt": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 105,
+          "name": "Mudanza",
+          "order": 5,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1011,
+              "name": "Piso revisado con el equipo",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1012,
+              "name": "Llega a Irlanda",
+              "description": null,
+              "order": 2,
+              "isMilestone": true,
+              "isMandatory": false,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 106,
+          "name": "Llegada",
+          "order": 6,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1013,
+              "name": "PPS",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1014,
+              "name": "Cuenta bancaria",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1015,
+              "name": "Contrato firmado",
+              "description": null,
+              "order": 3,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1016,
+              "name": "Empieza a trabajar",
+              "description": null,
+              "order": 4,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": true,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "programId": 2,
+      "number": 1,
+      "status": "publicada",
+      "publishedAt": "2026-01-15T10:00:00Z",
+      "phases": [
+        {
+          "id": 107,
+          "name": "Papeles",
+          "order": 1,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1017,
+              "name": "Empieza con nosotras",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1018,
+              "name": "Título y notas",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5003,
+                  "title": "Cómo pedir el certificado académico",
+                  "type": "pdf",
+                  "url": "https://example.test/materiales/titulo-y-notas.pdf",
+                  "archivedAt": null
+                }
+              ]
+            },
+            {
+              "id": 1019,
+              "name": "Guías docentes traducidas",
+              "description": null,
+              "order": 3,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1020,
+              "name": "C1 oficial",
+              "description": null,
+              "order": 4,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5004,
+                  "title": "Qué certificados de inglés valen",
+                  "type": "video",
+                  "url": "https://www.youtube.com/watch?v=ejemplo-c1",
+                  "archivedAt": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 108,
+          "name": "Solicitud",
+          "order": 2,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1021,
+              "name": "Solicitud revisada",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1022,
+              "name": "Envía la solicitud al Teaching Council",
+              "description": null,
+              "order": 2,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5005,
+                  "title": "Paso a paso de la solicitud",
+                  "type": "video",
+                  "url": "https://www.youtube.com/watch?v=ejemplo-tc",
+                  "archivedAt": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 109,
+          "name": "Espera y número",
+          "order": 3,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1023,
+              "name": "Garda Vetting",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5006,
+                  "title": "Guía del Garda Vetting",
+                  "type": "pdf",
+                  "url": "https://example.test/materiales/garda-vetting.pdf",
+                  "archivedAt": null
+                }
+              ]
+            },
+            {
+              "id": 1024,
+              "name": "Recibe su número del Teaching Council",
+              "description": null,
+              "order": 2,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 110,
+          "name": "CV y formulario",
+          "order": 4,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1025,
+              "name": "CV, carta y formulario redactados",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1026,
+              "name": "CV, carta y formulario corregidos",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 111,
+          "name": "Búsqueda",
+          "order": 5,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1027,
+              "name": "Candidaturas enviadas",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1028,
+              "name": "Primera entrevista",
+              "description": null,
+              "order": 2,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1029,
+              "name": "Primera oferta",
+              "description": null,
+              "order": 3,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 112,
+          "name": "Mudanza y alta",
+          "order": 6,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1030,
+              "name": "Llega a Irlanda",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": false,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1031,
+              "name": "Alta en Educación",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1032,
+              "name": "Empieza a trabajar",
+              "description": null,
+              "order": 3,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": true,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "programId": 3,
+      "number": 1,
+      "status": "publicada",
+      "publishedAt": "2026-01-15T10:00:00Z",
+      "phases": [
+        {
+          "id": 113,
+          "name": "Papeles",
+          "order": 1,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1033,
+              "name": "Empieza con nosotras",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1034,
+              "name": "Título y notas",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5007,
+                  "title": "Cómo pedir el certificado académico",
+                  "type": "pdf",
+                  "url": "https://example.test/materiales/titulo-y-notas.pdf",
+                  "archivedAt": null
+                }
+              ]
+            },
+            {
+              "id": 1035,
+              "name": "Guías docentes traducidas",
+              "description": null,
+              "order": 3,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1036,
+              "name": "C1 oficial",
+              "description": null,
+              "order": 4,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5008,
+                  "title": "Qué certificados de inglés valen",
+                  "type": "video",
+                  "url": "https://www.youtube.com/watch?v=ejemplo-c1",
+                  "archivedAt": null
+                }
+              ]
+            },
+            {
+              "id": 1037,
+              "name": "Elegir asignaturas",
+              "description": null,
+              "order": 5,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 114,
+          "name": "Solicitud",
+          "order": 2,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1038,
+              "name": "Solicitud revisada",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1039,
+              "name": "Envía la solicitud al Teaching Council",
+              "description": null,
+              "order": 2,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5009,
+                  "title": "Paso a paso de la solicitud",
+                  "type": "video",
+                  "url": "https://www.youtube.com/watch?v=ejemplo-tc",
+                  "archivedAt": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 115,
+          "name": "Espera y número",
+          "order": 3,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1040,
+              "name": "Garda Vetting",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5010,
+                  "title": "Guía del Garda Vetting",
+                  "type": "pdf",
+                  "url": "https://example.test/materiales/garda-vetting.pdf",
+                  "archivedAt": null
+                }
+              ]
+            },
+            {
+              "id": 1041,
+              "name": "Recibe su número del Teaching Council",
+              "description": null,
+              "order": 2,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 116,
+          "name": "CV y formulario",
+          "order": 4,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1042,
+              "name": "CV, carta y formulario redactados",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1043,
+              "name": "CV, carta y formulario corregidos",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 117,
+          "name": "Búsqueda",
+          "order": 5,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1044,
+              "name": "Candidaturas enviadas",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1045,
+              "name": "Primera entrevista",
+              "description": null,
+              "order": 2,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1046,
+              "name": "Primera oferta",
+              "description": null,
+              "order": 3,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 118,
+          "name": "Mudanza y alta",
+          "order": 6,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1047,
+              "name": "Llega a Irlanda",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": false,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1048,
+              "name": "Alta en Educación",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1049,
+              "name": "Empieza a trabajar",
+              "description": null,
+              "order": 3,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": true,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "programId": 1,
+      "number": 2,
+      "status": "borrador",
+      "publishedAt": null,
+      "phases": [
+        {
+          "id": 119,
+          "name": "Conoce el proceso",
+          "order": 1,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1050,
+              "name": "Empieza con nosotras",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": 1001,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1051,
+              "name": "Ver cómo funciona una crèche y el proceso",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": 1002,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 120,
+          "name": "CV y carta",
+          "order": 2,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1052,
+              "name": "Redactar CV y carta al estilo irlandés",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": 1003,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5011,
+                  "title": "Plantilla de CV",
+                  "type": "pdf",
+                  "url": "https://example.test/materiales/plantilla-cv.pdf",
+                  "archivedAt": null
+                }
+              ]
+            },
+            {
+              "id": 1053,
+              "name": "CV y carta corregidos",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": 1004,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 121,
+          "name": "Búsqueda",
+          "order": 3,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1054,
+              "name": "Primer contacto con crèches",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": 1005,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1055,
+              "name": "Ensayo de entrevista",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": 1006,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1056,
+              "name": "Primera entrevista",
+              "description": null,
+              "order": 3,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": 1007,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 122,
+          "name": "Oferta y papeles",
+          "order": 4,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1057,
+              "name": "Primera oferta",
+              "description": null,
+              "order": 1,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": 1008,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1058,
+              "name": "Oferta revisada con el equipo",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": 1009,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1059,
+              "name": "Garda Vetting",
+              "description": null,
+              "order": 3,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": 1010,
+              "archivedAt": null,
+              "materials": [
+                {
+                  "id": 5012,
+                  "title": "Guía del Garda Vetting",
+                  "type": "pdf",
+                  "url": "https://example.test/materiales/garda-vetting.pdf",
+                  "archivedAt": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 123,
+          "name": "Mudanza",
+          "order": 5,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1060,
+              "name": "Piso revisado con el equipo",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": 1011,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1062,
+              "name": "Seguro médico privado",
+              "description": "Contratarlo antes de viajar (simulado).",
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": null,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1061,
+              "name": "Llega a Irlanda",
+              "description": null,
+              "order": 3,
+              "isMilestone": true,
+              "isMandatory": false,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": 1012,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        },
+        {
+          "id": 124,
+          "name": "Llegada",
+          "order": 6,
+          "archivedAt": null,
+          "tasks": [
+            {
+              "id": 1063,
+              "name": "PPS",
+              "description": null,
+              "order": 1,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": 1013,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1064,
+              "name": "Cuenta bancaria",
+              "description": null,
+              "order": 2,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": false,
+              "isFinal": false,
+              "originId": 1014,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1065,
+              "name": "Contrato firmado",
+              "description": null,
+              "order": 3,
+              "isMilestone": false,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": false,
+              "originId": 1015,
+              "archivedAt": null,
+              "materials": []
+            },
+            {
+              "id": 1066,
+              "name": "Empieza a trabajar",
+              "description": null,
+              "order": 4,
+              "isMilestone": true,
+              "isMandatory": true,
+              "requiresValidation": true,
+              "isFinal": true,
+              "originId": 1016,
+              "archivedAt": null,
+              "materials": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

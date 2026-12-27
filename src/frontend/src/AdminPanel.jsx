@@ -1,19 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
-import { addExtraTask, getAdminOverview, getAdminTeacher, reviewTask } from './api.js'
+import { addExtraTask, ApiError, getAdminOverview, getAdminTeacher, getTeacherContacts, reviewTask } from './api.js'
 import PaceCounts from './components/PaceCounts.jsx'
 import TeacherFile from './components/TeacherFile.jsx'
 import TeacherList from './components/TeacherList.jsx'
 import TeamSummary from './components/TeamSummary.jsx'
 import ValidationQueue from './components/ValidationQueue.jsx'
-import { ALL_PROGRAMS, findTeachers, inProgram, oldestFirst } from './team.js'
+import { ALL_PROGRAMS, findTeachers, inProgram } from './team.js'
 import './team.css'
 
 const VIEWS = [{ id: 'teachers', label: 'Profes' }, { id: 'summary', label: 'Resumen' }]
 const PACE_LABELS = { stalled: 'Parado', slow: 'Más lento', on_track: 'Normal' }
-const NO_FILTER = { pace: null, phaseId: null }
+const NO_FILTER = { pace: null, phase: null }
 const NOTICE_MS = 8000
 const LOAD_ERROR = 'No hemos podido cargar el panel. Recarga la página en un momento.'
 const SAVE_ERROR = 'No hemos podido guardar el cambio. Inténtalo de nuevo.'
+
+// Each file has its own link, so it survives a reload and can be shared.
+function readOpenedFromUrl() {
+  const teacherCode = new URLSearchParams(window.location.search).get('profe')
+  return teacherCode ? { teacherCode, isFromQueue: false } : null
+}
+
+function writeOpenedToUrl(opened) {
+  const params = new URLSearchParams(window.location.search)
+  if (opened) params.set('profe', opened.teacherCode)
+  else params.delete('profe')
+  window.history.replaceState(null, '', `?${params}`)
+}
 
 function useMediaQuery(query) {
   const [isMatch, setIsMatch] = useState(() => window.matchMedia(query).matches)
@@ -29,7 +42,7 @@ function useMediaQuery(query) {
 function ProgramTabs({ programs, selected, onSelect }) {
   return (
     <div className="tabs" role="group" aria-label="Filtrar por programa">
-      {[ALL_PROGRAMS, ...programs.map((program) => program.name)].map((name) => (
+      {[ALL_PROGRAMS, ...programs].map((name) => (
         <button key={name} type="button" className="tabs__button" aria-pressed={name === selected} onClick={() => onSelect(name)}>
           {name || 'Todos'}
         </button>
@@ -38,15 +51,23 @@ function ProgramTabs({ programs, selected, onSelect }) {
   )
 }
 
-function Notice({ notice }) {
+function Notice({ notice, errorMessage, onCloseError }) {
   return (
-    <div className="toast" role="status">
-      {notice && (
-        <p className="toast__box">
-          {notice.text}
-          {notice.onUndo && <button type="button" className="toast__undo" onClick={notice.onUndo}>Deshacer</button>}
+    <div className="toast">
+      {errorMessage && (
+        <p className="toast__box toast__box--error" role="alert">
+          {errorMessage}
+          <button type="button" className="toast__button" onClick={onCloseError}>Cerrar</button>
         </p>
       )}
+      <div role="status">
+        {notice && (
+          <p className="toast__box">
+            {notice.text}
+            {notice.onUndo && <button type="button" className="toast__button" onClick={notice.onUndo}>Deshacer</button>}
+          </p>
+        )}
+      </div>
     </div>
   )
 }
@@ -56,7 +77,7 @@ export default function AdminPanel() {
   const [program, setProgram] = useState(ALL_PROGRAMS)
   const [filter, setFilter] = useState(NO_FILTER)
   // What the user opened: { teacherCode, isFromQueue }. Without it, wide screens suggest a teacher.
-  const [opened, setOpened] = useState(null)
+  const [opened, setOpened] = useState(readOpenedFromUrl)
   const [overview, setOverview] = useState(null)
   const [file, setFile] = useState(null)
   // Increased after every change, to read the data again.
@@ -70,7 +91,10 @@ export default function AdminPanel() {
   useEffect(() => {
     let isStale = false
     getAdminOverview()
-      .then((loaded) => { if (!isStale) setOverview(loaded) })
+      .then((loaded) => {
+        if (!loaded) throw new Error('The API has no overview')
+        if (!isStale) setOverview(loaded)
+      })
       .catch(() => { if (!isStale) setErrorMessage(LOAD_ERROR) })
     return () => { isStale = true }
   }, [version])
@@ -82,8 +106,8 @@ export default function AdminPanel() {
   }, [notice])
 
   const teachers = inProgram(overview?.teachers ?? [], program)
-  const queue = oldestFirst(inProgram(overview?.pendingValidations ?? [], program))
-  const isFiltered = Boolean(filter.pace || filter.phaseId)
+  const queue = inProgram(overview?.pendingValidations ?? [], program)
+  const isFiltered = Boolean(filter.pace || filter.phase)
   const firstPending = isFiltered ? null : queue[0]
   const suggested = isWide
     ? { teacherCode: (firstPending ?? findTeachers(teachers, filter)[0])?.teacherCode, isFromQueue: Boolean(firstPending) }
@@ -94,12 +118,14 @@ export default function AdminPanel() {
   useEffect(() => {
     if (!teacherCode) return undefined
     let isStale = false
-    getAdminTeacher(teacherCode)
-      .then((teacher) => { if (!isStale) setFile({ key: fileKey, teacher }) })
+    Promise.all([getAdminTeacher(teacherCode), getTeacherContacts(teacherCode)])
+      .then(([teacher, contacts]) => { if (!isStale) setFile({ key: fileKey, teacher: teacher && { ...teacher, contacts } }) })
       .catch(() => { if (!isStale) setErrorMessage(LOAD_ERROR) })
     // A slower answer for a previous teacher must not overwrite the current one.
     return () => { isStale = true }
   }, [teacherCode, fileKey])
+
+  useEffect(() => writeOpenedToUrl(opened), [opened])
 
   // Phones replace the list with the file: start at its top, and go back to where the user was.
   useEffect(() => {
@@ -136,8 +162,9 @@ export default function AdminPanel() {
       await change()
       setVersion((current) => current + 1)
       return true
-    } catch {
-      setErrorMessage(SAVE_ERROR)
+    } catch (error) {
+      // 409: a business rule of the API, with a message written for the team.
+      setErrorMessage(error instanceof ApiError && error.status === 409 ? error.message : SAVE_ERROR)
       return false
     } finally {
       setIsSaving(false)
@@ -165,9 +192,8 @@ export default function AdminPanel() {
     if (await save(() => addExtraTask(file.teacher.teacherCode, extraTask))) setNotice({ text: 'Tarea extra añadida.' })
   }
 
-  const phases = overview?.programs.flatMap((item) => item.phases) ?? []
-  const phaseName = phases.find((phase) => phase.id === filter.phaseId)?.name
-  const filterLabel = [PACE_LABELS[filter.pace], phaseName].filter(Boolean).join(' · ')
+  const programs = [...new Set(overview?.distribution.map((phase) => phase.program))]
+  const filterLabel = [PACE_LABELS[filter.pace], filter.phase && `${filter.phase.phaseName} (${filter.phase.program})`].filter(Boolean).join(' · ')
   const isFileOpen = view === 'teachers' && Boolean(opened)
 
   return (
@@ -178,22 +204,23 @@ export default function AdminPanel() {
           {VIEWS.map(({ id, label }) => (
             <button key={id} type="button" className="sections__button" aria-current={id === view ? 'page' : undefined} onClick={() => setView(id)}>{label}</button>
           ))}
+          <a className="sections__button" href="?vista=configuracion">Configuración</a>
         </nav>
         <p className="app-header__meta">Panel del equipo</p>
       </header>
 
-      {errorMessage && <p className="card notice notice--error" role="alert">{errorMessage}</p>}
+      {errorMessage && !overview && <p className="card notice notice--error" role="alert">{errorMessage}</p>}
       {!overview && !errorMessage && <p className="card notice" role="status">Cargando el panel…</p>}
 
       {overview && (
         <main className={`team ${isFileOpen ? 'team--file-open' : ''}`}>
           <h1 className="visually-hidden">{view === 'summary' ? 'Resumen' : 'Profes'}</h1>
-          <ProgramTabs programs={overview.programs} selected={program} onSelect={selectProgram} />
+          <ProgramTabs programs={programs} selected={program} onSelect={selectProgram} />
           {view === 'summary' ? (
             <>
               <PaceCounts teachers={teachers} onSelect={(pace) => showInList({ pace })} />
               <TeamSummary
-                programs={overview.programs.filter((item) => program === ALL_PROGRAMS || item.name === program)}
+                distribution={inProgram(overview.distribution, program)}
                 teachers={teachers}
                 onSelect={showInList}
               />
@@ -211,7 +238,7 @@ export default function AdminPanel() {
                     )
                     : <ValidationQueue items={queue} openTeacherCode={teacherCode} onOpen={(code) => setOpened({ teacherCode: code, isFromQueue: true })} />}
                   <TeacherList
-                    key={`${program}-${filter.pace}-${filter.phaseId}`}
+                    key={`${program}-${filter.pace}-${filter.phase?.program}-${filter.phase?.order}`}
                     teachers={teachers}
                     filter={filter}
                     filterLabel={filterLabel}
@@ -232,14 +259,19 @@ export default function AdminPanel() {
                       onClose={() => setOpened(null)}
                     />
                   )}
-                  {teacherCode && file && !file.teacher && <p className="card empty">No encontramos a esta profe.</p>}
+                  {teacherCode && file && !file.teacher && (
+                    <div className="card file">
+                      <button type="button" className="button button--ghost file__back" onClick={() => setOpened(null)}>← Volver a la lista</button>
+                      <p className="empty">No encontramos a esta profe.</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </>
           )}
         </main>
       )}
-      <Notice notice={notice} />
+      <Notice notice={notice} errorMessage={overview && errorMessage} onCloseError={() => setErrorMessage('')} />
     </div>
   )
 }

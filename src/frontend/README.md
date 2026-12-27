@@ -16,26 +16,29 @@ npm test           # reglas de la vista del equipo (node --test, sin dependencia
 
 | URL | Qué enseña |
 |---|---|
-| `/?codigo=P-001` (por defecto) | Primaria, al día. La fase «Llegada a Irlanda» no tiene tareas. |
-| `/?codigo=P-002` | Crèche, parada 52 días en «Búsqueda». |
-| `/?codigo=P-003` | Secundaria, con «Registro aprobado» rechazada y su nota. |
-| `/?codigo=P-004` | Primaria, ya trabajando en Irlanda. |
-| `/?codigo=P-999` | Código inexistente. |
+| `/?codigo=PN-7K3QX9` (por defecto) | Primaria, al ritmo normal, en «Espera y número». |
+| `/?codigo=PN-4M8RT2` | Crèche, parada 52 días en «Búsqueda». |
+| `/?codigo=PN-9B5LP6` | Secundaria, con «Guías docentes traducidas» rechazada. |
+| `/?codigo=PN-2V6NW8` | Crèche, ya trabajando en Irlanda. |
+| `/?codigo=PN-6C3JY4` | Primaria, en pausa. |
+| `/?codigo=PN-000000` | Código inexistente. |
+| `/?vista=admin&profe=PN-…` | La vista del equipo con la ficha de esa profe abierta. |
 | `/?vista=admin` | Vista del equipo (#41): «Profes» (pendientes de validar, lista y ficha) y «Resumen» (semáforo por fase, sin datos personales). |
+| `/?vista=configuracion` | Configuración del recorrido (#42). |
 
 ## Datos
 
 Todo el acceso a datos pasa por `src/api.js`. Con `VITE_API_URL` vacío (ver `.env.example` en la raíz del repo) usa los mocks en memoria de `src/mocks/`; con una URL, llama a la API con `fetch`. Las pantallas no cambian. Los cambios en modo mock se pierden al recargar.
 
-Los datos de la vista del equipo (`src/mocks/team.json`) son una copia de `db/seed.sql` a 22/12/2026. Las tareas pendientes, rechazadas y lentas y los contactos están inventados, porque el seed todavía no los tiene. `src/mocks/team.js` hace de API: calcula la fase actual y el semáforo (ADR-008) hasta que lo haga el backend.
+Los datos de la vista del equipo (`src/mocks/team.json`) son una muestra de 36 profes: respuestas reales de la API sobre `db/seed.sql` a 27/12/2026. Las tareas pendientes y la rechazada están añadidas a mano, porque el seed no tiene ninguna. `src/mocks/team.js` las sirve con la forma de la API, pero no recalcula la fase actual ni el semáforo.
 
-### Endpoints que usa la vista del equipo (propuesta para la #13)
+### Endpoints que usa la vista del equipo
 
-| Endpoint | Qué devuelve o recibe |
+El contrato está en `docs/arquitectura/Contrato API.md`.
+
+| Endpoint | Estado |
 |---|---|
-| `GET /admin/overview` | `programs` (fases con `normalDays`), `teachers` (profes activas) y `pendingValidations` |
-| `GET /admin/teachers/{code}` | Ficha: datos, `contacts` (#38), `slowTaskName` (#39) y `phases` con sus tareas y fechas |
-| `POST /admin/validations/{progressId}` | `{ decision, note }`. `decision`: `validada`, `rechazada` (con nota) o `completada` (deshace una validación) |
-| `POST /admin/teachers/{code}/extra-tasks` | `{ name, message }` (#42) |
-
-`pace` es `on_track`, `slow`, `stalled` o `null` cuando la fase no tiene histórico suficiente. La forma exacta de cada respuesta está en `src/mocks/team.js`.
+| `GET /admin/overview` y `GET /admin/teachers/{code}` | PR #51; el semáforo y la tarea lenta, en la PR #52 |
+| `POST /admin/validations/{progressId}` | En `develop` (#48) |
+| `GET /admin/teachers/{code}/contacts` | PR #45. Mientras no exista, la ficha no enseña contactos |
+| `POST /admin/teachers/{code}/extra-tasks` | Pendiente (#42). Con la API real, el botón no aparece |

@@ -1,0 +1,261 @@
+/* Journey configuration screen (issue #42). Uses the tokens of styles.css; own file to avoid clashing with other PRs. */
+
+.config { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+
+.config__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.config__title { font-size: 1.4rem; }
+.config__head--version { justify-content: flex-start; }
+.config__head--version .config-status { font-size: 0.9rem; }
+
+.config-back { margin-right: auto; margin-left: var(--space-3); font-weight: 600; font-size: 0.9rem; }
+
+/* Breadcrumb */
+.config-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.9rem; color: var(--color-muted); }
+.config-breadcrumb__link {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.config-breadcrumb [aria-current] { color: var(--color-ink); font-weight: 600; }
+
+/* Status: amber = draft (only the team sees it), green = teachers follow it */
+.config-status { font-weight: 600; }
+.config-status--borrador { background: #f6e7c9; color: #6e4a0c; }
+.config-status--publicada { background: #e3eee2; color: var(--color-ok); }
+
+/* Version tabs and the "new version" box of a published version */
+.config-versions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.config-versions__tab {
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: 600 0.9rem/1 var(--font-heading);
+  cursor: pointer;
+}
+.config-versions__tab[aria-current='page'] { border-color: var(--color-ink); background: var(--color-ink); color: #fff; }
+.config-new-version { display: grid; gap: var(--space-3); justify-items: start; }
+.config-status--reemplazada { background: #efe7d8; color: var(--color-muted); }
+
+/* Countries and programs */
+.config-country { display: grid; gap: var(--space-3); }
+.config-country__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.config-country__name { display: flex; align-items: center; gap: var(--space-2); font-size: 1.15rem; }
+.config-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.config-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+}
+/* The whole program row opens it */
+.config-program {
+  width: 100%;
+  min-height: var(--tap);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+}
+.config-program:hover { border-color: var(--color-ink); }
+.config-program:active { transform: translateY(1px); }
+.config-program__arrow { margin-left: auto; color: var(--color-accent-ink); font: 700 1.4rem/1 var(--font-heading); }
+.config-program { padding-block: var(--space-3); }
+.config-program__summary { display: flex; flex-wrap: wrap; gap: 0 0.3em; margin-top: 2px; color: var(--color-muted); font: 400 0.85rem/1.4 var(--font-body); }
+/* Each piece ("6 fases", "publicada el 15/01/2026") moves to the next line whole, never split */
+.config-program__part { white-space: nowrap; }
+
+/* "How versions work" guide under the countries */
+.config-guide__steps { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.config-guide__step { display: flex; gap: var(--space-3); align-items: flex-start; }
+.config-guide__step > span:last-child { display: grid; gap: 2px; }
+.config-guide__title { font: 600 1rem/1.3 var(--font-heading); }
+
+.config-list__name { flex: 1 1 140px; font: 600 1rem/1.3 var(--font-heading); }
+
+/* Version: phases + publish column */
+.config-version { display: grid; gap: var(--space-4); align-items: start; }
+.config-phases { display: grid; gap: var(--space-4); }
+.config-phase { display: grid; gap: var(--space-3); }
+.config-phase__title { display: flex; align-items: center; gap: var(--space-3); font-size: 1.1rem; }
+.config-phase__number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface-soft);
+  font: 700 0.95rem/1 var(--font-heading);
+}
+.config-phase__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+/* Edit, move and delete: one 44px button each, always visible (no hover on mobile) */
+.config-row-actions { display: flex; flex: 0 0 auto; gap: var(--space-1); margin-left: auto; }
+.config-icon-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--tap);
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: 600 1rem/1 var(--font-body);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease);
+}
+.config-icon-button:hover:not(:disabled) { border-color: var(--color-ink); }
+.config-icon-button:disabled { color: var(--color-line); cursor: not-allowed; }
+.config-task-row { display: flex; align-items: center; gap: var(--space-2); }
+.config-task-row .config-task { flex: 1 1 auto; width: auto; min-width: 0; }
+.config-tasks { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.config-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease);
+}
+.config-task:hover { border-color: var(--color-ink); }
+.config-task__name { font-weight: 600; }
+.config-task__meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.config-new { background: #f3e6f1; color: var(--color-accent-ink); font-weight: 600; }
+.config-final { background: #e3eee2; color: var(--color-ok); font-weight: 600; }
+.config-add { justify-self: start; }
+
+/* Publish checklist */
+.config-publish { display: grid; gap: var(--space-3); }
+.config-publish .eyebrow { margin-bottom: 0; }
+.config-checks { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.config-check { display: flex; gap: var(--space-2); color: var(--color-stop); font-weight: 600; }
+.config-check--ok { color: var(--color-ok); font-weight: 400; }
+.config-publish .button { justify-self: start; }
+.config-publish .button:disabled { background: var(--color-line); border-color: var(--color-line); color: var(--color-muted); opacity: 1; }
+.config-publish .button:disabled::after { color: var(--color-muted); }
+
+/* Mobile publish bar (hidden on desktop, where the checklist is always in sight) */
+.config-mobile-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+  box-shadow: 0 -4px 16px rgba(46, 42, 36, 0.08);
+}
+.config-mobile-bar__pending {
+  min-height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--color-stop);
+  font: 600 0.95rem/1.3 var(--font-body);
+  cursor: pointer;
+}
+.config-version--draft { padding-bottom: 80px; }
+
+/* Errors: alert red + icon + text, never colour alone (the brand red is for buttons) */
+.config-problems { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.config-problem {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--color-stop);
+  border-radius: var(--radius-small);
+  background: #f8e1de;
+  color: var(--color-stop);
+  font-size: 0.9rem;
+}
+.config-hint { color: var(--color-muted); font-size: 0.85rem; }
+
+/* Side panel on desktop, full screen on mobile */
+.config-panel {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-4);
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  overflow-y: auto;
+}
+.config-panel::backdrop { background: rgba(46, 42, 36, 0.35); }
+.config-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.config-panel__title { font-size: 1.2rem; }
+.config-panel__close {
+  flex: 0 0 var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: none;
+  color: var(--color-ink);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.config-panel--centered {
+  width: min(440px, calc(100% - 2 * var(--space-4)));
+  height: fit-content;
+  margin: auto;
+  border-radius: var(--radius);
+}
+.config-panel p + .config-actions { margin-top: var(--space-4); }
+
+/* Forms */
+.config-form { display: grid; gap: var(--space-4); }
+.config-form .button { justify-self: start; }
+.config-form--nested { padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
+.config-form .eyebrow { margin-bottom: 0; }
+.field { display: grid; gap: var(--space-1); }
+.config-check-field { display: flex; align-items: flex-start; gap: var(--space-3); }
+.config-check-field input { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 2px; accent-color: var(--color-accent-ink); }
+.config-check-field label { display: grid; gap: 2px; cursor: pointer; }
+.config-check-field input[aria-disabled='true'] { cursor: not-allowed; }
+.config-check-field input[aria-disabled='true'] + label { cursor: default; }
+.config-final-box { padding: var(--space-3); border: 2px dashed var(--color-line); border-radius: var(--radius-small); }
+.config-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+@media (min-width: 900px) {
+  .config-guide__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .config-mobile-bar { display: none; }
+  .config-version--draft { padding-bottom: 0; }
+  .config-version--draft { grid-template-columns: minmax(0, 1fr) 300px; }
+  .config-publish { position: sticky; top: var(--space-4); }
+  .config-panel:not(.config-panel--centered) {
+    width: min(480px, 100%);
+    margin: 0 0 0 auto;
+    border-left: 1px solid var(--color-line);
+    box-shadow: var(--shadow);
+  }
+}

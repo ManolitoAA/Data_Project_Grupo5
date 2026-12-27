@@ -2,7 +2,7 @@ import { useState } from 'react'
 import TrafficLight from './TrafficLight.jsx'
 import { findTeachers, plural } from '../team.js'
 
-const PAGE_SIZE = 8
+const PAGE_SIZE = 10
 
 export default function TeacherList({ teachers, filter, filterLabel, openTeacherCode, onOpen, onClearFilter }) {
   const [search, setSearch] = useState('')
@@ -17,8 +17,8 @@ export default function TeacherList({ teachers, filter, filterLabel, openTeacher
           <input
             type="search"
             className="field__input search__input"
-            placeholder="Buscar profe…"
-            aria-label="Buscar profe por nombre o código"
+            placeholder="Buscar código…"
+            aria-label="Buscar profe por código"
             value={search}
             onChange={(event) => { setSearch(event.target.value); setVisibleCount(PAGE_SIZE) }}
           />
@@ -41,10 +41,10 @@ export default function TeacherList({ teachers, filter, filterLabel, openTeacher
               aria-pressed={teacher.teacherCode === openTeacherCode}
               onClick={() => onOpen(teacher.teacherCode)}
             >
-              <span className="person__name">{teacher.name}</span>
-              <span className="person__days">{plural(teacher.daysInPhase, 'día', 'días')}</span>
-              <span className="person__meta">{teacher.program} · {teacher.phaseName}</span>
-              <TrafficLight pace={teacher.pace} />
+              <span className="person__name">{teacher.teacherCode}</span>
+              <span className="person__days">{teacher.daysInPhase !== null && plural(teacher.daysInPhase, 'día', 'días')}</span>
+              <span className="person__meta">{[teacher.program, teacher.phaseName].filter(Boolean).join(' · ')}</span>
+              {teacher.status === 'pausada' ? <span className="traffic traffic--unknown">En pausa</span> : <TrafficLight pace={teacher.pace} />}
               {teacher.slowTaskName && <span className="person__tag"><span className="tag tag--slow">Tarea lenta: {teacher.slowTaskName}</span></span>}
             </button>
           </li>
