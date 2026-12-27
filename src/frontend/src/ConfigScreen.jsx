@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   addMaterial, addPhase, addTask, copyVersion, createCountry, createProgram,
-  getCountries, getPrograms, getVersion, publishVersion,
+  deleteMaterial, deletePhase, deleteTask, getCountries, getPrograms, getVersion, publishVersion,
+  reorderPhases, reorderTasks, updateCountry, updateMaterial, updatePhase, updateProgram, updateTask,
 } from './api.js'
 import './config.css'
 
@@ -28,6 +29,7 @@ const PUBLISH_CHECKS = [
   { label: 'Todas las fases tienen tareas', codes: ['empty_phase'] },
   { label: 'Una tarea final del recorrido', codes: ['missing_final_task', 'multiple_final_tasks'] },
 ]
+const LIVE_TEXT_HINT = 'El cambio lo ven también las profes que ya siguen esta versión.'
 const NOT_FOUND_MESSAGE = 'No encontrado.'
 
 function readVersionIdFromUrl() {
@@ -44,6 +46,19 @@ function writeVersionIdToUrl(versionId) {
 
 function problemsOf(error) {
   return error.problems ?? [{ code: 'unexpected', message: error.message }]
+}
+
+function sortByOrder(items) {
+  return [...items].sort((a, b) => a.order - b.order)
+}
+
+// Ids in their new order after moving one item a place up (-1) or down (+1). Archived items have no place.
+function idsAfterMove(items, itemId, offset) {
+  const ids = sortByOrder(items).filter((item) => !item.archivedAt).map((item) => item.id)
+  const index = ids.indexOf(itemId)
+  ids.splice(index, 1)
+  ids.splice(index + offset, 0, itemId)
+  return ids
 }
 
 function nextOrder(items) {
@@ -116,6 +131,7 @@ function ProgramsHome({ onOpenVersion }) {
           programs={programs.filter((program) => program.countryId === country.id)}
           onOpenVersion={onOpenVersion}
           onCreateProgram={() => setPanel({ type: 'program', country })}
+          onEdit={() => setPanel({ type: 'editCountry', country })}
         />
       ))}
 
@@ -124,6 +140,11 @@ function ProgramsHome({ onOpenVersion }) {
       {panel?.type === 'country' && (
         <Panel title="Añadir país" onClose={() => setPanel(null)}>
           <CountryForm onSaved={() => { setPanel(null); load() }} />
+        </Panel>
+      )}
+      {panel?.type === 'editCountry' && (
+        <Panel title={`Editar ${panel.country.name}`} onClose={() => setPanel(null)}>
+          <CountryEditForm country={panel.country} onSaved={() => { setPanel(null); load() }} />
         </Panel>
       )}
       {panel?.type === 'program' && (
@@ -135,14 +156,20 @@ function ProgramsHome({ onOpenVersion }) {
   )
 }
 
-function CountryCard({ country, programs, onOpenVersion, onCreateProgram }) {
+function CountryCard({ country, programs, onOpenVersion, onCreateProgram, onEdit }) {
   return (
     <section className="card config-country" aria-labelledby={`country-${country.id}`}>
       <div className="card__head">
-        <h2 id={`country-${country.id}`} className="config-country__name">
-          {country.name} <span className="tag">{country.code}</span>
-        </h2>
-        <button type="button" className="button button--ghost" onClick={onCreateProgram}>+ Crear programa</button>
+        <div className="config-country__head">
+          <h2 id={`country-${country.id}`} className="config-country__name">
+            {country.name} <span className="tag">{country.code}</span>
+          </h2>
+          {!country.isActive && <span className="tag">Desactivado</span>}
+          <IconButton icon="✎" label={`Editar ${country.name}`} onClick={onEdit} />
+        </div>
+        {country.isActive && (
+          <button type="button" className="button button--ghost" onClick={onCreateProgram}>+ Crear programa</button>
+        )}
       </div>
       {programs.length === 0 ? (
         <p className="empty">Todavía no hay programas en {country.name}.</p>
@@ -215,6 +242,23 @@ function VersionGuide() {
   )
 }
 
+function IconButton({ icon, label, onClick, isDisabled = false }) {
+  return (
+    <button type="button" className="config-icon-button" aria-label={label} title={label} disabled={isDisabled} onClick={onClick}>
+      <span aria-hidden="true">{icon}</span>
+    </button>
+  )
+}
+
+function MoveButtons({ name, isFirst, isLast, onMove }) {
+  return (
+    <>
+      <IconButton icon="↑" label={`Subir «${name}»`} isDisabled={isFirst} onClick={() => onMove(-1)} />
+      <IconButton icon="↓" label={`Bajar «${name}»`} isDisabled={isLast} onClick={() => onMove(1)} />
+    </>
+  )
+}
+
 function StatusTag({ status }) {
   return <span className={`tag config-status config-status--${status}`}>{STATUS_LABELS[status]}</span>
 }
@@ -225,6 +269,7 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
   const [version, setVersion] = useState(undefined)
   const [errorMessage, setErrorMessage] = useState('')
   const [panel, setPanel] = useState(null)
+  const isMoving = useRef(false)
 
   async function load() {
     try {
@@ -241,6 +286,25 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
     load()
   }
 
+  // Materials are edited from their task, so saving goes back to it.
+  function reloadAndOpenTask(taskId) {
+    setPanel({ type: 'task', taskId })
+    load()
+  }
+
+  // One move at a time: a second one would send an order based on the old tree.
+  async function move(saveOrder) {
+    if (isMoving.current) return
+    isMoving.current = true
+    try {
+      setVersion(await saveOrder())
+    } catch (error) {
+      setPanel({ type: 'orderProblems', problems: problemsOf(error) })
+    } finally {
+      isMoving.current = false
+    }
+  }
+
   if (version === undefined) {
     return errorMessage
       ? <p className="card notice notice--error" role="alert">{errorMessage}</p>
@@ -249,7 +313,7 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
   if (version === null) return <NotFound onBack={onBack} />
 
   const isDraft = version.status === 'borrador'
-  const phases = [...version.phases].sort((a, b) => a.order - b.order)
+  const phases = sortByOrder(version.phases)
   const selectedTask = panel?.type === 'task'
     ? phases.flatMap((phase) => phase.tasks).find((task) => task.id === panel.taskId)
     : null
@@ -260,6 +324,9 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
       <div className="config__head config__head--version">
         <h1 className="config__title">{version.programName} · versión {version.number}</h1>
         <StatusTag status={version.status} />
+        <button type="button" className="button button--ghost" onClick={() => setPanel({ type: 'editProgram' })}>
+          Cambiar nombre del programa
+        </button>
       </div>
       <VersionTabs versions={version.versions} currentId={version.id} onSelect={onOpenVersion} />
       {phases.some((phase) => phase.tasks.some((task) => task.isNew)) && (
@@ -275,9 +342,14 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
               key={phase.id}
               phase={phase}
               position={index + 1}
+              isLast={index === phases.length - 1}
               isDraft={isDraft}
               onAddTask={() => setPanel({ type: 'newTask', phase })}
               onOpenTask={(task) => setPanel({ type: 'task', taskId: task.id })}
+              onEdit={() => setPanel({ type: 'editPhase', phase })}
+              onDelete={() => setPanel({ type: 'deletePhase', phase })}
+              onMove={(offset) => move(() => reorderPhases(version.id, idsAfterMove(phases, phase.id, offset)))}
+              onMoveTask={(task, offset) => move(() => reorderTasks(phase.id, idsAfterMove(phase.tasks, task.id, offset)))}
             />
           ))}
           {isDraft && (
@@ -301,10 +373,123 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
       )}
       {selectedTask && (
         <Panel title={selectedTask.name} onClose={() => setPanel(null)}>
-          <TaskDetail task={selectedTask} isDraft={isDraft} onMaterialAdded={load} />
+          <TaskDetail
+            task={selectedTask}
+            isDraft={isDraft}
+            onMaterialAdded={load}
+            onEdit={() => setPanel({ type: 'editTask', task: selectedTask })}
+            onDelete={() => setPanel({ type: 'deleteTask', task: selectedTask })}
+            onEditMaterial={(material) => setPanel({ type: 'editMaterial', task: selectedTask, material })}
+            onDeleteMaterial={(material) => setPanel({ type: 'deleteMaterial', task: selectedTask, material })}
+          />
         </Panel>
       )}
+      <EditPanels
+        panel={panel}
+        version={version}
+        onClose={() => setPanel(null)}
+        onSaved={closeAndReload}
+        onBackToTask={(taskId) => setPanel({ type: 'task', taskId })}
+        onTaskChanged={reloadAndOpenTask}
+      />
     </>
+  )
+}
+
+// Panels that change something the version already has. Those of a task go back to it when they finish.
+function EditPanels({ panel, version, onClose, onSaved, onBackToTask, onTaskChanged }) {
+  const isDraft = version.status === 'borrador'
+  switch (panel?.type) {
+    case 'editProgram':
+      return (
+        <Panel title="Cambiar nombre del programa" onClose={onClose}>
+          <NameForm
+            label="Nombre del programa" hint="Cambia en todas las versiones del programa." initialName={version.programName} maxLength={100}
+            save={(name) => updateProgram(version.programId, { name })} onSaved={onSaved}
+          />
+        </Panel>
+      )
+    case 'editPhase':
+      return (
+        <Panel title={`Editar «${panel.phase.name}»`} onClose={onClose}>
+          <NameForm
+            label="Nombre de la fase" hint={isDraft ? undefined : LIVE_TEXT_HINT} initialName={panel.phase.name} maxLength={150}
+            save={(name) => updatePhase(panel.phase.id, { name })} onSaved={onSaved}
+          />
+        </Panel>
+      )
+    case 'editTask':
+      return (
+        <Panel title={`Editar «${panel.task.name}»`} onClose={() => onBackToTask(panel.task.id)}>
+          <TaskForm task={panel.task} isStructureLocked={!isDraft} onSaved={() => onTaskChanged(panel.task.id)} />
+        </Panel>
+      )
+    case 'editMaterial':
+      return (
+        <Panel title={`Editar «${panel.material.title}»`} onClose={() => onBackToTask(panel.task.id)}>
+          {!isDraft && <p className="config-hint">{LIVE_TEXT_HINT}</p>}
+          <MaterialForm material={panel.material} onSaved={() => onTaskChanged(panel.task.id)} />
+        </Panel>
+      )
+    case 'deletePhase':
+      return (
+        <DeletePanel
+          name={panel.phase.name} text={deletePhaseText(panel.phase)}
+          remove={() => deletePhase(panel.phase.id)} onDeleted={onSaved} onClose={onClose}
+        />
+      )
+    case 'deleteTask':
+      return (
+        <DeletePanel
+          name={panel.task.name} text={deleteTaskText(panel.task)}
+          remove={() => deleteTask(panel.task.id)} onDeleted={onSaved} onClose={() => onBackToTask(panel.task.id)}
+        />
+      )
+    case 'deleteMaterial':
+      return (
+        <DeletePanel
+          name={panel.material.title} text="Se quita de esta tarea. No se puede deshacer."
+          remove={() => deleteMaterial(panel.material.id)}
+          onDeleted={() => onTaskChanged(panel.task.id)} onClose={() => onBackToTask(panel.task.id)}
+        />
+      )
+    case 'orderProblems':
+      return (
+        <Panel title="No se ha podido ordenar" onClose={onClose} isCentered>
+          <Problems problems={panel.problems} />
+          <div className="config-actions">
+            <button type="button" className="button" onClick={onSaved}>Volver a cargar</button>
+          </div>
+        </Panel>
+      )
+    default:
+      return null
+  }
+}
+
+function deletePhaseText(phase) {
+  if (phase.tasks.length === 0) return 'La fase está vacía. No se puede deshacer.'
+  return `Se elimina con ${pluralize(phase.tasks.length, 'tarea', 'tareas')} y sus materiales. No se puede deshacer.`
+}
+
+function deleteTaskText(task) {
+  if (task.materials.length === 0) return 'Se quita de este borrador. No se puede deshacer.'
+  return `Se elimina con ${pluralize(task.materials.length, 'material', 'materiales')}. No se puede deshacer.`
+}
+
+function DeletePanel({ name, text, remove, onDeleted, onClose }) {
+  const { problems, isSaving, handleSubmit } = useSubmit(remove, onDeleted)
+  return (
+    <Panel title={`¿Eliminar «${name}»?`} onClose={onClose} isCentered>
+      <form className="config-form" onSubmit={handleSubmit}>
+        <p>{text}</p>
+        <Problems problems={problems} />
+        <div className="config-actions">
+          <SaveButton isSaving={isSaving} label="Eliminar" />
+          <button type="button" className="button button--ghost" onClick={onClose}>Cancelar</button>
+        </div>
+      </form>
+    </Panel>
   )
 }
 
@@ -327,7 +512,7 @@ function VersionTabs({ versions, currentId, onSelect }) {
   )
 }
 
-// A published version is frozen: changes go into a new draft copied from it (ADR-010).
+// A published version keeps its structure: those changes go into a new draft copied from it (ADR-010).
 function NewVersionBox({ version, onOpenVersion }) {
   const [problems, setProblems] = useState([])
   const draft = version.versions.find((candidate) => candidate.status === 'borrador')
@@ -344,8 +529,8 @@ function NewVersionBox({ version, onOpenVersion }) {
   return (
     <div className="card config-new-version">
       <p>
-        Esta versión ya no se puede cambiar: las profes que empezaron con ella la siguen tal cual.
-        Para hacer cambios, crea una versión nueva: la siguen las profes que empiecen después de publicarla.
+        Aquí puedes corregir textos y materiales: lo ven también las profes que ya siguen esta versión.
+        Para añadir, quitar u ordenar fases y tareas, crea una versión nueva: la siguen las profes que empiecen después de publicarla.
       </p>
       {draft ? (
         <button type="button" className="button button--ghost" onClick={() => onOpenVersion(draft.id)}>
@@ -380,34 +565,38 @@ function NotFound({ onBack }) {
   )
 }
 
-function PhaseCard({ phase, position, isDraft, onAddTask, onOpenTask }) {
-  const tasks = [...phase.tasks].sort((a, b) => a.order - b.order)
+function PhaseCard({ phase, position, isLast, isDraft, onAddTask, onOpenTask, onEdit, onDelete, onMove, onMoveTask }) {
+  const tasks = sortByOrder(phase.tasks)
   return (
     <section className="card config-phase" aria-labelledby={`phase-${phase.id}`}>
-      <h2 id={`phase-${phase.id}`} className="config-phase__title">
-        <span className="config-phase__number" aria-hidden="true">{position}</span>
-        {phase.name}
-      </h2>
+      <div className="config-phase__head">
+        <h2 id={`phase-${phase.id}`} className="config-phase__title">
+          <span className="config-phase__number" aria-hidden="true">{position}</span>
+          {phase.name}
+        </h2>
+        {!phase.archivedAt && (
+          <div className="config-row-actions">
+            {isDraft && <MoveButtons name={phase.name} isFirst={position === 1} isLast={isLast} onMove={onMove} />}
+            <IconButton icon="✎" label={`Editar «${phase.name}»`} onClick={onEdit} />
+            {isDraft && <IconButton icon="✕" label={`Eliminar «${phase.name}»`} onClick={onDelete} />}
+          </div>
+        )}
+      </div>
       {tasks.length === 0 ? (
         <p className="config-problem"><span aria-hidden="true">⚠</span> Esta fase no tiene tareas. Añade al menos una antes de publicar.</p>
       ) : (
         <ul className="config-tasks">
-          {tasks.map((task) => (
-            <li key={task.id}>
-              <button type="button" className="config-task" onClick={() => onOpenTask(task)}>
-                <span className="config-task__name">
-                  {task.isFinal && <span aria-hidden="true">🏁 </span>}
-                  {task.name}
-                </span>
-                <span className="config-task__meta">
-                  {task.isNew && <span className="tag config-new">✨ Nueva</span>}
-                  {task.isFinal && <span className="tag config-final">Final del recorrido</span>}
-                  {task.requiresValidation && !task.isFinal && <span className="tag">La valida el equipo</span>}
-                  {task.materials.length > 0 && (
-                    <span className="tag">{task.materials.length} {task.materials.length === 1 ? 'material' : 'materiales'}</span>
-                  )}
-                </span>
-              </button>
+          {tasks.map((task, index) => (
+            <li key={task.id} className="config-task-row">
+              <TaskButton task={task} onOpen={() => onOpenTask(task)} />
+              {isDraft && (
+                <div className="config-row-actions">
+                  <MoveButtons
+                    name={task.name} isFirst={index === 0} isLast={index === tasks.length - 1}
+                    onMove={(offset) => onMoveTask(task, offset)}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -416,6 +605,23 @@ function PhaseCard({ phase, position, isDraft, onAddTask, onOpenTask }) {
         <button type="button" className="button button--ghost config-add" onClick={onAddTask}>+ Añadir tarea</button>
       )}
     </section>
+  )
+}
+
+function TaskButton({ task, onOpen }) {
+  return (
+    <button type="button" className="config-task" onClick={onOpen}>
+      <span className="config-task__name">
+        {task.isFinal && <span aria-hidden="true">🏁 </span>}
+        {task.name}
+      </span>
+      <span className="config-task__meta">
+        {task.isNew && <span className="tag config-new">✨ Nueva</span>}
+        {task.isFinal && <span className="tag config-final">Final del recorrido</span>}
+        {task.requiresValidation && !task.isFinal && <span className="tag">La valida el equipo</span>}
+        {task.materials.length > 0 && <span className="tag">{pluralize(task.materials.length, 'material', 'materiales')}</span>}
+      </span>
+    </button>
   )
 }
 
@@ -597,6 +803,39 @@ function CountryForm({ onSaved }) {
   )
 }
 
+function CountryEditForm({ country, onSaved }) {
+  const [name, setName] = useState(country.name)
+  const [isActive, setIsActive] = useState(country.isActive)
+  const { problems, isSaving, handleSubmit } = useSubmit(
+    () => updateCountry(country.id, { name: name.trim(), isActive }), onSaved,
+  )
+
+  return (
+    <form className="config-form" onSubmit={handleSubmit}>
+      <TextField id="country-name" label="Nombre del país" value={name} onChange={setName} required maxLength={100} />
+      <CheckField
+        id="country-active" label="Activo" hint="Si lo desactivas, no se pueden crear programas nuevos en este país. Los que ya hay siguen igual."
+        checked={isActive} onChange={setIsActive}
+      />
+      <Problems problems={problems} />
+      <SaveButton isSaving={isSaving} label="Guardar cambios" />
+    </form>
+  )
+}
+
+function NameForm({ label, hint, initialName, maxLength, save, onSaved }) {
+  const [name, setName] = useState(initialName)
+  const { problems, isSaving, handleSubmit } = useSubmit(() => save(name.trim()), onSaved)
+
+  return (
+    <form className="config-form" onSubmit={handleSubmit}>
+      <TextField id="edit-name" label={label} hint={hint} value={name} onChange={setName} required maxLength={maxLength} />
+      <Problems problems={problems} />
+      <SaveButton isSaving={isSaving} label="Guardar cambios" />
+    </form>
+  )
+}
+
 function ProgramForm({ country, onSaved }) {
   const [name, setName] = useState('')
   const { problems, isSaving, handleSubmit } = useSubmit(
@@ -626,16 +865,25 @@ function PhaseForm({ versionId, order, onSaved }) {
   )
 }
 
-function TaskForm({ phase, onSaved }) {
-  const [task, setTask] = useState({
-    name: '', description: '', isMilestone: false, isMandatory: true, requiresValidation: false, isFinal: false,
-  })
-  const { problems, isSaving, handleSubmit } = useSubmit(
-    () => addTask(phase.id, {
-      ...task, name: task.name.trim(), description: task.description.trim() || null, order: nextOrder(phase.tasks),
-    }),
-    onSaved,
-  )
+const EMPTY_TASK = {
+  name: '', description: '', isMilestone: false, isMandatory: true, requiresValidation: false, isFinal: false,
+}
+
+function toTaskFields({ name, description, isMilestone, isMandatory, requiresValidation, isFinal }) {
+  return { name, description: description ?? '', isMilestone, isMandatory, requiresValidation, isFinal }
+}
+
+// Adds a task to `phase`, or edits `task`. In a published version only its texts change.
+function TaskForm({ phase, task: savedTask, isStructureLocked = false, onSaved }) {
+  const [task, setTask] = useState(savedTask ? toTaskFields(savedTask) : EMPTY_TASK)
+  const { problems, isSaving, handleSubmit } = useSubmit(save, onSaved)
+  const autoHint = 'Se marca sola en la tarea final del recorrido.'
+
+  function save() {
+    const fields = { ...task, name: task.name.trim(), description: task.description.trim() || null }
+    if (savedTask) return updateTask(savedTask.id, fields)
+    return addTask(phase.id, { ...fields, order: nextOrder(phase.tasks) })
+  }
 
   function update(field, value) {
     setTask((current) => ({ ...current, [field]: value }))
@@ -653,19 +901,20 @@ function TaskForm({ phase, onSaved }) {
         <label htmlFor="task-description" className="field__label">Descripción (opcional)</label>
         <textarea id="task-description" className="field__input" rows={3} value={task.description} onChange={(event) => update('description', event.target.value)} />
       </div>
-      <CheckField id="task-mandatory" label="Obligatoria" hint="Si no lo es, no cuenta como retraso cuando la profe no la hace." checked={task.isMandatory} onChange={(value) => update('isMandatory', value)} />
-      <CheckField id="task-milestone" label="Hito" hint={task.isFinal ? 'Se marca sola en la tarea final del recorrido.' : 'Un paso clave del proceso: sirve para medir cuánto dura cada parte.'} checked={task.isMilestone} isLocked={task.isFinal} onChange={(value) => update('isMilestone', value)} />
-      <CheckField id="task-validation" label="La valida el equipo" hint={task.isFinal ? 'Se marca sola en la tarea final del recorrido.' : 'La profe la marca como hecha y el equipo confirma que está bien.'} checked={task.requiresValidation} isLocked={task.isFinal} onChange={(value) => update('requiresValidation', value)} />
+      {isStructureLocked && <p className="config-hint">{LIVE_TEXT_HINT} Lo demás no se puede cambiar en una versión publicada: para eso, crea una versión nueva.</p>}
+      <CheckField id="task-mandatory" label="Obligatoria" hint="Si no lo es, no cuenta como retraso cuando la profe no la hace." checked={task.isMandatory} isLocked={isStructureLocked} onChange={(value) => update('isMandatory', value)} />
+      <CheckField id="task-milestone" label="Hito" hint={task.isFinal ? autoHint : 'Un paso clave del proceso: sirve para medir cuánto dura cada parte.'} checked={task.isMilestone} isLocked={isStructureLocked || task.isFinal} onChange={(value) => update('isMilestone', value)} />
+      <CheckField id="task-validation" label="La valida el equipo" hint={task.isFinal ? autoHint : 'La profe la marca como hecha y el equipo confirma que está bien.'} checked={task.requiresValidation} isLocked={isStructureLocked || task.isFinal} onChange={(value) => update('requiresValidation', value)} />
       <div className="config-final-box">
-        <CheckField id="task-final" label="Tarea final del recorrido" hint="La última del proceso: confirma que la profe ha empezado a trabajar. Solo puede haber una." checked={task.isFinal} onChange={updateIsFinal} />
+        <CheckField id="task-final" label="Tarea final del recorrido" hint="La última del proceso: confirma que la profe ha empezado a trabajar. Solo puede haber una." checked={task.isFinal} isLocked={isStructureLocked} onChange={updateIsFinal} />
       </div>
       <Problems problems={problems} />
-      <SaveButton isSaving={isSaving} label="Añadir tarea" />
+      <SaveButton isSaving={isSaving} label={savedTask ? 'Guardar cambios' : 'Añadir tarea'} />
     </form>
   )
 }
 
-function TaskDetail({ task, isDraft, onMaterialAdded }) {
+function TaskDetail({ task, isDraft, onMaterialAdded, onEdit, onDelete, onEditMaterial, onDeleteMaterial }) {
   const flags = [
     task.isMandatory ? 'Obligatoria' : 'Opcional',
     task.isMilestone && 'Hito',
@@ -677,6 +926,12 @@ function TaskDetail({ task, isDraft, onMaterialAdded }) {
     <div className="config-form">
       {task.description && <p>{task.description}</p>}
       <p className="config-task__meta">{flags.map((flag) => <span key={flag} className="tag">{flag}</span>)}</p>
+      {!task.archivedAt && (
+        <div className="config-actions">
+          <button type="button" className="button button--ghost" onClick={onEdit}>Editar tarea</button>
+          {isDraft && <button type="button" className="button button--ghost" onClick={onDelete}>Eliminar tarea</button>}
+        </div>
+      )}
       <h3 className="eyebrow">Materiales</h3>
       {task.materials.length === 0 ? (
         <p className="empty">Esta tarea no tiene materiales.</p>
@@ -686,6 +941,12 @@ function TaskDetail({ task, isDraft, onMaterialAdded }) {
             <li key={material.id} className="config-list__row">
               <a href={material.url} target="_blank" rel="noreferrer">{material.title}</a>
               <span className="tag">{MATERIAL_TYPES.find((type) => type.value === material.type)?.label}</span>
+              {!task.archivedAt && !material.archivedAt && (
+                <div className="config-row-actions">
+                  <IconButton icon="✎" label={`Editar «${material.title}»`} onClick={() => onEditMaterial(material)} />
+                  {isDraft && <IconButton icon="✕" label={`Eliminar «${material.title}»`} onClick={() => onDeleteMaterial(material)} />}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -703,13 +964,26 @@ function inferMaterialType(url) {
   return null
 }
 
-function MaterialForm({ taskId, onSaved }) {
-  const [material, setMaterial] = useState({ title: '', type: 'video', url: '' })
-  const [isTypeChosen, setIsTypeChosen] = useState(false)
-  const { problems, isSaving, handleSubmit } = useSubmit(
-    () => addMaterial(taskId, { ...material, title: material.title.trim() }),
-    () => { setMaterial({ title: '', type: 'video', url: '' }); setIsTypeChosen(false); onSaved() },
-  )
+const EMPTY_MATERIAL = { title: '', type: 'video', url: '' }
+
+// Adds a material to the task `taskId`, or edits `material`.
+function MaterialForm({ taskId, material: savedMaterial, onSaved }) {
+  const [material, setMaterial] = useState(savedMaterial ?? EMPTY_MATERIAL)
+  const [isTypeChosen, setIsTypeChosen] = useState(Boolean(savedMaterial))
+  const { problems, isSaving, handleSubmit } = useSubmit(save, finish)
+
+  function save() {
+    const fields = { title: material.title.trim(), type: material.type, url: material.url }
+    return savedMaterial ? updateMaterial(savedMaterial.id, fields) : addMaterial(taskId, fields)
+  }
+
+  function finish() {
+    if (!savedMaterial) {
+      setMaterial(EMPTY_MATERIAL)
+      setIsTypeChosen(false)
+    }
+    onSaved()
+  }
 
   function update(field, value) {
     setMaterial((current) => ({ ...current, [field]: value }))
@@ -727,8 +1001,8 @@ function MaterialForm({ taskId, onSaved }) {
   }
 
   return (
-    <form className="config-form config-form--nested" onSubmit={handleSubmit}>
-      <h3 className="eyebrow">Añadir material</h3>
+    <form className={savedMaterial ? 'config-form' : 'config-form config-form--nested'} onSubmit={handleSubmit}>
+      {!savedMaterial && <h3 className="eyebrow">Añadir material</h3>}
       <TextField id="material-title" label="Título" value={material.title} onChange={(value) => update('title', value)} required maxLength={200} placeholder="Ej.: Guía paso a paso" />
       <div className="field">
         <label htmlFor="material-type" className="field__label">Tipo</label>
@@ -738,7 +1012,7 @@ function MaterialForm({ taskId, onSaved }) {
       </div>
       <TextField id="material-url" label="Enlace" type="url" value={material.url} onChange={updateUrl} required maxLength={500} placeholder="Pega el enlace de Drive o YouTube" />
       <Problems problems={problems} />
-      <SaveButton isSaving={isSaving} label="Añadir material" />
+      <SaveButton isSaving={isSaving} label={savedMaterial ? 'Guardar cambios' : 'Añadir material'} />
     </form>
   )
 }
