@@ -36,7 +36,7 @@ Opción **B**:
 1. **`programa_version`**: cada programa tiene versiones numeradas. Como mucho una en `borrador` y una `publicada` a la vez (índices únicos parciales). Al publicar una nueva, la anterior pasa a `reemplazada`.
 2. **`fase` cuelga de la versión**, no del programa. El borrador solo lo ve el equipo.
 3. **Cada caso sigue su versión**: `profesor.programa_version_id`, asignada al crear el caso con la versión publicada vigente. Una clave foránea compuesta obliga a que la versión sea del mismo programa que el caso.
-4. **Una versión publicada no cambia de estructura**. Los cambios estructurales se preparan en una versión nueva y valen para las profes que empiecen después.
+4. **Una versión publicada no cambia de estructura**. Sí se corrigen sus textos (nombre de fases y tareas, descripción) y sus materiales, y lo ven también las profes que ya la siguen. Los cambios estructurales se preparan en una versión nueva y valen para las profes que empiecen después.
 5. **Tarea extraordinaria** (`tarea.profesor_id`): una tarea para un solo caso, que aparece en su fase actual y nunca reabre una fase cerrada. Lo masivo (por programa, país o todas) crea una tarea por caso afectado. No puede ser `es_final`.
 6. **`tarea.origen_id`**: apunta a la tarea original cuando se copia una versión. Las estadísticas por tarea agrupan por `coalesce(origen_id, id)`.
 7. **Archivar en vez de borrar** (`archivado_en` y `motivo_archivo` en `fase`, `tarea` y `material`). Sustituye a la columna `activo` que el ADR-005 puso en `fase` y `tarea`. Solo se borra de verdad en un borrador, donde nadie tiene progreso.
@@ -53,6 +53,20 @@ Opción **B**:
   - Corregir un material de una versión publicada solo cambia esa versión.
   - Mientras no haya migraciones versionadas (⏳ en `AGENTS.md`), cambiar el esquema obliga a recrear la BBDD local.
 - Qué tendría que pasar para revisarla: que Sonia necesite cambiar el recorrido de todas las profes en curso a menudo (las versiones dejarían de aportar) o que haya recorridos por perfil (programa + situación).
+
+## Cómo lo implementamos (6 PR)
+Partimos la #42 en PR pequeñas para que cada una se pueda revisar sola y no bloquear a la #13:
+
+| PR | Qué entra | Para qué |
+|---|---|---|
+| PR 0 (#46) | Prioridad 0: esquema, datos simulados y este ADR | Que la #13 escriba sus consultas sobre el modelo definitivo |
+| PR 1 (#49) | Prioridad 1, pantalla: configuración con datos simulados y contrato `/admin` | Validar el diseño y la navegación con el equipo antes de tener API |
+| PR 2 (#50) | Prioridad 1, API: endpoints `/admin` y sus tests | Que Sonia cree un país y un programa, lo monte y lo publique de verdad, sin tocar la BBDD |
+| PR 3a | Prioridad 2: editar, ordenar y eliminar | Que Sonia corrija y ordene un borrador, y corrija textos y enlaces en una versión publicada |
+| PR 3b | Prioridad 2: archivar, desarchivar y novedades | Quitar algo del recorrido con las profes ya dentro, con su explicación y sin perder el historial |
+| PR 3c | Prioridad 3: copiar una versión, retirar un programa y tareas extraordinarias | Preparar una versión o un país nuevos y añadir algo urgente a las profes que ya están dentro |
+
+La regla de publicar (al menos una fase, ninguna fase sin tareas, una sola tarea final) vive en la API; la pantalla solo pinta lo que la API devuelve. Lo archivado cuenta como si no existiera.
 
 ## Preguntas que nos pueden hacer en la defensa
 > [!question]- ¿Por qué no basta con `activo` en fase y tarea?

@@ -17,7 +17,7 @@ Para que el frontend pueda llamar a la API desde el navegador, tu `.env` necesit
 
 ## Endpoints
 
-Contrato y reglas de negocio: [docs/arquitectura/Contrato API.md](<../../docs/arquitectura/Contrato API.md>).
+Contrato y reglas de negocio: [docs/arquitectura/Contrato API.md](<../../docs/arquitectura/Contrato API.md>). Configuración del recorrido (`/admin/countries`, `/admin/programs`, `/admin/versions`…): [docs/api/contrato-admin.md](../../docs/api/contrato-admin.md).
 
 ## Tests y estilo
 
@@ -27,8 +27,8 @@ pytest src/backend
 ruff format src/backend && ruff check src/backend
 ```
 
-- **Tests unitarios** (`test_journey.py`, `test_team.py`, `test_health.py`): no necesitan la BBDD. Son los que ejecuta el CI.
-- **Tests de integración** (`test_api_database.py`): llaman a los endpoints contra la BBDD real con el seed, cada uno en una transacción que se deshace al final. Sin `TEST_DATABASE_URL` se saltan. Para ejecutarlos con la BBDD de Docker levantada (PowerShell; en Git Bash, antepón `MSYS_NO_PATHCONV=1`):
+- **Tests unitarios** (`test_journey.py`, `test_team.py`, `test_health.py`, `test_journey_config.py`, `test_journey_edit.py`): no necesitan la BBDD. Son los que ejecuta el CI.
+- **Tests de integración** (`test_api_database.py`, `test_journey_config_database.py`, `test_journey_edit_database.py`): llaman a los endpoints contra la BBDD real con el seed, cada uno en una transacción que se deshace al final. Sin `TEST_DATABASE_URL` se saltan. Para ejecutarlos con la BBDD de Docker levantada (PowerShell; en Git Bash, antepón `MSYS_NO_PATHCONV=1`):
 
 ```bash
 docker compose run --rm --no-deps --user root -v ./src/backend:/srv api sh -c 'pip install -q "pytest==9.2.0" && TEST_DATABASE_URL="$DATABASE_URL" python -m pytest -q -p no:cacheprovider'
@@ -41,6 +41,9 @@ app/
   main.py       ← aplicación, CORS, /health y registro de routers
   teachers.py   ← vista de profe: recorrido y marcar tareas
   admin.py      ← vista del equipo: vista general, ficha, pendientes y validar/rechazar
+  journey_config.py ← configuración del recorrido (#42): países, programas, versiones y publicar
+  journey_edit.py ← configuración del recorrido (#42): editar, ordenar y eliminar
+  config_schemas.py ← JSON de la configuración del recorrido
   journey.py    ← reglas del recorrido (fase actual, días, avance), sin BBDD
   journey_data.py ← lee el recorrido de la BBDD, de una profe o de muchas a la vez
   team.py       ← reglas de la vista del equipo (filas y distribución por fase), sin BBDD

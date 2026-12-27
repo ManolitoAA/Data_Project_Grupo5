@@ -1,7 +1,8 @@
 # Contrato de la API · configuración del recorrido (`/admin`)
 
-> Issue #42, prioridad 1: alta de país, crear programa en borrador, montar fases, tareas y materiales, leer el árbol y publicar. Forma parte del contrato de endpoints de la #13.
+> Issue #42. Prioridad 1: alta de país, crear programa en borrador, montar fases, tareas y materiales, leer el árbol y publicar. Prioridad 2: editar, ordenar y eliminar. Forma parte del contrato de endpoints de la #13.
 > Modelo: `db/schema.sql` y ADR-010 (versiones del recorrido).
+> Implementación: `src/backend/app/journey_config.py` (crear, leer y publicar), `journey_edit.py` (editar, ordenar y eliminar) y `config_schemas.py` (JSON). Lo archivado (fase, tarea o material con `archivedAt`) cuenta como si no existiera: no suma en los recuentos ni en las reglas de publicar, y no se puede añadir, editar ni eliminar (`404`).
 
 ## Reglas generales
 - **Rutas y campos en inglés** (`camelCase`); **valores de la BBDD en español** (`"borrador"`, `"pdf"`…), como en `AGENTS.md`.
@@ -41,6 +42,32 @@ Valores por defecto de una tarea: `isMilestone = false`, `isMandatory = true`, `
 
 `isFinal` es la **tarea final del recorrido** (una por versión, no por fase): la que confirma que la profe ha empezado a trabajar. En la pantalla, al marcar «Tarea final del recorrido» se marcan solas «Hito» y «La valida el equipo» y no se pueden desmarcar; la API lo comprueba igualmente.
 
+## Editar, ordenar y eliminar
+Un borrador se puede cambiar entero. En una versión `publicada` o `reemplazada` solo se corrigen textos y materiales, y el cambio lo ven también las profes que ya la siguen.
+
+**Editar (`PATCH`).** Se envían solo los campos que cambian. `null` solo vale en `description` (la vacía); en el resto, y con campos que no se pueden editar (por ejemplo `order` o `code`), `422`. Lo archivado y las tareas extraordinarias, `404`.
+
+| Método y ruta | Campos | Salida |
+|---|---|---|
+| `PATCH /admin/countries/{id}` | `name`, `isActive` | `200` `Country` · `409 country_exists` |
+| `PATCH /admin/programs/{id}` | `name` | `200` `Program` · `409 program_exists` |
+| `PATCH /admin/phases/{id}` | `name`, en cualquier versión | `200` `Phase` |
+| `PATCH /admin/tasks/{id}` | En un borrador: `name`, `description`, `isMilestone`, `isMandatory`, `requiresValidation`, `isFinal`. En una versión publicada o reemplazada: solo `name` y `description` (repetir el valor actual de los demás no es un error) | `200` `Task` · `409 structural_change_published` · `422 final_task_not_validated` (se comprueba cómo queda la tarea) |
+| `PATCH /admin/materials/{id}` | `title`, `type`, `url`, en cualquier versión. Solo cambia esa versión | `200` `Material` |
+
+**Eliminar (`DELETE`).** Solo en un borrador, donde nadie tiene progreso. Se elimina también lo que hay dentro.
+
+| Método y ruta | Salida |
+|---|---|
+| `DELETE /admin/phases/{id}` · `DELETE /admin/tasks/{id}` · `DELETE /admin/materials/{id}` | `204` sin cuerpo · `409 version_not_draft` |
+
+**Ordenar (`PUT`).** Solo en un borrador. La lista trae todos los ids, en el orden nuevo y sin repetir; las posiciones quedan 1, 2, 3…
+
+| Método y ruta | Entrada | Salida |
+|---|---|---|
+| `PUT /admin/versions/{id}/phase-order` | `{ "phaseIds": [41, 40] }` | `200` con el árbol de la versión · `409 version_not_draft` · `409 order_mismatch` |
+| `PUT /admin/phases/{id}/task-order` | `{ "taskIds": [102, 101] }` | `200` con el árbol de la versión · `409 version_not_draft` · `409 order_mismatch` |
+
 ## Leer el árbol
 `GET /admin/versions/{id}` → `200`:
 
@@ -75,7 +102,7 @@ En un borrador, el árbol trae además `"publishIssues": [{ "code", "message" }]
 Fases y tareas, por `order`. Las tareas extraordinarias (`tarea.profesor_id`) no salen en el árbol de la versión.
 
 ## Publicar
-`POST /admin/versions/{id}/publish` → `200` con la versión (`status: "publicada"`, `publishedAt`).
+`POST /admin/versions/{id}/publish` → `200` con el árbol de la versión, como `GET /admin/versions/{id}` (`status: "publicada"`, `publishedAt`, y `versions` con la anterior ya `reemplazada`).
 
 Antes de publicar se comprueba todo y se devuelven **todos** los problemas a la vez (`409`):
 
@@ -91,13 +118,17 @@ Los ve Sonia en la pantalla de configuración. `{…}` se rellena con el dato re
 
 | Qué hace Sonia | Código | Mensaje |
 |---|---|---|
-| Da de alta un país que ya existe (mismo código o nombre) | `409 country_exists` | «Ya existe un país con ese código o nombre.» |
-| Crea un programa con un nombre que ya existe en ese país | `409 program_exists` | «Ya existe un programa con ese nombre en este país.» |
+| Da de alta un país que ya existe (mismo código o nombre), o le pone el nombre de otro | `409 country_exists` | «Ya existe un país con ese código o nombre.» |
+| Crea o renombra un programa con un nombre que ya existe en ese país | `409 program_exists` | «Ya existe un programa con ese nombre en este país.» |
 | Crea un programa en un país desactivado | `409 country_inactive` | «Este país está desactivado: actívalo antes de crear programas.» |
 | Añade una fase o tarea en una posición ya ocupada | `409 order_taken` | «Ya hay una fase/tarea en la posición {n}.» |
-| Añade una fase, tarea o material a una versión publicada | `409 version_not_draft` | «No se puede cambiar una versión publicada: las profes ya la siguen. Crea una versión nueva para hacer cambios.» |
-| Crea la tarea final del recorrido sin que la valide el equipo (solo llamando a la API sin la pantalla) | `422 final_task_not_validated` | «La tarea final del recorrido es la que confirma que la profe ha empezado a trabajar, así que tiene que validarla el equipo. Marca las casillas "Hito" y "La valida el equipo" en esta tarea para que el recorrido quede bien configurado y se pueda publicar.» |
+| Añade una fase, tarea o material a una versión publicada, o la ordena | `409 version_not_draft` | «No se puede cambiar una versión publicada: las profes ya la siguen. Crea una versión nueva para hacer cambios.» |
+| Crea o edita la tarea final del recorrido sin que la valide el equipo (solo llamando a la API sin la pantalla) | `422 final_task_not_validated` | «La tarea final del recorrido es la que confirma que la profe ha empezado a trabajar, así que tiene que validarla el equipo. Marca las casillas "Hito" y "La valida el equipo" en esta tarea para que el recorrido quede bien configurado y se pueda publicar.» |
+| Cambia algo más que el texto de una tarea en una versión publicada | `409 structural_change_published` | «En una versión publicada solo se corrigen textos y materiales. Para cambiar lo demás, crea una versión nueva.» |
+| Elimina una fase, tarea o material de una versión publicada | `409 version_not_draft` | «En una versión publicada no se elimina: archívalo con un motivo.» |
+| Ordena fases o tareas y, mientras tanto, otra persona ha añadido o quitado alguna | `409 order_mismatch` | «El recorrido ha cambiado mientras lo ordenabas. Vuelve a cargarlo.» |
 | Pulsa «Publicar» en una versión ya publicada | `409 version_not_draft` | «Esta versión ya está publicada. Para cambiarla, crea una versión nueva.» |
+| Pulsa «Publicar» en una versión reemplazada | `409 version_not_draft` | «Esta versión ya no está en uso: la sustituyó otra. Para cambiar el recorrido, crea una versión nueva.» |
 | Publica sin fases | `409 no_phases` | «El programa necesita al menos una fase.» |
 | Publica con una fase sin tareas | `409 empty_phase` | «La fase "{nombre}" no tiene tareas. Añade al menos una antes de publicar.» |
 | Publica sin tarea final del recorrido | `409 missing_final_task` | «Falta la tarea final del recorrido: es la última del proceso y confirma que la profe ha empezado a trabajar (por ejemplo, "Empieza a trabajar"). Márcala antes de publicar.» |
