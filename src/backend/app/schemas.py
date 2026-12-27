@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
 ProgressStatus = Literal["completada", "validada", "rechazada"]
@@ -32,6 +32,8 @@ class JourneyTask(ApiModel):
     is_final: bool
     is_extra: bool
     is_archived: bool
+    # Only for the rules in journey.py: not sent to the frontend.
+    archived_on: date | None = Field(default=None, exclude=True)
     progress_id: int | None
     progress_status: ProgressStatus | None
     completed_at: date | None
@@ -44,6 +46,7 @@ class JourneyPhase(ApiModel):
     name: str
     order: int
     is_archived: bool
+    archived_on: date | None = Field(default=None, exclude=True)
     state: PhaseState = "next"
     started_at: date | None = None
     completed_at: date | None = None

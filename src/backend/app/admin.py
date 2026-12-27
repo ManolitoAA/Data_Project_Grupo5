@@ -51,10 +51,13 @@ ORDER BY g.fecha_real, g.id
 """
 
 PROGRESS_QUERY = """
-SELECT g.id, g.estado AS status, t.requiere_validacion AS requires_validation,
+SELECT g.id, g.estado AS status,
+       (t.archivado_en IS NOT NULL OR f.archivado_en IS NOT NULL) AS is_archived,
+       t.requiere_validacion AS requires_validation,
        t.es_final AS is_final, p.id AS case_id, p.codigo AS teacher_code, p.estado AS case_status
 FROM progreso g
 JOIN tarea t    ON t.id = g.tarea_id
+JOIN fase f     ON f.id = t.fase_id
 JOIN profesor p ON p.id = g.profesor_id
 WHERE g.id = %(progress_id)s
 FOR UPDATE OF g, p
@@ -123,6 +126,12 @@ def find_progress(connection: psycopg.Connection, progress_id: int) -> dict:
 
 
 def ensure_review_is_allowed(progress: dict, decision: str) -> None:
+    if progress["is_archived"]:
+        raise api_error(
+            status.HTTP_409_CONFLICT,
+            "task_archived",
+            "Esta tarea está archivada: ya no hace falta revisarla",
+        )
     if not progress["requires_validation"]:
         raise api_error(
             status.HTTP_409_CONFLICT,

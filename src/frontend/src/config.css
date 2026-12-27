@@ -10,6 +10,7 @@
   gap: var(--space-3);
 }
 .config__title { font-size: 1.4rem; }
+.config__title-row { display: flex; align-items: center; gap: var(--space-2); }
 .config__head--version { justify-content: flex-start; }
 .config__head--version .config-status { font-size: 0.9rem; }
 
@@ -54,6 +55,9 @@
 /* Countries and programs */
 .config-country { display: grid; gap: var(--space-3); }
 .config-country__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* On mobile the button goes under the name, whole */
+.config-country .card__head { flex-wrap: wrap; align-items: center; }
+.config-country .button { white-space: nowrap; }
 .config-country__name { display: flex; align-items: center; gap: var(--space-2); font-size: 1.15rem; }
 .config-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .config-list__row {
@@ -154,6 +158,11 @@
 .config-final { background: #e3eee2; color: var(--color-ok); font-weight: 600; }
 .config-add { justify-self: start; }
 
+/* Archived: folded and in grey, out of the live journey */
+.config-archived { color: var(--color-muted); }
+.config-archived__summary { display: list-item; min-height: var(--tap); padding-block: var(--space-3); font: 600 0.9rem/1.3 var(--font-heading); cursor: pointer; }
+.config-archived__item { border-style: dashed; background: #f6f0e4; }
+
 /* Publish checklist */
 .config-publish { display: grid; gap: var(--space-3); }
 .config-publish .eyebrow { margin-bottom: 0; }
@@ -197,6 +206,8 @@
   font-size: 0.9rem;
 }
 .config-hint { color: var(--color-muted); font-size: 0.85rem; }
+/* What a change will do, before saving it */
+.config-notice { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--color-warn); border-radius: var(--radius-small); background: #f6e7c9; font-size: 0.9rem; }
 
 /* Side panel on desktop, full screen on mobile */
 .config-panel {
@@ -238,6 +249,8 @@
 .config-form--nested { padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
 .config-form .eyebrow { margin-bottom: 0; }
 .field { display: grid; gap: var(--space-1); }
+/* Red is only for errors: the field she is writing in gets a dark border */
+.config-panel .field__input:focus-visible { border-color: var(--color-ink); }
 .config-check-field { display: flex; align-items: flex-start; gap: var(--space-3); }
 .config-check-field input { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 2px; accent-color: var(--color-accent-ink); }
 .config-check-field label { display: grid; gap: 2px; cursor: pointer; }

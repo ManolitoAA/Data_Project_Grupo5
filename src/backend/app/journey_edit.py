@@ -1,7 +1,8 @@
 """Editing, reordering and deleting what a journey already has (issue #42, priority 2).
 
 Contract: docs/api/contrato-admin.md. A draft can change completely. A published or replaced version
-only gets its texts and materials corrected: teachers already follow its structure (ADR-010).
+only gets its texts and materials corrected, and which tasks the team validates: teachers already
+follow its structure (ADR-010).
 Archived items and extra tasks are not part of the journey, so here they do not exist (404).
 """
 
@@ -43,8 +44,8 @@ from app.journey_config import (
 router = APIRouter(prefix="/admin", tags=["configuración"])
 
 STRUCTURAL_CHANGE_MESSAGE = (
-    "En una versión publicada solo se corrigen textos y materiales. "
-    "Para cambiar lo demás, crea una versión nueva."
+    "En una versión publicada solo se corrigen textos y materiales, y si la tarea la valida el "
+    "equipo. Para cambiar lo demás, crea una versión nueva."
 )
 DELETE_PUBLISHED_MESSAGE = (
     "En una versión publicada no se elimina: archívalo con un motivo."
@@ -52,7 +53,8 @@ DELETE_PUBLISHED_MESSAGE = (
 ORDER_MISMATCH_MESSAGE = (
     "El recorrido ha cambiado mientras lo ordenabas. Vuelve a cargarlo."
 )
-TASK_TEXT_FIELDS = {"name", "description"}
+# Validating or not never sends a teacher back: a task waiting for validation already counts as done.
+LIVE_TASK_FIELDS = {"name", "description", "requires_validation"}
 
 # --- Queries ---------------------------------------------------------------------------------
 
@@ -156,11 +158,11 @@ def ensure_can_delete(version_status: str) -> None:
         raise conflict("version_not_draft", DELETE_PUBLISHED_MESSAGE)
 
 
-def ensure_only_texts_change(current: dict, changes: dict) -> None:
+def ensure_structure_stays(current: dict, changes: dict) -> None:
     has_structural_change = any(
         value != current[field]
         for field, value in changes.items()
-        if field not in TASK_TEXT_FIELDS
+        if field not in LIVE_TASK_FIELDS
     )
     if has_structural_change:
         raise conflict("structural_change_published", STRUCTURAL_CHANGE_MESSAGE)
@@ -253,12 +255,12 @@ def update_phase(phase_id: int, changes: PhaseUpdate, connection: Connection) ->
 
 @router.patch("/tasks/{task_id}")
 def update_task(task_id: int, changes: TaskUpdate, connection: Connection) -> Task:
-    """Edita una tarea: entera en un borrador; solo nombre y descripción en una versión publicada."""
+    """Edita una tarea: entera en un borrador; en una publicada, sus textos y si la valida el equipo."""
     query = TASK_QUERY + LOCK_TO_EDIT.format(row="t")
     current = find_or_404(connection, query, task_id, "task_not_found")
     new_values = changes.model_dump(exclude_unset=True)
     if current["version_status"] != "borrador":
-        ensure_only_texts_change(current, new_values)
+        ensure_structure_stays(current, new_values)
     params = {**current, **new_values}
     result = TaskUpdate(**{field: params[field] for field in TaskUpdate.model_fields})
     if not is_final_task_validated(result):

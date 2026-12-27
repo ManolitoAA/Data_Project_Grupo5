@@ -102,6 +102,7 @@ class Material(ApiModel):
     type: MaterialType
     url: str
     archived_at: datetime | None
+    archive_reason: str | None = None
 
 
 class MaterialCreate(ApiModel):
@@ -126,6 +127,7 @@ class Task(ApiModel):
     requires_validation: bool
     is_final: bool
     archived_at: datetime | None
+    archive_reason: str | None = None
     is_new: bool
     materials: list[Material] = Field(default_factory=list)
 
@@ -158,6 +160,7 @@ class Phase(ApiModel):
     name: str
     order: int
     archived_at: datetime | None
+    archive_reason: str | None = None
     tasks: list[Task] = Field(default_factory=list)
 
 

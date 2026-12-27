@@ -10,6 +10,7 @@ from typing import Annotated
 import psycopg
 from fastapi import APIRouter, HTTPException, Query, status
 
+from app.affected_teachers import fetch_pending_cases, fetch_pending_copies
 from app.config_schemas import (
     Country,
     CountryCreate,
@@ -28,6 +29,7 @@ from app.config_schemas import (
 )
 from app.database import Connection
 from app.errors import api_error
+from app.news import create_news
 
 router = APIRouter(prefix="/admin", tags=["configuración"])
 
@@ -146,7 +148,8 @@ WHERE v.id = %(version_id)s
 """
 
 PHASES_QUERY = """
-SELECT id, nombre AS name, orden AS "order", archivado_en AS archived_at
+SELECT id, nombre AS name, orden AS "order", archivado_en AS archived_at,
+       motivo_archivo AS archive_reason
 FROM fase
 WHERE programa_version_id = %(version_id)s
 ORDER BY orden
@@ -157,7 +160,8 @@ TASKS_QUERY = """
 SELECT t.id, t.fase_id AS phase_id, t.nombre AS name, t.descripcion AS description,
        t.orden AS "order", t.es_hito AS is_milestone, t.obligatoria AS is_mandatory,
        t.requiere_validacion AS requires_validation, t.es_final AS is_final,
-       t.archivado_en AS archived_at, (v.numero > 1 AND t.origen_id IS NULL) AS is_new
+       t.archivado_en AS archived_at, t.motivo_archivo AS archive_reason,
+       (v.numero > 1 AND t.origen_id IS NULL) AS is_new
 FROM tarea t
 JOIN fase f             ON f.id = t.fase_id
 JOIN programa_version v ON v.id = f.programa_version_id
@@ -167,7 +171,7 @@ ORDER BY f.orden, t.orden
 
 MATERIAL_COLUMNS = (
     "id, tarea_id AS task_id, titulo AS title, tipo AS type, ruta_gcs AS url, "
-    "archivado_en AS archived_at"
+    "archivado_en AS archived_at, motivo_archivo AS archive_reason"
 )
 
 # The version a live phase or task belongs to. FOR SHARE waits for a publish in progress
@@ -180,7 +184,7 @@ FOR SHARE OF v
 """
 
 TASK_VERSION_QUERY = """
-SELECT t.id, v.id AS version_id, v.estado AS version_status
+SELECT t.id, t.nombre AS name, f.id AS phase_id, v.id AS version_id, v.estado AS version_status
 FROM tarea t
 JOIN fase f             ON f.id = t.fase_id
 JOIN programa_version v ON v.id = f.programa_version_id
@@ -306,13 +310,21 @@ def load_version_tree(connection: psycopg.Connection, version_id: int) -> Versio
     )
 
 
-def find_draft_parent(
+def find_live_parent(
     connection: psycopg.Connection, query: str, parent_id: int, code: str
 ) -> dict:
-    """The phase or task to add to: not archived, and its version still a draft."""
+    """The phase or task to add to, not archived."""
     parent = connection.execute(query, {"id": parent_id}).fetchone()
     if parent is None:
         raise not_found(code)
+    return parent
+
+
+def find_draft_parent(
+    connection: psycopg.Connection, query: str, parent_id: int, code: str
+) -> dict:
+    """Like find_live_parent, and its version still a draft."""
+    parent = find_live_parent(connection, query, parent_id, code)
     ensure_draft(parent["version_status"])
     return parent
 
@@ -459,14 +471,36 @@ def add_task(phase_id: int, task: TaskCreate, connection: Connection) -> Task:
 def add_material(
     task_id: int, material: MaterialCreate, connection: Connection
 ) -> Material:
-    """Añade un material (enlace) a una tarea de una versión en borrador."""
-    find_draft_parent(connection, TASK_VERSION_QUERY, task_id, "task_not_found")
+    """Añade un material (enlace) a una tarea. Si ya hay profes en la versión, avisa a las que no la han hecho."""
+    task = find_live_parent(connection, TASK_VERSION_QUERY, task_id, "task_not_found")
+    added = insert_material(connection, task_id, material)
+    if task["version_status"] != "borrador":
+        for copy in fetch_pending_copies(connection, [task_id]):
+            insert_material(connection, copy["id"], material)
+        announce_new_material(connection, task)
+    return added
+
+
+def insert_material(
+    connection: psycopg.Connection, task_id: int, material: MaterialCreate
+) -> Material:
     params = {
         "task_id": task_id,
         "uploaded_by": DEMO_STAFF_USER_ID,
         **material.model_dump(),
     }
     return Material(**connection.execute(INSERT_MATERIAL, params).fetchone())
+
+
+def announce_new_material(connection: psycopg.Connection, task: dict) -> None:
+    create_news(
+        connection,
+        fetch_pending_cases(connection, task["phase_id"], task["id"]),
+        "alta",
+        f"Hay un material nuevo en «{task['name']}».",
+        DEMO_STAFF_USER_ID,
+        task_id=task["id"],
+    )
 
 
 @router.post("/versions/{version_id}/publish")

@@ -3,7 +3,14 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import admin, journey_config, journey_edit, teachers
+from app import (
+    admin,
+    journey_changes,
+    journey_config,
+    journey_edit,
+    news,
+    teachers,
+)
 from app.database import Connection
 
 app = FastAPI(
@@ -28,6 +35,8 @@ app.include_router(teachers.router)
 app.include_router(admin.router)
 app.include_router(journey_config.router)
 app.include_router(journey_edit.router)
+app.include_router(journey_changes.router)
+app.include_router(news.router)
 
 
 @app.get("/health", tags=["sistema"])

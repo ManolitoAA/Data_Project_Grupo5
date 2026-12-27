@@ -36,11 +36,13 @@ Opción **B**:
 1. **`programa_version`**: cada programa tiene versiones numeradas. Como mucho una en `borrador` y una `publicada` a la vez (índices únicos parciales). Al publicar una nueva, la anterior pasa a `reemplazada`.
 2. **`fase` cuelga de la versión**, no del programa. El borrador solo lo ve el equipo.
 3. **Cada caso sigue su versión**: `profesor.programa_version_id`, asignada al crear el caso con la versión publicada vigente. Una clave foránea compuesta obliga a que la versión sea del mismo programa que el caso.
-4. **Una versión publicada no cambia de estructura**. Sí se corrigen sus textos (nombre de fases y tareas, descripción) y sus materiales, y lo ven también las profes que ya la siguen. Los cambios estructurales se preparan en una versión nueva y valen para las profes que empiecen después.
+4. **Una versión publicada no cambia de estructura**. Sí se corrigen sus textos (nombre de fases y tareas, descripción) y sus materiales, y lo ven también las profes que ya la siguen. También se puede cambiar si una tarea la valida el equipo: no mueve a nadie de fase, porque una tarea hecha y sin validar ya cuenta; solo cambia la cola de validación. En la tarea final no se puede quitar. Los cambios estructurales se preparan en una versión nueva y valen para las profes que empiecen después.
 5. **Tarea extraordinaria** (`tarea.profesor_id`): una tarea para un solo caso, que aparece en su fase actual y nunca reabre una fase cerrada. Lo masivo (por programa, país o todas) crea una tarea por caso afectado. No puede ser `es_final`.
 6. **`tarea.origen_id`**: apunta a la tarea original cuando se copia una versión. Las estadísticas por tarea agrupan por `coalesce(origen_id, id)`.
 7. **Archivar en vez de borrar** (`archivado_en` y `motivo_archivo` en `fase`, `tarea` y `material`). Sustituye a la columna `activo` que el ADR-005 puso en `fase` y `tarea`. Solo se borra de verdad en un borrador, donde nadie tiene progreso.
-8. **`novedad`**: un aviso corto para cada caso al que afecta un cambio (alta, archivo o extraordinaria), con quién lo hizo y cuándo.
+   - Lo archivado se puede recuperar. A quien ya había pasado de esa fase, lo obligatorio le llega como tarea extraordinaria, copiada con su `origen_id`, para que nadie vuelva atrás; lo opcional no, porque ya no le hace falta. A quien ya trabaja no le aparece nada.
+   - Archivar la tarea final obliga a elegir la nueva en el mismo paso, y solo entre las que ninguna profe en curso ha hecho: si no, alguna pasaría a haber terminado sin que el equipo lo confirme.
+8. **`novedad`**: un aviso corto para cada caso al que afecta un cambio (alta, archivo o extraordinaria), con quién lo hizo y cuándo. `leida_en` guarda cuándo pulsó la profe «Entendido»; las leídas se conservan.
 
 ## Consecuencias
 - Positivas:
@@ -51,6 +53,8 @@ Opción **B**:
   - Todas las consultas del recorrido pasan por `profesor.programa_version_id` (#13).
   - Copiar una versión duplica sus filas de `fase`, `tarea` y `material`. A esta escala (3 programas, decenas de tareas) no importa.
   - Corregir un material de una versión publicada solo cambia esa versión.
+  - Las copias extraordinarias de una tarea recuperada son independientes: reciben los materiales que se añaden, archivan o recuperan después, pero no las correcciones de texto o de enlace de la original, ni el cambio de «La valida el equipo».
+  - Si el equipo deshace la validación de la tarea final, la profe deja de estar `trabajando` y lo obligatorio que se recuperó mientras tanto le sale pendiente en su fase original.
   - Mientras no haya migraciones versionadas (⏳ en `AGENTS.md`), cambiar el esquema obliga a recrear la BBDD local.
 - Qué tendría que pasar para revisarla: que Sonia necesite cambiar el recorrido de todas las profes en curso a menudo (las versiones dejarían de aportar) o que haya recorridos por perfil (programa + situación).
 
