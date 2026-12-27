@@ -13,10 +13,10 @@ const currentPhaseOf = (teacher) => teacher.phases.find((phase) => phase.id === 
 const countPaces = (rows) => Object.fromEntries(PACES.map((pace) => [pace, rows.filter((row) => row.pace === pace).length]))
 
 function toRow(teacher) {
-  const { teacherCode, program, status, daysInCurrentPhase, progressPercent, pace, slowTaskName } = teacher
+  const { teacherCode, programId, program, country, status, daysInCurrentPhase, progressPercent, pace, slowTaskName } = teacher
   const { id, name, order } = currentPhaseOf(teacher)
   return {
-    teacherCode, program, status, phaseId: id, phaseName: name, phaseOrder: order,
+    teacherCode, programId, program, country, status, phaseId: id, phaseName: name, phaseOrder: order,
     daysInPhase: daysInCurrentPhase, progressPercent, pace, slowTaskName,
   }
 }
@@ -25,7 +25,9 @@ function pendingOf(teacher) {
   return teacher.phases.flatMap((phase) => phase.tasks.filter(isPending).map((task) => ({
     progressId: task.progressId,
     teacherCode: teacher.teacherCode,
+    programId: teacher.programId,
     program: teacher.program,
+    country: teacher.country,
     phaseName: phase.name,
     taskName: task.name,
     submittedAt: task.completedAt,
@@ -38,7 +40,7 @@ export function getOverview() {
     counts: countPaces(rows),
     teachers: rows,
     distribution: publishedPhases.map((phase) => {
-      const here = rows.filter((row) => row.program === phase.program && row.phaseOrder === phase.order)
+      const here = rows.filter((row) => row.programId === phase.programId && row.phaseOrder === phase.order)
       return { ...phase, teachers: here.length, counts: countPaces(here) }
     }),
     pendingValidations: teachers.flatMap(pendingOf).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt)),

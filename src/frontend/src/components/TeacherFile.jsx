@@ -4,7 +4,7 @@ import ProgressBar from './ProgressBar.jsx'
 import TeacherHistory from './TeacherHistory.jsx'
 import TrafficLight from './TrafficLight.jsx'
 import { CAN_ADD_EXTRA_TASKS } from '../api.js'
-import { formatDate, plural } from '../team.js'
+import { countryName, formatDate, plural } from '../team.js'
 
 function Pace({ teacher }) {
   if (teacher.status === 'trabajando') return <p className="status__pace status__pace--on_track">Ya trabaja en Irlanda. Recorrido completado.</p>
@@ -62,7 +62,7 @@ export default function TeacherFile({ teacher, isBusy, hasFocus, onReview, onAdd
       <button type="button" className="button button--ghost file__back" onClick={onClose}>← Volver a la lista</button>
       <div>
         <h2 id="file-name" className="file__name" ref={headingRef} tabIndex={-1}>{teacher.teacherCode}</h2>
-        <p className="hint">{teacher.program}</p>
+        <p className="hint">{teacher.program} · {countryName(teacher.country)}</p>
       </div>
       <Pace teacher={teacher} />
       <ProgressBar percent={teacher.progressPercent} />

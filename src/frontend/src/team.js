@@ -1,5 +1,5 @@
 // Rules of the team view, without React so they can be tested with `npm test`.
-export const ALL_PROGRAMS = ''
+export const ALL = ''
 export const PACES = ['stalled', 'slow', 'on_track']
 // `null`: the case is paused or its tasks have too little history to compare (ADR-012).
 const URGENCY = [...PACES, null]
@@ -22,8 +22,20 @@ export function describeWait(isoDate, now = new Date()) {
   return days <= 0 ? 'enviada hoy' : `en espera ${plural(days, 'día', 'días')}`
 }
 
-export function inProgram(items, program) {
-  return program === ALL_PROGRAMS ? items : items.filter((item) => item.program === program)
+// Programs are matched by id: the same name ("Primaria") can exist in several countries.
+export function inScope(items, { country = ALL, programId = ALL }) {
+  return items.filter((item) => (country === ALL || item.country === country) && (programId === ALL || item.programId === programId))
+}
+
+export function listPrograms(distribution) {
+  const programs = distribution.map(({ programId, program, country }) => [programId, { id: programId, name: program, country }])
+  return [...new Map(programs).values()]
+}
+
+const countryNames = new Intl.DisplayNames('es', { type: 'region' })
+
+export function countryName(code) {
+  return countryNames.of(code)
 }
 
 // Phases are matched by position: a teacher on an older version of the program has other phase ids (ADR-010).
@@ -31,19 +43,19 @@ export function findTeachers(teachers, { pace, phase, search = '' }) {
   const text = search.trim().toLowerCase()
   return teachers
     .filter((teacher) => (!pace || teacher.pace === pace)
-      && (!phase || (teacher.program === phase.program && teacher.phaseOrder === phase.order))
+      && (!phase || (teacher.programId === phase.programId && teacher.phaseOrder === phase.order))
       && teacher.teacherCode.toLowerCase().includes(text))
     .sort((a, b) => URGENCY.indexOf(a.pace) - URGENCY.indexOf(b.pace) || b.daysInPhase - a.daysInPhase)
 }
 
 export function summarize(distribution) {
-  return [...new Set(distribution.map((phase) => phase.program))].map((name) => {
-    const phases = inProgram(distribution, name).map((phase) => {
+  return listPrograms(distribution).map((program) => {
+    const phases = inScope(distribution, { programId: program.id }).map((phase) => {
       const withPace = PACES.map((pace) => ({ pace, count: phase.counts[pace] }))
       const unknown = phase.teachers - withPace.reduce((sum, { count }) => sum + count, 0)
       return { ...phase, paces: [...withPace, { pace: null, count: unknown }].filter(({ count }) => count > 0) }
     })
-    return { name, phases, total: phases.reduce((sum, phase) => sum + phase.teachers, 0) }
+    return { ...program, phases, total: phases.reduce((sum, phase) => sum + phase.teachers, 0) }
   })
 }
 

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as mock from './mocks/team.js'
-import { contactsInPhase, describeWait, findTeachers, findWorstPhase, phaseHistory, summarize } from './team.js'
+import { contactsInPhase, describeWait, findTeachers, findWorstPhase, inScope, listPrograms, phaseHistory, summarize } from './team.js'
 
 const teachers = [
-  { teacherCode: 'PN-AAA', program: 'Primaria', phaseOrder: 1, pace: 'on_track', daysInPhase: 5 },
-  { teacherCode: 'PN-BBB', program: 'Primaria', phaseOrder: 1, pace: 'stalled', daysInPhase: 40 },
-  { teacherCode: 'PN-CCC', program: 'Primaria', phaseOrder: 2, pace: null, daysInPhase: 90 },
-  { teacherCode: 'PN-DDD', program: 'Crèche', phaseOrder: 1, pace: 'stalled', daysInPhase: 60 },
+  { teacherCode: 'PN-AAA', programId: 2, program: 'Primaria', country: 'IE', phaseOrder: 1, pace: 'on_track', daysInPhase: 5 },
+  { teacherCode: 'PN-BBB', programId: 2, program: 'Primaria', country: 'IE', phaseOrder: 1, pace: 'stalled', daysInPhase: 40 },
+  { teacherCode: 'PN-CCC', programId: 2, program: 'Primaria', country: 'IE', phaseOrder: 2, pace: null, daysInPhase: 90 },
+  { teacherCode: 'PN-DDD', programId: 1, program: 'Crèche', country: 'IE', phaseOrder: 1, pace: 'stalled', daysInPhase: 60 },
 ]
 const codes = (list) => list.map((teacher) => teacher.teacherCode)
 
@@ -23,15 +23,27 @@ test('the queue says how many days a task has been waiting for the team', () => 
 })
 
 test('pace, phase and search filters combine', () => {
-  const phase = { program: 'Primaria', order: 1 }
+  const phase = { programId: 2, program: 'Primaria', country: 'IE', order: 1 }
   assert.deepEqual(codes(findTeachers(teachers, { pace: 'stalled', phase })), ['PN-BBB'])
   assert.deepEqual(codes(findTeachers(teachers, { search: ' pn-c ' })), ['PN-CCC'])
 })
 
+test('programs with the same name in two countries are never mixed', () => {
+  const irish = { programId: 2, program: 'Primaria', country: 'IE', order: 1, phaseOrder: 1, teachers: 3, counts: { on_track: 0, slow: 0, stalled: 0 } }
+  const finnish = { ...irish, programId: 27, country: 'FI', teachers: 1 }
+  const both = [irish, finnish]
+  assert.deepEqual(listPrograms(both).map(({ id }) => id), [2, 27])
+  assert.deepEqual(summarize(both).map(({ total }) => total), [3, 1])
+  assert.deepEqual(inScope(both, {}), both)
+  assert.deepEqual(inScope(both, { country: 'FI' }), [finnish])
+  assert.deepEqual(inScope(both, { country: 'IE', programId: 2 }), [irish])
+  assert.equal(findTeachers([{ ...irish, teacherCode: 'PN-IE' }, { ...finnish, teacherCode: 'PN-FI' }], { phase: finnish })[0].teacherCode, 'PN-FI')
+})
+
 test('the summary counts teachers without colour and finds the worst phase', () => {
   const distribution = [
-    { program: 'Primaria', order: 1, phaseName: 'Uno', teachers: 5, counts: { on_track: 2, slow: 0, stalled: 1 } },
-    { program: 'Primaria', order: 2, phaseName: 'Dos', teachers: 0, counts: { on_track: 0, slow: 0, stalled: 0 } },
+    { programId: 2, program: 'Primaria', country: 'IE', order: 1, phaseName: 'Uno', teachers: 5, counts: { on_track: 2, slow: 0, stalled: 1 } },
+    { programId: 2, program: 'Primaria', country: 'IE', order: 2, phaseName: 'Dos', teachers: 0, counts: { on_track: 0, slow: 0, stalled: 0 } },
   ]
   const [primaria] = summarize(distribution)
   assert.equal(primaria.total, 5)

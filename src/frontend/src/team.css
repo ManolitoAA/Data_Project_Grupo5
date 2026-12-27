@@ -31,7 +31,10 @@ a.sections__button { display: grid; place-items: center; }
 .sections__button:hover { color: var(--color-ink); }
 .sections__button[aria-current] { background: #f3e6f1; color: var(--color-ink); }
 
-.tabs { display: flex; gap: 6px; }
+.scope { display: grid; gap: var(--space-3); }
+.country { display: flex; align-items: center; gap: var(--space-3); }
+.country__select { flex: 1; min-height: var(--tap); padding-block: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .tabs__button {
   flex: 1 1 auto;
   min-height: var(--tap);
@@ -214,11 +217,13 @@ a.sections__button { display: grid; place-items: center; }
 /* ---------- Phones: list or file, never both ---------- */
 @media (max-width: 1023px) {
   .team:not(.team--file-open) .team__file { display: none; }
-  .team--file-open .team__list, .team--file-open .tabs, .team--file-open .counts { display: none; }
+  .team--file-open .team__list, .team--file-open .scope, .team--file-open .counts { display: none; }
 }
 @media (min-width: 768px) {
   .sections { order: 0; width: auto; }
   .sections__button { flex: none; padding: 0 18px; }
+  .scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+  .country__select { flex: none; width: auto; }
   .tabs { gap: var(--space-2); }
   .tabs__button { flex: none; padding: 0 var(--space-4); }
   .counts { gap: var(--space-4); }

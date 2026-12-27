@@ -2,7 +2,7 @@ import { findWorstPhase, plural, summarize } from '../team.js'
 
 const PACE_LABELS = { stalled: 'paradas', slow: 'más lentas', on_track: 'normal', null: 'sin semáforo' }
 
-function WorstPhase({ phase, isSingleProgram, onSelect }) {
+function WorstPhase({ phase, isSingleProgram, describeProgram, onSelect }) {
   if (!phase) return <section className="card headline"><h2 className="headline__title">Ninguna profe está parada</h2></section>
   const isOne = phase.counts.stalled === 1
   return (
@@ -10,7 +10,7 @@ function WorstPhase({ phase, isSingleProgram, onSelect }) {
       <div>
         <h2 className="headline__title">Donde más se atascan: {phase.phaseName}</h2>
         <p>
-          {!isSingleProgram && `En ${phase.program}, `}
+          {!isSingleProgram && `En ${describeProgram(phase)}, `}
           <strong>{phase.counts.stalled} de {phase.teachers}</strong> profes de esta fase {isOne ? 'está parada' : 'están paradas'}.
         </p>
       </div>
@@ -46,13 +46,13 @@ function PhaseBar({ phase, longest, onSelect }) {
 }
 
 // Aggregated data only: no names or codes of teachers here.
-export default function TeamSummary({ distribution, teachers, onSelect }) {
+export default function TeamSummary({ distribution, teachers, describeProgram, onSelect }) {
   const summary = summarize(distribution)
   const longest = Math.max(1, ...summary.flatMap((program) => program.phases.map((phase) => phase.teachers)))
   const unknownCount = teachers.filter((teacher) => teacher.pace === null).length
   return (
     <>
-      <WorstPhase phase={findWorstPhase(distribution)} isSingleProgram={summary.length === 1} onSelect={onSelect} />
+      <WorstPhase phase={findWorstPhase(distribution)} isSingleProgram={summary.length === 1} describeProgram={describeProgram} onSelect={onSelect} />
       {unknownCount > 0 && (
         <p className="legend">
           <span className="pace-dot pace-fill--unknown" aria-hidden="true" />
@@ -61,9 +61,9 @@ export default function TeamSummary({ distribution, teachers, onSelect }) {
       )}
       <div className={`journeys ${summary.length === 1 ? 'journeys--one' : ''}`}>
         {summary.map((program) => (
-          <section key={program.name} className="card">
+          <section key={program.id} className="card">
             <div className="card__head">
-              <h2 className="journeys__title">{program.name}</h2>
+              <h2 className="journeys__title">{describeProgram({ program: program.name, country: program.country })}</h2>
               <p className="hint">{plural(program.total, 'profe', 'profes')}</p>
             </div>
             <ol className="journeys__phases">

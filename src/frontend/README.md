@@ -32,6 +32,10 @@ Todo el acceso a datos pasa por `src/api.js`. Con `VITE_API_URL` vacío (ver `.e
 
 Los datos de la vista del equipo (`src/mocks/team.json`) son una muestra de 36 profes: respuestas reales de la API sobre `db/seed.sql` a 27/12/2026. Las tareas pendientes y la rechazada están añadidas a mano, porque el seed no tiene ninguna. `src/mocks/team.js` las sirve con la forma de la API, pero no recalcula la fase actual ni el semáforo.
 
+### País y programa
+
+El panel identifica cada programa por su `programId`, porque «Primaria» puede existir en varios países. El selector de país solo aparece cuando hay más de uno; con los mocks solo está Irlanda. Al elegir un país salen sus programas. El nombre del país lo pone el navegador a partir del código (`IE`).
+
 ### Endpoints que usa la vista del equipo
 
 El contrato está en `docs/arquitectura/Contrato API.md`.

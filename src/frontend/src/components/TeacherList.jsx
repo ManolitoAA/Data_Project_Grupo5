@@ -4,7 +4,7 @@ import { findTeachers, plural } from '../team.js'
 
 const PAGE_SIZE = 10
 
-export default function TeacherList({ teachers, filter, filterLabel, openTeacherCode, onOpen, onClearFilter }) {
+export default function TeacherList({ teachers, describeProgram, filter, filterLabel, openTeacherCode, onOpen, onClearFilter }) {
   const [search, setSearch] = useState('')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const found = findTeachers(teachers, { ...filter, search })
@@ -43,7 +43,7 @@ export default function TeacherList({ teachers, filter, filterLabel, openTeacher
             >
               <span className="person__name">{teacher.teacherCode}</span>
               <span className="person__days">{teacher.daysInPhase !== null && plural(teacher.daysInPhase, 'día', 'días')}</span>
-              <span className="person__meta">{[teacher.program, teacher.phaseName].filter(Boolean).join(' · ')}</span>
+              <span className="person__meta">{[describeProgram(teacher), teacher.phaseName].filter(Boolean).join(' · ')}</span>
               {teacher.status === 'pausada' ? <span className="traffic traffic--unknown">En pausa</span> : <TrafficLight pace={teacher.pace} />}
               {teacher.slowTaskName && <span className="person__tag"><span className="tag tag--slow">Tarea lenta: {teacher.slowTaskName}</span></span>}
             </button>

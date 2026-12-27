@@ -5,7 +5,7 @@ import TeacherFile from './components/TeacherFile.jsx'
 import TeacherList from './components/TeacherList.jsx'
 import TeamSummary from './components/TeamSummary.jsx'
 import ValidationQueue from './components/ValidationQueue.jsx'
-import { ALL_PROGRAMS, findTeachers, inProgram } from './team.js'
+import { ALL, countryName, findTeachers, inScope, listPrograms } from './team.js'
 import './team.css'
 
 const VIEWS = [{ id: 'teachers', label: 'Profes' }, { id: 'summary', label: 'Resumen' }]
@@ -42,12 +42,24 @@ function useMediaQuery(query) {
 function ProgramTabs({ programs, selected, onSelect }) {
   return (
     <div className="tabs" role="group" aria-label="Filtrar por programa">
-      {[ALL_PROGRAMS, ...programs].map((name) => (
-        <button key={name} type="button" className="tabs__button" aria-pressed={name === selected} onClick={() => onSelect(name)}>
-          {name || 'Todos'}
+      {[{ id: ALL, name: 'Todos' }, ...programs].map(({ id, name }) => (
+        <button key={id} type="button" className="tabs__button" aria-pressed={id === selected} onClick={() => onSelect(id)}>
+          {name}
         </button>
       ))}
     </div>
+  )
+}
+
+function CountrySelect({ countries, selected, onSelect }) {
+  return (
+    <label className="country">
+      <span className="field__label">País</span>
+      <select className="field__input country__select" value={selected} onChange={(event) => onSelect(event.target.value)}>
+        <option value={ALL}>Todos los países</option>
+        {countries.map((code) => <option key={code} value={code}>{countryName(code)}</option>)}
+      </select>
+    </label>
   )
 }
 
@@ -74,7 +86,8 @@ function Notice({ notice, errorMessage, onCloseError }) {
 
 export default function AdminPanel() {
   const [view, setView] = useState('teachers')
-  const [program, setProgram] = useState(ALL_PROGRAMS)
+  const [country, setCountry] = useState(ALL)
+  const [programId, setProgramId] = useState(ALL)
   const [filter, setFilter] = useState(NO_FILTER)
   // What the user opened: { teacherCode, isFromQueue }. Without it, wide screens suggest a teacher.
   const [opened, setOpened] = useState(readOpenedFromUrl)
@@ -105,8 +118,9 @@ export default function AdminPanel() {
     return () => clearTimeout(timer)
   }, [notice])
 
-  const teachers = inProgram(overview?.teachers ?? [], program)
-  const queue = inProgram(overview?.pendingValidations ?? [], program)
+  const scope = { country, programId }
+  const teachers = inScope(overview?.teachers ?? [], scope)
+  const queue = inScope(overview?.pendingValidations ?? [], scope)
   const isFiltered = Boolean(filter.pace || filter.phase)
   const firstPending = isFiltered ? null : queue[0]
   const suggested = isWide
@@ -142,8 +156,9 @@ export default function AdminPanel() {
     }
   }, [opened, isWide])
 
-  function selectProgram(newProgram) {
-    setProgram(newProgram)
+  function selectScope(newCountry, newProgramId) {
+    setCountry(newCountry)
+    setProgramId(newProgramId)
     setFilter(NO_FILTER)
     setOpened(null)
   }
@@ -197,8 +212,12 @@ export default function AdminPanel() {
     if (await save(() => addExtraTask(file.teacher.teacherCode, extraTask))) setNotice({ text: 'Tarea extra añadida.' })
   }
 
-  const programs = [...new Set(overview?.distribution.map((phase) => phase.program))]
-  const filterLabel = [PACE_LABELS[filter.pace], filter.phase && `${filter.phase.phaseName} (${filter.phase.program})`].filter(Boolean).join(' · ')
+  const programs = listPrograms(overview?.distribution ?? [])
+  const countries = [...new Set(programs.map((program) => program.country))]
+  const isMixingCountries = countries.length > 1 && country === ALL
+  // Two countries can share a program name, so the country goes next to it when both are on screen.
+  const describeProgram = (item) => (isMixingCountries ? `${item.program} (${countryName(item.country)})` : item.program)
+  const filterLabel = [PACE_LABELS[filter.pace], filter.phase && `${filter.phase.phaseName} · ${describeProgram(filter.phase)}`].filter(Boolean).join(' · ')
   const isFileOpen = view === 'teachers' && Boolean(opened)
 
   return (
@@ -220,13 +239,19 @@ export default function AdminPanel() {
       {overview && (
         <main className={`team ${isFileOpen ? 'team--file-open' : ''}`}>
           <h1 className="visually-hidden">{view === 'summary' ? 'Resumen' : 'Profes'}</h1>
-          <ProgramTabs programs={programs} selected={program} onSelect={selectProgram} />
+          <div className="scope">
+            {countries.length > 1 && <CountrySelect countries={countries} selected={country} onSelect={(code) => selectScope(code, ALL)} />}
+            {!isMixingCountries && (
+              <ProgramTabs programs={inScope(programs, { country })} selected={programId} onSelect={(id) => selectScope(country, id)} />
+            )}
+          </div>
           {view === 'summary' ? (
             <>
               <PaceCounts teachers={teachers} onSelect={(pace) => showInList({ pace })} />
               <TeamSummary
-                distribution={inProgram(overview.distribution, program)}
+                distribution={inScope(overview.distribution, scope)}
                 teachers={teachers}
+                describeProgram={describeProgram}
                 onSelect={showInList}
               />
             </>
@@ -241,10 +266,11 @@ export default function AdminPanel() {
                         Pendientes de validar <span className="badge">{queue.length}</span>
                       </button>
                     )
-                    : <ValidationQueue items={queue} openTeacherCode={teacherCode} onOpen={(code) => setOpened({ teacherCode: code, isFromQueue: true })} />}
+                    : <ValidationQueue items={queue} describeProgram={describeProgram} openTeacherCode={teacherCode} onOpen={(code) => setOpened({ teacherCode: code, isFromQueue: true })} />}
                   <TeacherList
-                    key={`${program}-${filter.pace}-${filter.phase?.program}-${filter.phase?.order}`}
+                    key={`${country}-${programId}-${filter.pace}-${filter.phase?.programId}-${filter.phase?.order}`}
                     teachers={teachers}
+                    describeProgram={describeProgram}
                     filter={filter}
                     filterLabel={filterLabel}
                     openTeacherCode={teacherCode}
