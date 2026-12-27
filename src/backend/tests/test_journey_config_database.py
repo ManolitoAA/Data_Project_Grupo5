@@ -168,17 +168,12 @@ def test_publish_reports_every_problem_at_once(client: TestClient) -> None:
     assert error_codes(response) == ["empty_phase", "empty_phase", "missing_final_task"]
 
 
-def first_task_of(client: TestClient, version_id: int) -> dict:
-    return client.get(f"/admin/versions/{version_id}").json()["phases"][0]["tasks"][0]
-
-
 def test_published_version_cannot_change(
     client: TestClient, database: psycopg.Connection
 ) -> None:
     version_id = find_one(database, PUBLISHED_VERSION)["id"]
     tree = client.get(f"/admin/versions/{version_id}").json()
     phase_id = tree["phases"][0]["id"]
-    task_id = first_task_of(client, version_id)["id"]
 
     phase = client.post(
         f"/admin/versions/{version_id}/phases", json={"name": "X", "order": 99}
@@ -186,13 +181,9 @@ def test_published_version_cannot_change(
     task = client.post(
         f"/admin/phases/{phase_id}/tasks", json={"name": "X", "order": 99}
     )
-    material = client.post(
-        f"/admin/tasks/{task_id}/materials",
-        json={"title": "X", "type": "pdf", "url": "https://x.es"},
-    )
     publish = client.post(f"/admin/versions/{version_id}/publish")
 
-    for response in (phase, task, material, publish):
+    for response in (phase, task, publish):
         assert response.status_code == 409
         assert error_codes(response) == ["version_not_draft"]
     assert publish.json()["detail"][0]["message"].startswith(

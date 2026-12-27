@@ -2,6 +2,32 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 27/12/2026 · Archivar, recuperar y novedades (#42, prioridad 2, PR 3b)
+
+**Hecho**
+- Esquema: `novedad.leida_en` (cuándo pulsó la profe «Entendido»). En los datos simulados, una de cada tres novedades de archivo ya está leída. Hay que recrear la BBDD local.
+- API: archivar y recuperar fases, tareas y materiales (`journey_changes.py`), novedades de la profe (`news.py`) y añadir materiales a una versión publicada, con aviso a quien no ha hecho la tarea.
+- Pantalla: «Archivar» con motivo en las versiones publicadas y reemplazadas, desplegable para elegir la nueva tarea final, «Avisadas N profes» al terminar y lo archivado plegado en gris con «Recuperar».
+- Revisión de UX: antes de archivar se ve a cuántas profes afecta, «La valida el equipo» se puede cambiar en una versión publicada (con aviso de cuántas entran o salen de la cola), etiqueta «Opcional», lápiz junto al título, «Eliminar» con palabra y el rojo solo para errores.
+- 54 tests nuevos (5 sin BBDD y 49 con el seed). Probamos la pantalla en el navegador contra la API real, en escritorio y en móvil, y también con los datos de prueba.
+
+**Decisiones y porqué**
+- Lo hecho se conserva y lo pendiente desaparece: la profe no pierde su historial ni ve trámites que ya no hacen falta.
+- Los días de la fase nueva cuentan desde que se archivó lo que la frenaba; si no, aparecería como parada desde hace semanas nada más entrar.
+- Al recuperar algo obligatorio, quien ya pasó de esa fase lo recibe como tarea extraordinaria en su fase actual, sin volver atrás. Lo opcional no le llega, y a quien ya trabaja no le aparece nada: lo anterior a su situación actual ya no le hace falta.
+- «La valida el equipo» deja de estar bloqueada en las versiones publicadas: es una herramienta de trabajo del equipo y cambiarla no mueve a nadie de fase.
+- La nueva tarea final se elige en el mismo paso y solo entre las que ninguna profe en curso ha hecho. En Crèche hoy no hay ninguna: la pantalla propone crear una versión nueva.
+
+**Problemas y cómo los resolvimos**
+- Al recuperar una fase, los días de la fase actual daban un salto porque se perdía la fecha de archivo. Ahora esa fecha sale de la novedad que recibió la profe.
+- Archivar y recuperar dos veces duplicaba la tarea a quien ya había hecho su copia. Ahora hacer la copia cuenta como hacer la original.
+- Un material recuperado no llegaba a las copias creadas mientras estaba archivado. Ahora se añade también a ellas.
+
+**Pendiente**
+- PR 3c (copiar versión, retirar programa y tareas extraordinarias).
+- Enseñar las novedades en la vista de la profe (#40) y lo archivado en la del equipo (#41).
+- El diagrama ER sigue sin las tablas de la #42: se actualiza después de mergear la #45.
+
 ## 27/12/2026 · Editar, ordenar y eliminar en la configuración del recorrido (#42, prioridad 2, PR 3a)
 
 **Hecho**
