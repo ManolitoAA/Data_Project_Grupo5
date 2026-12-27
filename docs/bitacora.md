@@ -2,6 +2,65 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 26/12/2026 · Pantalla de configuración del recorrido y contrato `/admin` (#42, prioridad 1)
+
+**Hecho**
+- Contrato de la API de configuración en `docs/api/contrato-admin.md`: países, programas, fases, tareas, materiales, árbol de una versión y publicar. Rutas y campos en inglés, valores de la BBDD en español. Lo enlazamos en la #13 para que lo implemente sobre su base.
+- Pantalla de configuración en `?vista=configuracion` (React, datos simulados mientras no hay API):
+  - Países y programas, con un resumen por programa («6 fases · 16 tareas · publicada el…») y una guía de cómo funcionan las versiones.
+  - Árbol de una versión con sus fases, tareas y materiales; pestañas para cada versión y «Crear versión nueva (copia de esta)».
+  - Las tareas añadidas en una versión nueva se marcan con «✨ Nueva».
+  - Lista «Antes de publicar» que se actualiza sola y confirmación antes de publicar; en el móvil, una barra fija con lo que falta.
+- Datos simulados con los 3 programas reales de Irlanda (Crèche, Primaria y Secundaria, con sus 6 fases) y un borrador de Crèche v2.
+- Demo navegable para que el equipo validara el diseño y la navegación antes de abrir la PR.
+
+**Decisiones y porqué**
+- Los errores de negocio vuelven como `409` con una lista `[{code, message}]` y todos a la vez, con mensajes que dicen qué hacer. Sonia no es técnica y tiene que poder arreglarlo sola.
+- La regla de publicar vive solo en la API: el árbol trae `publishIssues` y la pantalla solo lo pinta. Así no hay dos versiones de la regla.
+- La tarea final del recorrido es la que confirma que la profe ha empezado a trabajar, así que siempre es un hito que valida el equipo: al marcarla, la pantalla marca y bloquea esas dos casillas.
+- Hasta el login (20/01), los materiales se guardan como subidos por el usuario del equipo de demo.
+- Estilos en su propio fichero (`config.css`) para no chocar con las PR #43 y #44, que tocan `styles.css`.
+
+**Problemas y cómo los resolvimos**
+- Nuestra rama salió de la PR #46 antes de su squash. Mergeamos `develop` en la rama; el contenido era idéntico y la PR solo muestra nuestros cambios.
+- En pantallas estrechas el resumen del programa partía la fecha en dos líneas: ahora cada trozo baja entero a la línea siguiente.
+
+**Pendiente**
+- Endpoints `/admin` con Pydantic y tests de las reglas de publicar, sobre la base de la API de la #13 (PR #47), en una PR 2.
+- Comprobar con la API real que una profe nueva de un programa publicado lo ve en su vista (#40).
+- Prioridades 2 y 3 de la #42: cambiar, archivar, tareas extraordinarias y copiar versión en la API.
+
+## 24/12/2026 · Versiones del recorrido: esquema y datos simulados (#42, prioridad 0)
+
+**Hecho**
+- Reescribimos la issue #42 partiendo de la necesidad de Sonia (situación actual, objetivo, historias de usuario, reglas de negocio, endpoints, criterios de aceptación y alcance por prioridades). Tras una revisión externa, ajustamos las issues #13, #39, #40, #41 y #38 para que encajen con ella.
+- ADR-010 «Versiones del recorrido». Lo numeramos 010 porque el 009 es el de contactos (#38, PR #45).
+- `db/schema.sql` pasa de 8 a 10 tablas:
+  - `programa_version` (`borrador` → `publicada` → `reemplazada`, como mucho un borrador y una publicada por programa) y `novedad`.
+  - `fase` cuelga de la versión, y `profesor` guarda la suya, que tiene que ser de su mismo programa.
+  - `tarea.profesor_id` para las tareas extraordinarias y `tarea.origen_id` para no partir la historia de una tarea al copiar una versión.
+  - `archivado_en` y `motivo_archivo` en `fase`, `tarea` y `material`, en lugar de `activo`.
+  - `profesor.codigo`: un código anónimo y no correlativo (`PN-XXXXXX`) con el que la API identifica el caso.
+- El seed pasa a las 6 fases de cada programa del Customer Journey, con «Llega a Irlanda» no obligatoria. Incluye la versión 1 publicada de cada programa, un borrador de Crèche v2, una tarea archivada, tareas extraordinarias y novedades. Los materiales guardan un enlace.
+
+**Decisiones y porqué**
+- Los cambios estructurales de un programa valen para las profes que empiezan después; a las que ya están dentro solo les llega lo que Sonia decida, como tarea extraordinaria con su novedad. Así cuidamos la ansiedad de la profe y Sonia puede ir mejorando los programas jóvenes (Finlandia, en enero).
+- Archivar en vez de borrar, para conservar el historial y poder explicar a cada profe qué cambió.
+- Una tarea extraordinaria aparece en la fase actual de la profe y nunca reabre una fase cerrada. Una tarea sin historia no tiene color en el semáforo (lo decide el ADR de la #39).
+- Lo que la BBDD no puede comprobar sin triggers (una sola tarea final por versión, qué se puede tocar en una versión publicada) lo comprueba la API en un solo sitio.
+- El código del caso es aleatorio para que no se pueda adivinar el de otra profe. La seguridad de verdad llega con el login (20/01).
+- «Primera entrevista» y «Primer contacto con crèches» siguen sin validación: la profe las marca con su fecha.
+
+**Problemas y cómo los resolvimos**
+- El diagrama ER también lo cambia la PR #45 (contactos), y un SVG no se puede fusionar a mano. Lo actualizaremos en una PR aparte, después de la #45, con las tablas de las dos.
+- Con 6 fases, algunas profes `trabajando` no llegaban a la tarea final antes de hoy. Ajustamos sus fechas para que siempre la tengan validada.
+
+**Pendiente**
+- PR del diagrama ER con `contacto`, `programa_version` y `novedad`.
+- Endpoints `/admin` (prioridad 1-3) sobre la base de la API de la #13, y la pantalla de configuración.
+- Pasar a inglés los endpoints del texto de la #42 (`/admin/countries`, `/admin/programs`…).
+- Dudas de GCS en `docs/Anotaciones_Joaquin/dudas_generales.md`.
+
 ## 21/12/2026 · Customer Journey final (#12)
 
 **Hecho**
