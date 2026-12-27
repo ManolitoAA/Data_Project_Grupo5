@@ -22,3 +22,4 @@ Una nota por decisión de arquitectura o stack, con la plantilla `_plantillas/AD
 | [ADR-007](<ADR-007 - Tecnologia de frontend.md>) | Frontend con React + Vite en versión mínima (CSS propio, `fetch` nativo, sin librerías de UI ni gestor de estado) | propuesta |
 | [ADR-008](<ADR-008 - Regla del semaforo.md>) | Semáforo Normal / Más lento / Parado comparando los días en la fase con el p75 y el p90 de esa fase (`percentile_cont`), mínimo 20 casos | propuesta |
 | [ADR-010](<ADR-010 - Versiones del recorrido.md>) | Versiones del recorrido por programa (borrador, publicada, reemplazada); cada caso sigue su versión; tareas extraordinarias, novedades y archivado con motivo | propuesta |
+| [ADR-011](<ADR-011 - Acceso a datos de la API con SQL directo.md>) | La API accede a PostgreSQL con SQL a mano mediante psycopg 3, sin ORM ni migraciones; `db/schema.sql` es la fuente única del esquema | propuesta |
