@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  addMaterial, addPhase, addTask, archiveMaterial, archivePhase, archiveTask, copyVersion, createCountry, createProgram,
-  deleteMaterial, deletePhase, deleteTask, getCountries, getFinalTaskCandidates, getPhaseImpact, getPrograms, getTaskImpact, getVersion, publishVersion,
-  reorderPhases, reorderTasks, unarchiveMaterial, unarchivePhase, unarchiveTask,
+  addMaterial, addPhase, addTask, archiveMaterial, archivePhase, archiveTask, copyVersion, countAudience, createCountry,
+  createEmptyVersion, createProgram, deleteMaterial, deletePhase, deleteTask, getCountries, getExtraTaskSends,
+  getFinalTaskCandidates, getPhaseImpact, getPhaseRecoveryImpact, getPrograms, getTaskImpact, getTaskRecoveryImpact,
+  getVersion, publishVersion, reactivateProgram, reorderPhases, reorderTasks, retireProgram, sendExtraTask, unarchiveMaterial, unarchivePhase, unarchiveTask, undoExtraTaskSend,
   updateCountry, updateMaterial, updatePhase, updateProgram, updateTask,
 } from './api.js'
 import './config.css'
@@ -17,7 +18,7 @@ const DATE_FORMAT = { day: '2-digit', month: '2-digit', year: 'numeric' }
 const VERSION_STEPS = [
   { title: 'Preparas un borrador', text: 'Montas fases, tareas y materiales. Solo lo ve el equipo.' },
   { title: 'Lo publicas', text: 'Lo siguen las profes que empiezan desde ese día.' },
-  { title: 'Para cambiarlo, creas una versión nueva', text: 'Copia de la publicada. Las profes que ya están siguen con la suya.' },
+  { title: 'Para cambiarlo, creas una versión nueva', text: 'Copia de la publicada o vacía. Las profes que ya están siguen con la suya.' },
 ]
 const MATERIAL_TYPES = [
   { value: 'video', label: 'Vídeo' },
@@ -31,6 +32,7 @@ const PUBLISH_CHECKS = [
   { label: 'Una tarea final del recorrido', codes: ['missing_final_task', 'multiple_final_tasks'] },
 ]
 const LIVE_TEXT_HINT = 'El cambio lo ven también las profes que ya siguen esta versión.'
+const RETIRED_HINT = 'Este programa está retirado. Para crear o publicar versiones, reactívalo.'
 const NOT_FOUND_MESSAGE = 'No encontrado.'
 
 function readVersionIdFromUrl() {
@@ -103,20 +105,29 @@ export default function ConfigScreen() {
 function ProgramsHome({ onOpenVersion }) {
   const [countries, setCountries] = useState(null)
   const [programs, setPrograms] = useState([])
+  const [sends, setSends] = useState([])
   const [errorMessage, setErrorMessage] = useState('')
   const [panel, setPanel] = useState(null)
 
   async function load() {
     try {
-      const [loadedCountries, loadedPrograms] = await Promise.all([getCountries(), getPrograms()])
+      const [loadedCountries, loadedPrograms, loadedSends] = await Promise.all([
+        getCountries(), getPrograms(), getExtraTaskSends(),
+      ])
       setCountries(loadedCountries)
       setPrograms(loadedPrograms)
+      setSends(loadedSends)
     } catch (error) {
       setErrorMessage(error.message)
     }
   }
 
   useEffect(() => { load() }, [])
+
+  function showSendResult(message) {
+    setPanel({ type: 'sendDone', message })
+    load()
+  }
 
   if (!countries) {
     return errorMessage
@@ -128,9 +139,14 @@ function ProgramsHome({ onOpenVersion }) {
     <>
       <div className="config__head">
         <h1 className="config__title">Países y programas</h1>
-        <button type="button" className="button button--ghost" onClick={() => setPanel({ type: 'country' })}>
-          + Añadir país
-        </button>
+        <div className="config-actions">
+          <button type="button" className="button button--ghost" onClick={() => setPanel({ type: 'sendTask' })}>
+            Enviar tarea a varias profes
+          </button>
+          <button type="button" className="button button--ghost" onClick={() => setPanel({ type: 'country' })}>
+            + Añadir país
+          </button>
+        </div>
       </div>
 
       {countries.map((country) => (
@@ -144,6 +160,7 @@ function ProgramsHome({ onOpenVersion }) {
         />
       ))}
 
+      <SentTasks sends={sends} onUndo={(send) => setPanel({ type: 'undoSend', send })} />
       <VersionGuide />
 
       {panel?.type === 'country' && (
@@ -158,7 +175,34 @@ function ProgramsHome({ onOpenVersion }) {
       )}
       {panel?.type === 'program' && (
         <Panel title={`Crear programa en ${panel.country.name}`} onClose={() => setPanel(null)}>
-          <ProgramForm country={panel.country} onSaved={(program) => onOpenVersion(program.draftVersionId)} />
+          <ProgramForm
+            country={panel.country} programs={programs}
+            onSaved={(program) => onOpenVersion(program.draftVersionId)}
+          />
+        </Panel>
+      )}
+      {panel?.type === 'sendTask' && (
+        <Panel title="Enviar tarea a varias profes" onClose={() => setPanel(null)}>
+          <SendTaskForm
+            countries={countries} programs={programs}
+            onSent={({ teacherCount }) => showSendResult(`Añadida a ${pluralize(teacherCount, 'profe', 'profes')}.`)}
+          />
+        </Panel>
+      )}
+      {panel?.type === 'undoSend' && (
+        <Panel title={`¿Deshacer el envío de «${panel.send.name}»?`} onClose={() => setPanel(null)} isCentered>
+          <UndoSendForm
+            send={panel.send} onClose={() => setPanel(null)}
+            onUndone={({ teacherCount }) => showSendResult(`Envío deshecho. ${notifiedText(teacherCount)}`)}
+          />
+        </Panel>
+      )}
+      {panel?.type === 'sendDone' && (
+        <Panel title="Hecho" onClose={() => setPanel(null)} isCentered>
+          <p role="status">{panel.message}</p>
+          <div className="config-actions">
+            <button type="button" className="button" onClick={() => setPanel(null)}>Entendido</button>
+          </div>
         </Panel>
       )}
     </>
@@ -206,6 +250,7 @@ function ProgramRow({ program, onOpenVersion }) {
         </span>
       </span>
       <span className="config-task__meta">
+        {!program.isActive && <RetiredTag />}
         {visibleVersions.map((version) => (
           <span key={version.id} className={`tag config-status config-status--${version.status}`}>
             v{version.number} {VERSION_STATUS_SHORT[version.status]}
@@ -230,6 +275,45 @@ function programSummary(versions) {
   const counts = [pluralize(version.phaseCount, 'fase', 'fases'), pluralize(version.taskCount, 'tarea', 'tareas')]
   if (!published) return [...counts, 'sin publicar todavía']
   return [...counts, `publicada el ${new Date(published.publishedAt).toLocaleDateString('es-ES', DATE_FORMAT)}`]
+}
+
+function RetiredTag() {
+  return <span className="tag config-retired">Retirado</span>
+}
+
+function SentTasks({ sends, onUndo }) {
+  if (sends.length === 0) return null
+  return (
+    <section className="card config-country" aria-labelledby="sends-title">
+      <h2 id="sends-title" className="eyebrow">Tareas enviadas a varias profes</h2>
+      <ul className="config-list">
+        {sends.map((send) => (
+          <li key={send.id} className="config-list__row">
+            <span className="config-list__name">
+              {send.name}
+              <span className="config-program__summary">{sendSummary(send)}</span>
+            </span>
+            {send.undoneAt
+              ? <span className="tag config-retired">Deshecho el {formatDate(send.undoneAt)}</span>
+              : (
+                <button type="button" className="button button--ghost" aria-label={`Deshacer el envío de «${send.name}»`} onClick={() => onUndo(send)}>
+                  Deshacer
+                </button>
+              )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function sendSummary({ createdAt, teacherCount, doneCount }) {
+  const done = doneCount === 1 ? '1 la ha hecho' : `${doneCount} la han hecho`
+  return `Enviada el ${formatDate(createdAt)} a ${pluralize(teacherCount, 'profe', 'profes')} · ${done}`
+}
+
+function formatDate(value) {
+  return new Date(value).toLocaleDateString('es-ES', DATE_FORMAT)
 }
 
 function VersionGuide() {
@@ -342,6 +426,12 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
           <IconButton icon="✎" label="Cambiar nombre del programa" onClick={() => setPanel({ type: 'editProgram' })} />
         </div>
         <StatusTag status={version.status} />
+        {!version.isProgramActive && (
+          <>
+            <RetiredTag />
+            <button type="button" className="button button--ghost" onClick={() => setPanel({ type: 'programState' })}>Reactivar programa</button>
+          </>
+        )}
       </div>
       <VersionTabs versions={version.versions} currentId={version.id} onSelect={onOpenVersion} />
       {phases.some((phase) => phase.tasks.some((task) => task.isNew && isLive(task))) && (
@@ -382,6 +472,11 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
         </div>
         {isDraft && <PublishCard version={version} onPublished={load} />}
       </div>
+      {version.isProgramActive && (
+        <div className="config-retire">
+          <button type="button" className="button button--ghost" onClick={() => setPanel({ type: 'programState' })}>Retirar programa</button>
+        </div>
+      )}
 
       {panel?.type === 'phase' && (
         <Panel title="Añadir fase" onClose={() => setPanel(null)}>
@@ -442,6 +537,10 @@ function EditPanels({ panel, version, onClose, onSaved, onBackToTask, onTaskChan
           />
         </Panel>
       )
+    case 'programState':
+      return version.isProgramActive
+        ? <RetirePanel version={version} onSaved={onSaved} onClose={onClose} />
+        : <ReactivatePanel version={version} onSaved={onSaved} onClose={onClose} />
     case 'editPhase':
       return (
         <Panel title={`Editar «${panel.phase.name}»`} onClose={onClose}>
@@ -540,21 +639,21 @@ function ArchivePanels({ panel, version, onClose, onChanged, onBackToTask, onTas
     case 'recoverPhase':
       return (
         <RecoverPanel
-          name={panel.phase.name} text={RECOVER_TEXT} recover={() => unarchivePhase(panel.phase.id)}
+          name={panel.phase.name} text={RECOVER_TEXT} loadImpact={() => getPhaseRecoveryImpact(panel.phase.id)} recover={() => unarchivePhase(panel.phase.id)}
           onRecovered={(result) => onChanged(`La fase «${panel.phase.name}» vuelve al recorrido.`, result)} onClose={onClose}
         />
       )
     case 'recoverTask':
       return (
         <RecoverPanel
-          name={panel.task.name} text={RECOVER_TEXT} recover={() => unarchiveTask(panel.task.id)}
+          name={panel.task.name} text={RECOVER_TEXT} loadImpact={() => getTaskRecoveryImpact(panel.task.id)} recover={() => unarchiveTask(panel.task.id)}
           onRecovered={(result) => onChanged(`La tarea «${panel.task.name}» vuelve al recorrido.`, result)} onClose={onClose}
         />
       )
     case 'recoverMaterial':
       return (
         <RecoverPanel
-          name={panel.material.title} text="Las profes vuelven a verlo. No les llega ningún aviso."
+          name={panel.material.title} text="Las profes vuelven a verlo. Avisamos a las que aún no han hecho esta tarea."
           recover={() => unarchiveMaterial(panel.material.id)}
           onRecovered={() => onTaskChanged(panel.task.id)} onClose={() => onBackToTask(panel.task.id)}
         />
@@ -662,12 +761,22 @@ function FinalTaskSelect({ candidates, value, onChange }) {
   )
 }
 
-function RecoverPanel({ name, text, recover, onRecovered, onClose }) {
+function recoveryText({ pendingTeachers, extraTeachers }) {
+  if (pendingTeachers === 0) return 'Vuelve al recorrido. Ninguna profe la tiene pendiente: no avisaremos a nadie.'
+  const notified = pendingTeachers === 1 ? 'avisamos a 1 profe que la tiene pendiente' : `avisamos a ${pendingTeachers} profes que la tienen pendiente`
+  const extra = extraTeachers === 1
+    ? ' A 1 le llegará como tarea extra, porque ya pasó de esa fase: no vuelve atrás.'
+    : ` A ${extraTeachers} les llegará como tarea extra, porque ya pasaron de esa fase: no vuelven atrás.`
+  return `Vuelve al recorrido y ${notified}.${extraTeachers > 0 ? extra : ''} A quien ya trabaja no le cambia nada.`
+}
+
+function RecoverPanel({ name, text, loadImpact, recover, onRecovered, onClose }) {
+  const impact = useImpact(loadImpact)
   const { problems, isSaving, handleSubmit } = useSubmit(recover, onRecovered)
   return (
     <Panel title={`¿Recuperar «${name}»?`} onClose={onClose} isCentered>
       <form className="config-form" onSubmit={handleSubmit}>
-        <p>{text}</p>
+        <p role="status">{impact ? recoveryText(impact) : text}</p>
         <Problems problems={problems} />
         <div className="config-actions">
           <SaveButton isSaving={isSaving} label="Recuperar" />
@@ -733,6 +842,55 @@ function DeletePanel({ name, text, remove, onDeleted, onClose }) {
   )
 }
 
+// Teachers in progress keep their journey: the count says how many, so retiring does not look like cutting them off.
+function RetirePanel({ version, onSaved, onClose }) {
+  const [teacherCount, setTeacherCount] = useState(null)
+  const { problems, isSaving, handleSubmit } = useSubmit(() => retireProgram(version.programId), onSaved)
+
+  useEffect(() => {
+    // Only informative: without the number the text still holds.
+    countAudience({ scope: 'program', programId: version.programId })
+      .then((audience) => setTeacherCount(audience.teacherCount))
+      .catch(() => setTeacherCount(null))
+  }, [])
+
+  return (
+    <Panel title={`¿Retirar «${version.programName}»?`} onClose={onClose} isCentered>
+      <form className="config-form" onSubmit={handleSubmit}>
+        <p>Úsalo cuando ya no ofrezcas este programa: no se podrá copiar ni publicar. {inProgressText(teacherCount)}</p>
+        <p className="config-hint">Puedes reactivarlo cuando quieras.</p>
+        <Problems problems={problems} />
+        <div className="config-actions">
+          <SaveButton isSaving={isSaving} label="Retirar" />
+          <button type="button" className="button button--ghost" onClick={onClose}>Cancelar</button>
+        </div>
+      </form>
+    </Panel>
+  )
+}
+
+function inProgressText(teacherCount) {
+  if (teacherCount === null) return 'Las profes en curso siguen hasta terminar.'
+  if (teacherCount === 0) return 'Ahora no tiene profes en curso.'
+  return teacherCount === 1 ? 'La profe en curso sigue hasta terminar.' : `Las ${teacherCount} profes en curso siguen hasta terminar.`
+}
+
+function ReactivatePanel({ version, onSaved, onClose }) {
+  const { problems, isSaving, handleSubmit } = useSubmit(() => reactivateProgram(version.programId), onSaved)
+  return (
+    <Panel title={`¿Reactivar «${version.programName}»?`} onClose={onClose} isCentered>
+      <form className="config-form" onSubmit={handleSubmit}>
+        <p>Vuelves a ofrecer este programa: se podrá copiar y publicar otra vez.</p>
+        <Problems problems={problems} />
+        <div className="config-actions">
+          <SaveButton isSaving={isSaving} label="Reactivar" />
+          <button type="button" className="button button--ghost" onClick={onClose}>Cancelar</button>
+        </div>
+      </form>
+    </Panel>
+  )
+}
+
 function VersionTabs({ versions, currentId, onSelect }) {
   if (versions.length < 2) return null
   return (
@@ -752,15 +910,15 @@ function VersionTabs({ versions, currentId, onSelect }) {
   )
 }
 
-// A published version keeps its structure: those changes go into a new draft copied from it (ADR-010).
+// A published version keeps its structure: those changes go into a new draft, copied from it or empty (ADR-010).
 function NewVersionBox({ version, onOpenVersion }) {
   const [problems, setProblems] = useState([])
   const draft = version.versions.find((candidate) => candidate.status === 'borrador')
 
-  async function createCopy() {
+  async function openNewDraft(createDraft) {
     try {
-      const copy = await copyVersion(version.id)
-      onOpenVersion(copy.id)
+      const created = await createDraft()
+      onOpenVersion(created.id)
     } catch (error) {
       setProblems(problemsOf(error))
     }
@@ -772,13 +930,22 @@ function NewVersionBox({ version, onOpenVersion }) {
         Aquí puedes corregir textos, añadir materiales, cambiar qué tareas valida el equipo y archivar lo que ya no haga falta: afecta también a las profes que ya siguen esta versión.
         Para añadir u ordenar fases y tareas, crea una versión nueva: la siguen las profes que empiecen después de publicarla.
       </p>
-      {draft ? (
+      {draft && (
         <button type="button" className="button button--ghost" onClick={() => onOpenVersion(draft.id)}>
           Seguir con la versión {draft.number} en borrador
         </button>
-      ) : (
-        <button type="button" className="button" onClick={createCopy}>Crear versión nueva (copia de esta)</button>
       )}
+      {!draft && version.isProgramActive && (
+        <div className="config-actions">
+          <button type="button" className="button" onClick={() => openNewDraft(() => copyVersion(version.id))}>
+            Crear versión nueva (copia de esta)
+          </button>
+          <button type="button" className="button button--ghost" onClick={() => openNewDraft(() => createEmptyVersion(version.programId))}>
+            Empezar con una versión vacía
+          </button>
+        </div>
+      )}
+      {!version.isProgramActive && <p className="config-hint">{RETIRED_HINT}</p>}
       <Problems problems={problems} />
     </div>
   )
@@ -884,7 +1051,7 @@ function PublishCard({ version, onPublished }) {
   const [isConfirming, setIsConfirming] = useState(false)
   const [problems, setProblems] = useState([])
   const failingCodes = new Set(version.publishIssues.map((issue) => issue.code))
-  const canPublish = failingCodes.size === 0
+  const canPublish = failingCodes.size === 0 && version.isProgramActive
   const pendingCount = PUBLISH_CHECKS.filter((check) => check.codes.some((code) => failingCodes.has(code))).length
 
   async function publish() {
@@ -919,8 +1086,10 @@ function PublishCard({ version, onPublished }) {
       <button type="button" className="button" disabled={!canPublish} onClick={() => setIsConfirming(true)}>
         Publicar
       </button>
-      {!canPublish && <p className="config-hint">Completa la lista para poder publicar.</p>}
-      <MobilePublishBar pendingCount={pendingCount} onPublish={() => setIsConfirming(true)} />
+      {!canPublish && (
+        <p className="config-hint">{version.isProgramActive ? 'Completa la lista para poder publicar.' : RETIRED_HINT}</p>
+      )}
+      {version.isProgramActive && <MobilePublishBar pendingCount={pendingCount} onPublish={() => setIsConfirming(true)} />}
 
       {isConfirming && (
         <Panel title="¿Publicar esta versión?" onClose={() => setIsConfirming(false)} isCentered>
@@ -1020,6 +1189,16 @@ function TextField({ id, label, hint, value, onChange, ...inputProps }) {
   )
 }
 
+function TextAreaField({ id, label, hint, value, onChange, ...textareaProps }) {
+  return (
+    <div className="field">
+      <label htmlFor={id} className="field__label">{label}</label>
+      <textarea id={id} className="field__input" rows={2} value={value} onChange={(event) => onChange(event.target.value)} {...textareaProps} />
+      {hint && <p className="config-hint">{hint}</p>}
+    </div>
+  )
+}
+
 // A locked field keeps its checked look (a greyed-out box reads as unchecked) but ignores changes.
 function CheckField({ id, label, hint, checked, onChange, isLocked = false }) {
   return (
@@ -1091,18 +1270,134 @@ function NameForm({ label, hint, initialName, maxLength, save, onSaved }) {
   )
 }
 
-function ProgramForm({ country, onSaved }) {
+// What a new program can start from: versions in use, with something in them, of programs still offered.
+function copyOptions(programs) {
+  return programs.filter((program) => program.isActive).flatMap((program) => program.versions
+    .filter((version) => version.status !== 'reemplazada' && version.phaseCount > 0)
+    .map((version) => ({
+      id: version.id,
+      label: `${program.countryName} · ${program.name} · v${version.number}${version.status === 'borrador' ? ' (en borrador)' : ''}`,
+    })))
+}
+
+function ProgramForm({ country, programs, onSaved }) {
   const [name, setName] = useState('')
+  const [copyFromVersionId, setCopyFromVersionId] = useState('')
   const { problems, isSaving, handleSubmit } = useSubmit(
-    () => createProgram({ countryId: country.id, name: name.trim() }), onSaved,
+    () => createProgram({
+      countryId: country.id, name: name.trim(), copyFromVersionId: copyFromVersionId ? Number(copyFromVersionId) : null,
+    }), onSaved,
   )
 
   return (
     <form className="config-form" onSubmit={handleSubmit}>
       <TextField id="program-name" label="Nombre del programa" value={name} onChange={setName} required maxLength={100} placeholder="Ej.: Primaria" />
+      <div className="field">
+        <label htmlFor="program-source" className="field__label">Punto de partida</label>
+        <select id="program-source" className="field__input" value={copyFromVersionId} onChange={(event) => setCopyFromVersionId(event.target.value)}>
+          <option value="">Empezar desde cero</option>
+          <optgroup label="Copiar de otro programa">
+            {copyOptions(programs).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </optgroup>
+        </select>
+        <p className="config-hint">Si copias, trae sus fases, tareas y materiales. Puedes cambiarlos sin tocar el original.</p>
+      </div>
       <p className="config-hint">Se crea en borrador: ninguna profe lo verá hasta que lo publiques.</p>
       <Problems problems={problems} />
       <SaveButton isSaving={isSaving} label="Crear programa" />
+    </form>
+  )
+}
+
+const EMPTY_EXTRA_TASK = { name: '', description: '', requiresValidation: false, message: '' }
+
+// The select holds one value per audience: "all", "country-1" or "program-2".
+function toAudience(value) {
+  const [scope, id] = value.split('-')
+  if (scope === 'country') return { scope, countryId: Number(id) }
+  if (scope === 'program') return { scope, programId: Number(id) }
+  return { scope }
+}
+
+function SendTaskForm({ countries, programs, onSent }) {
+  const [audienceValue, setAudienceValue] = useState('')
+  const [teacherCount, setTeacherCount] = useState(null)
+  const [countProblems, setCountProblems] = useState([])
+  const [task, setTask] = useState(EMPTY_EXTRA_TASK)
+  const { problems, isSaving, handleSubmit } = useSubmit(() => sendExtraTask({
+    name: task.name.trim(), description: task.description.trim() || null, requiresValidation: task.requiresValidation,
+    message: task.message.trim(), audience: toAudience(audienceValue),
+  }), onSent)
+
+  useEffect(() => {
+    setTeacherCount(null)
+    setCountProblems([])
+    if (!audienceValue) return undefined
+    // A slow count of the previous choice must not replace the current one.
+    let isCurrent = true
+    countAudience(toAudience(audienceValue))
+      .then((audience) => { if (isCurrent) setTeacherCount(audience.teacherCount) })
+      .catch((error) => { if (isCurrent) setCountProblems(problemsOf(error)) })
+    return () => { isCurrent = false }
+  }, [audienceValue])
+
+  function update(field, value) {
+    setTask((current) => ({ ...current, [field]: value }))
+  }
+
+  return (
+    <form className="config-form" onSubmit={handleSubmit}>
+      <p className="config-hint">Una tarea extra para algo puntual. Cada profe la recibe en su fase actual, con un aviso, sin que cambie su avance.</p>
+      <div className="field">
+        <label htmlFor="audience" className="field__label">¿A quién?</label>
+        <select id="audience" className="field__input" value={audienceValue} required onChange={(event) => setAudienceValue(event.target.value)}>
+          <option value="">Elige a qué profes</option>
+          <option value="all">Todas las profes en curso</option>
+          <optgroup label="Un país">
+            {countries.map((country) => <option key={country.id} value={`country-${country.id}`}>{country.name}</option>)}
+          </optgroup>
+          <optgroup label="Un programa">
+            {programs.map((program) => (
+              <option key={program.id} value={`program-${program.id}`}>{program.countryName} · {program.name}</option>
+            ))}
+          </optgroup>
+        </select>
+        {teacherCount !== null && <p role="status"><strong>{audienceText(teacherCount)}</strong></p>}
+      </div>
+      <TextField id="extra-name" label="Nombre de la tarea" value={task.name} onChange={(value) => update('name', value)} required maxLength={150} placeholder="Ej.: Pedir el certificado nuevo" />
+      <TextAreaField id="extra-description" label="Descripción (opcional)" value={task.description} onChange={(value) => update('description', value)} />
+      <CheckField id="extra-validation" label="La valida el equipo" hint="La profe la marca como hecha y el equipo confirma que está bien." checked={task.requiresValidation} onChange={(value) => update('requiresValidation', value)} />
+      <TextAreaField
+        id="extra-message" label="Mensaje para la profe" hint="Lo lee en su aviso: cuéntale por qué se la pides."
+        value={task.message} onChange={(value) => update('message', value)} required maxLength={500}
+        placeholder="Ej.: Irlanda pide un certificado nuevo desde enero"
+      />
+      <Problems problems={[...countProblems, ...problems]} />
+      <SaveButton isSaving={isSaving} isDisabled={!teacherCount} label="Enviar tarea" />
+    </form>
+  )
+}
+
+function audienceText(teacherCount) {
+  if (teacherCount === 0) return 'Ahora no hay profes en curso ahí.'
+  return `Se añadirá a ${pluralize(teacherCount, 'profe', 'profes')}.`
+}
+
+function UndoSendForm({ send, onUndone, onClose }) {
+  const [reason, setReason] = useState('')
+  const { problems, isSaving, handleSubmit } = useSubmit(() => undoExtraTaskSend(send.id, reason.trim()), onUndone)
+  return (
+    <form className="config-form" onSubmit={handleSubmit}>
+      <p>{ARCHIVE_TEXT}</p>
+      <TextAreaField
+        id="undo-reason" label="Motivo" hint="Lo leen las profes en su aviso." value={reason} onChange={setReason}
+        required maxLength={500} placeholder="Ej.: Al final no hace falta"
+      />
+      <Problems problems={problems} />
+      <div className="config-actions">
+        <SaveButton isSaving={isSaving} isDisabled={reason.trim() === ''} label="Deshacer envío" />
+        <button type="button" className="button button--ghost" onClick={onClose}>Cancelar</button>
+      </div>
     </form>
   )
 }
