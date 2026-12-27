@@ -10,10 +10,10 @@
 - **La profe se identifica por `profesor.codigo`** (`PN-` + 6 caracteres, p. ej. `PN-7K3QX9`), nunca por el id ni por el nombre.
 - **Errores** con el formato acordado en la #42: `{"detail": [{"code": "...", "message": "..."}]}`, con el mensaje en español listo para mostrar.
   - `404`: no existe (`teacher_not_found`, `task_not_found`, `progress_not_found`).
-  - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `invalid_transition`).
+  - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `invalid_transition`, `contact_in_future`).
   - `422`: el cuerpo no tiene el formato correcto (formato estándar de FastAPI). Por ejemplo, rechazar sin nota.
   - `503`: la BBDD no responde (`database_unavailable`).
-- **Sin login hasta el 20/01**: las validaciones se guardan a nombre del usuario staff de demo (`usuario.id = 1`).
+- **Sin login hasta el 20/01**: las validaciones y los contactos se guardan a nombre del usuario staff de demo (`usuario.id = 1`).
 
 ## Endpoints
 
@@ -23,6 +23,8 @@
 | `PUT /teachers/{code}/tasks/{taskId}` | Marca (`{"isCompleted": true}`) o desmarca (`false`) una tarea | `Journey` actualizado |
 | `GET /admin/validations?program=&phaseId=` | Cola de tareas pendientes de validar; los dos filtros son opcionales | `PendingValidation[]` |
 | `POST /admin/validations/{progressId}` | `{"decision": "validada"}`, `{"decision": "rechazada", "note": "..."}` o `{"decision": "completada"}` para deshacer | `ReviewResult` |
+| `GET /admin/teachers/{code}/contacts` | Contactos del equipo con la profe y el último (#38) | `TeacherContacts` |
+| `POST /admin/teachers/{code}/contacts` | Registra un contacto a mano: `{"date": "2026-12-20", "channel": "llamada", "note": "..."}`; `note` es opcional | `201` con `TeacherContacts` actualizado |
 | `GET /health` | La API responde y llega a la BBDD | `{"status": "ok"}` |
 
 ### `Journey` (ejemplo resumido)
@@ -75,6 +77,25 @@ No lleva datos personales: el nombre de la profe no sale de la API.
 ```
 
 `teacherStatus` cambia a `trabajando` al validar la tarea final.
+
+### `TeacherContacts`
+
+```json
+{
+  "teacherCode": "PN-CUK7ZG",
+  "lastContact": { "id": 31, "date": "2026-12-20", "channel": "llamada", "note": "Resuelta una duda sobre los papeles", "by": "Staff Demo 1", "source": "manual" },
+  "contacts": [
+    { "id": 12, "date": "2026-12-02", "channel": "whatsapp", "note": null, "by": null, "source": "crm" },
+    { "id": 31, "date": "2026-12-20", "channel": "llamada", "note": "Resuelta una duda sobre los papeles", "by": "Staff Demo 1", "source": "manual" }
+  ]
+}
+```
+
+- `contacts` va del más antiguo al más reciente; `lastContact` es el último, o `null` si no hay ninguno.
+- `channel`: `llamada`, `whatsapp` o `email`. `source`: `manual` o `crm`.
+- `note` y `by` pueden ser `null`: la nota es opcional y el CRM no dice con seguridad quién escribió.
+- La fecha no puede ser futura (`409`) y la nota admite 200 caracteres como máximo (`422`). Nunca se guarda la conversación (ADR-009).
+- **Es información interna del equipo**: la vista de la profe no debe enseñar `note`.
 
 ## Reglas de negocio
 

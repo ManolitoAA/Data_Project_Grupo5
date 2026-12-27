@@ -41,6 +41,7 @@ app/
   main.py       ← aplicación, CORS, /health y registro de routers
   teachers.py   ← vista de profe: recorrido y marcar tareas
   admin.py      ← vista del equipo: pendientes de validar y validar/rechazar
+  contacts.py   ← vista del equipo: contactos con cada profe
   journey.py    ← reglas del recorrido (fase actual, días, avance), sin BBDD
   schemas.py    ← forma del JSON de entrada y salida (Pydantic, camelCase)
   errors.py     ← formato de error {"detail": [{"code", "message"}]}
