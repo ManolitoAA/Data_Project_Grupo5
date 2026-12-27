@@ -36,7 +36,7 @@ def make_task(
         order=task_id,
         progress_id=task_id if status else None,
         progress_status=status,
-        completed_on=on,
+        completed_at=on,
         note=None,
         **(defaults | flags),
     )

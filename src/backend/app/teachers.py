@@ -37,7 +37,7 @@ SELECT f.id AS phase_id, f.nombre AS phase_name, f.orden AS phase_order,
        t.obligatoria AS is_required, t.es_hito AS is_milestone,
        t.requiere_validacion AS requires_validation, t.es_final AS is_final,
        t.profesor_id IS NOT NULL AS is_extra, t.archivado_en IS NOT NULL AS is_archived,
-       g.id AS progress_id, g.estado AS progress_status, g.fecha_real AS completed_on, g.nota AS note
+       g.id AS progress_id, g.estado AS progress_status, g.fecha_real AS completed_at, g.nota AS note
 FROM fase f
 JOIN tarea t ON t.fase_id = f.id AND (t.profesor_id IS NULL OR t.profesor_id = %(case_id)s)
 LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = %(case_id)s

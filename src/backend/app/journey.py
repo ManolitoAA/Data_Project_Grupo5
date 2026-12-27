@@ -49,9 +49,9 @@ def is_phase_complete(phase: JourneyPhase) -> bool:
 
 def phase_completion_date(phase: JourneyPhase, started_at: date) -> date:
     dates = [
-        task.completed_on
+        task.completed_at
         for task in phase.tasks
-        if counts_towards_phase(task) and task.completed_on is not None
+        if counts_towards_phase(task) and task.completed_at is not None
     ]
     return max(dates, default=started_at)
 
