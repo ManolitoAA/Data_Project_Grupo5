@@ -2,6 +2,32 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 26/12/2026 · API de configuración del recorrido `/admin` (#42, prioridad 1, PR 2)
+
+**Hecho**
+- Endpoints del contrato `docs/api/contrato-admin.md` en `src/backend/app/journey_config.py`, con sus modelos Pydantic en `config_schemas.py`: países, programas (con su v1 en borrador), fases, tareas y materiales de un borrador, árbol de una versión con `publishIssues` y publicar.
+- Publicar comprueba todo y devuelve todos los problemas a la vez (`409`). Si todo está bien, en una sola transacción la versión publicada anterior pasa a `reemplazada`.
+- 36 tests nuevos (20 unitarios y 16 de integración): reglas de publicar y validaciones sin BBDD (los que pasa el CI) y el recorrido completo contra la BBDD de Docker con el seed (crear Finlandia, montar un programa y publicarlo; publicar Crèche v2; errores `409` y `404`).
+- Probamos la pantalla de la PR #49 contra la API real: carga países, programas y el árbol de Crèche v2 desde la BBDD, y muestra el error de país duplicado.
+- ADR-010: añadimos cómo partimos la #42 en 4 PR y para qué sirve cada una.
+- Revisión de tech lead antes del commit (sin bloqueantes). Aplicamos sus arreglos: añadir a un borrador espera a que termine una publicación en curso (bloqueo `FOR SHARE` frente al `FOR UPDATE` de publicar), no se puede añadir dentro de algo archivado (`404`), mensaje propio al publicar una versión `reemplazada`, y tests de versión publicada, reemplazada, lo archivado y las tareas extraordinarias.
+
+**Decisiones y porqué**
+- Lo archivado cuenta como si no existiera: no suma en los recuentos ni en las reglas de publicar. Se archiva para no perder el histórico y poder deshacer, no para que siga en el recorrido.
+- Las posiciones ocupadas (`order_taken`) se comprueban antes de guardar: el mensaje sale siempre claro. La restricción de la BBDD sigue como red de seguridad.
+- La rama sale de la PR 1 (#49) con la base de la API de la #48 mergeada. Así trabajamos ya sobre su código sin esperar al merge; cuando entren las dos en `develop`, la PR solo enseña lo nuestro.
+- Router y modelos en ficheros propios (`journey_config.py`, `config_schemas.py`) para no chocar con los de la #48 (`admin.py`, `schemas.py`) mientras sigue en revisión.
+- Las prioridades 2 y 3 irán juntas en una sola PR: 4 PR en total para la #42.
+- Dejamos para el equipo: alias en inglés en el SQL (`AGENTS.md` dice que no, pero la #48 ya los usa), `isMandatory` aquí frente a `isRequired` en la #48, y pasar a `409` los choques de dos peticiones a la vez (hoy dan `500`, caso muy raro).
+
+**Problemas y cómo los resolvimos**
+- Al entrar la #47, la #48 y la #49 en `develop` (squash), mergeamos `develop` en la rama: los conflictos eran copias antiguas de sus ficheros, y nos quedamos con las de `develop` más nuestros añadidos (router en `main.py`, README del backend, bitácora).
+- Ruff 0.17.7 (la versión del CI) marcaba como mutables las listas por defecto de los modelos que heredan de `ApiModel` en otro fichero: usamos `Field(default_factory=list)`.
+- El puerto 5173 estaba ocupado por otro servidor del frontend: probamos la pantalla con una build servida en el 5174 y ese origen añadido a `CORS_ORIGINS`.
+
+**Pendiente**
+- PR 3: prioridades 2 y 3 de la #42.
+
 ## 26/12/2026 · Pantalla de configuración del recorrido y contrato `/admin` (#42, prioridad 1)
 
 **Hecho**

@@ -54,6 +54,18 @@ Opción **B**:
   - Mientras no haya migraciones versionadas (⏳ en `AGENTS.md`), cambiar el esquema obliga a recrear la BBDD local.
 - Qué tendría que pasar para revisarla: que Sonia necesite cambiar el recorrido de todas las profes en curso a menudo (las versiones dejarían de aportar) o que haya recorridos por perfil (programa + situación).
 
+## Cómo lo implementamos (4 PR)
+Partimos la #42 en PR pequeñas para que cada una se pueda revisar sola y no bloquear a la #13:
+
+| PR | Qué entra | Para qué |
+|---|---|---|
+| PR 0 (#46) | Prioridad 0: esquema, datos simulados y este ADR | Que la #13 escriba sus consultas sobre el modelo definitivo |
+| PR 1 (#49) | Prioridad 1, pantalla: configuración con datos simulados y contrato `/admin` | Validar el diseño y la navegación con el equipo antes de tener API |
+| PR 2 | Prioridad 1, API: endpoints `/admin` y sus tests | Que Sonia cree un país y un programa, lo monte y lo publique de verdad, sin tocar la BBDD |
+| PR 3 | Prioridades 2 y 3: editar, reordenar, archivar, novedades, copiar versión, retirar programa y tareas extraordinarias | Cambiar el recorrido con las profes ya dentro sin romper su historial |
+
+La regla de publicar (al menos una fase, ninguna fase sin tareas, una sola tarea final) vive en la API; la pantalla solo pinta lo que la API devuelve. Lo archivado cuenta como si no existiera.
+
 ## Preguntas que nos pueden hacer en la defensa
 > [!question]- ¿Por qué no basta con `activo` en fase y tarea?
 > Porque solo oculta: no permite preparar un borrador, no dice por qué se quitó algo y cambia el recorrido de todas a la vez.
