@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field, StringConstraints
+from pydantic import AfterValidator, ConfigDict, Field, StringConstraints
 
 from app.schemas import ApiModel
 
@@ -35,6 +35,16 @@ CountryCode = Annotated[
 Position = Annotated[int, Field(gt=0)]
 
 
+class UpdateModel(ApiModel):
+    """Body of a PATCH: only the fields that change (read it with exclude_unset).
+
+    The None defaults only mean "not sent": an explicit null is a 422 unless the type allows it.
+    Unknown fields are rejected, so nobody believes they changed something that is not editable here.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class Problem(ApiModel):
     code: str
     message: str
@@ -50,6 +60,11 @@ class Country(ApiModel):
 class CountryCreate(ApiModel):
     code: CountryCode
     name: Name100
+
+
+class CountryUpdate(UpdateModel):
+    name: Name100 = None
+    is_active: bool = None
 
 
 class VersionSummary(ApiModel):
@@ -77,6 +92,10 @@ class ProgramCreate(ApiModel):
     name: Name100
 
 
+class ProgramUpdate(UpdateModel):
+    name: Name100 = None
+
+
 class Material(ApiModel):
     id: int
     title: str
@@ -89,6 +108,12 @@ class MaterialCreate(ApiModel):
     title: Title200
     type: MaterialType
     url: Url
+
+
+class MaterialUpdate(UpdateModel):
+    title: Title200 = None
+    type: MaterialType = None
+    url: Url = None
 
 
 class Task(ApiModel):
@@ -115,6 +140,19 @@ class TaskCreate(ApiModel):
     is_final: bool = False
 
 
+class TaskUpdate(UpdateModel):
+    name: Name150 = None
+    description: str | None = None
+    is_milestone: bool = None
+    is_mandatory: bool = None
+    requires_validation: bool = None
+    is_final: bool = None
+
+
+class TaskOrder(ApiModel):
+    task_ids: list[int]
+
+
 class Phase(ApiModel):
     id: int
     name: str
@@ -126,6 +164,14 @@ class Phase(ApiModel):
 class PhaseCreate(ApiModel):
     name: Name150
     order: Position
+
+
+class PhaseUpdate(UpdateModel):
+    name: Name150 = None
+
+
+class PhaseOrder(ApiModel):
+    phase_ids: list[int]
 
 
 class VersionTree(ApiModel):
