@@ -49,3 +49,19 @@ def test_allowed_origins_parses_comma_separated_list(
     monkeypatch.setenv("CORS_ORIGINS", " http://localhost:5173 , ,https://example.org")
 
     assert allowed_origins() == ["http://localhost:5173", "https://example.org"]
+
+
+def test_a_failed_commit_is_an_error_not_a_200() -> None:
+    """The commit runs after the endpoint: if it fails, the client must not see a success."""
+
+    def connection_whose_commit_fails():
+        yield FakeConnection()
+        raise RuntimeError("commit failed")
+
+    app.dependency_overrides[get_connection] = connection_whose_commit_fails
+    try:
+        response = TestClient(app, raise_server_exceptions=False).get("/health")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 500

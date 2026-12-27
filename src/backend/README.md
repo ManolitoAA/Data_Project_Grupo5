@@ -15,6 +15,10 @@ docker compose up -d --build
 
 Para que el frontend pueda llamar a la API desde el navegador, tu `.env` necesita `CORS_ORIGINS` (ver `.env.example`).
 
+## Endpoints
+
+Contrato y reglas de negocio: [docs/arquitectura/Contrato API.md](<../../docs/arquitectura/Contrato API.md>).
+
 ## Tests y estilo
 
 ```bash
@@ -23,13 +27,23 @@ pytest src/backend
 ruff format src/backend && ruff check src/backend
 ```
 
-Los tests no necesitan la BBDD: sustituyen la conexión con `app.dependency_overrides`.
+- **Tests unitarios** (`test_journey.py`, `test_health.py`): no necesitan la BBDD. Son los que ejecuta el CI.
+- **Tests de integración** (`test_api_database.py`): llaman a los endpoints contra la BBDD real con el seed, cada uno en una transacción que se deshace al final. Sin `TEST_DATABASE_URL` se saltan. Para ejecutarlos con la BBDD de Docker levantada (PowerShell; en Git Bash, antepón `MSYS_NO_PATHCONV=1`):
+
+```bash
+docker compose run --rm --no-deps --user root -v ./src/backend:/srv api sh -c 'pip install -q "pytest==9.2.0" && TEST_DATABASE_URL="$DATABASE_URL" python -m pytest -q -p no:cacheprovider'
+```
 
 ## Estructura
 
 ```
 app/
-  main.py       ← aplicación, CORS y endpoints
+  main.py       ← aplicación, CORS, /health y registro de routers
+  teachers.py   ← vista de profe: recorrido y marcar tareas
+  admin.py      ← vista del equipo: pendientes de validar y validar/rechazar
+  journey.py    ← reglas del recorrido (fase actual, días, avance), sin BBDD
+  schemas.py    ← forma del JSON de entrada y salida (Pydantic, camelCase)
+  errors.py     ← formato de error {"detail": [{"code", "message"}]}
   database.py   ← una conexión por petición (DATABASE_URL)
 tests/          ← pytest
 requirements.in   ← dependencias directas

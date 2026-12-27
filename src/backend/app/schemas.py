@@ -1,0 +1,95 @@
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic.alias_generators import to_camel
+
+ProgressStatus = Literal["completada", "validada", "rechazada"]
+PhaseState = Literal["done", "current", "next", "archived"]
+ReviewDecision = Literal["validada", "rechazada", "completada"]
+
+
+class ApiModel(BaseModel):
+    """Python names in snake_case, JSON in camelCase (what the frontend reads)."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+class Material(ApiModel):
+    type: str
+    title: str
+    url: str
+
+
+class JourneyTask(ApiModel):
+    id: int
+    name: str
+    description: str | None
+    order: int
+    is_required: bool
+    is_milestone: bool
+    requires_validation: bool
+    is_final: bool
+    is_extra: bool
+    is_archived: bool
+    progress_id: int | None
+    progress_status: ProgressStatus | None
+    completed_at: date | None
+    note: str | None
+    materials: list[Material] = []
+
+
+class JourneyPhase(ApiModel):
+    id: int
+    name: str
+    order: int
+    is_archived: bool
+    state: PhaseState = "next"
+    started_at: date | None = None
+    completed_at: date | None = None
+    tasks: list[JourneyTask]
+
+
+class Journey(ApiModel):
+    teacher_code: str
+    program: str
+    status: str
+    progress_percent: int
+    days_in_current_phase: int | None
+    # Traffic light: arrives with the rule of #39 (replaces ADR-008). Null until then.
+    pace: str | None = None
+    current_phase_id: int | None
+    phases: list[JourneyPhase]
+
+
+class TaskCompletionRequest(ApiModel):
+    is_completed: bool
+
+
+class PendingValidation(ApiModel):
+    progress_id: int
+    teacher_code: str
+    program: str
+    phase_name: str
+    task_name: str
+    submitted_on: date
+
+
+class ReviewRequest(ApiModel):
+    decision: ReviewDecision
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def rejection_needs_a_note(self) -> "ReviewRequest":
+        if self.decision == "rechazada" and not (self.note and self.note.strip()):
+            raise ValueError(
+                "Para rechazar una tarea hace falta una nota para la profe"
+            )
+        return self
+
+
+class ReviewResult(ApiModel):
+    progress_id: int
+    progress_status: ProgressStatus
+    teacher_code: str
+    teacher_status: str
