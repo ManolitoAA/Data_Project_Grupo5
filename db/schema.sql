@@ -164,6 +164,8 @@ CREATE TABLE novedad (
     mensaje     text        NOT NULL,
     creada_por  integer     NOT NULL REFERENCES usuario (id) ON DELETE RESTRICT,
     creado_en   timestamptz NOT NULL DEFAULT now(),
+    -- Cuándo pulsó la profe «Entendido»; nula mientras no la ha leído.
+    leida_en    timestamptz,
     -- Toda novedad habla de una fase o de una tarea.
     CONSTRAINT novedad_sobre_algo CHECK (fase_id IS NOT NULL OR tarea_id IS NOT NULL)
 );
