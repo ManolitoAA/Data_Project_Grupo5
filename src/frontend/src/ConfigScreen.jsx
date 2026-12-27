@@ -25,11 +25,11 @@ const MATERIAL_TYPES = [
   { value: 'pdf', label: 'PDF' },
   { value: 'imagen', label: 'Imagen' },
 ]
-// One line per publish rule; the API decides which ones fail (publishIssues).
+// One line per publish rule; the API decides which ones fail (publishIssues). Without phases, none is met.
 const PUBLISH_CHECKS = [
   { label: 'Al menos una fase', codes: ['no_phases'] },
-  { label: 'Todas las fases tienen tareas', codes: ['empty_phase'] },
-  { label: 'Una tarea final del recorrido', codes: ['missing_final_task', 'multiple_final_tasks'] },
+  { label: 'Todas las fases tienen tareas', codes: ['no_phases', 'empty_phase'] },
+  { label: 'Una tarea final del recorrido', codes: ['no_phases', 'missing_final_task', 'multiple_final_tasks'] },
 ]
 const LIVE_TEXT_HINT = 'El cambio lo ven también las profes que ya siguen esta versión.'
 const RETIRED_HINT = 'Este programa está retirado. Para crear o publicar versiones, reactívalo.'
@@ -78,9 +78,12 @@ function nextOrder(items) {
 
 export default function ConfigScreen() {
   const [versionId, setVersionId] = useState(readVersionIdFromUrl)
+  const [copiedFrom, setCopiedFrom] = useState(null)
 
-  function openVersion(id) {
+  // copiedFromLabel: only right after creating a program from another one.
+  function openVersion(id, copiedFromLabel = null) {
     writeVersionIdToUrl(id)
+    setCopiedFrom(copiedFromLabel)
     setVersionId(id)
   }
 
@@ -93,7 +96,7 @@ export default function ConfigScreen() {
       </header>
       <main className="config">
         {versionId
-          ? <VersionView versionId={versionId} onBack={() => openVersion(null)} onOpenVersion={openVersion} />
+          ? <VersionView versionId={versionId} copiedFrom={copiedFrom} onBack={() => openVersion(null)} onOpenVersion={openVersion} />
           : <ProgramsHome onOpenVersion={openVersion} />}
       </main>
     </div>
@@ -177,7 +180,7 @@ function ProgramsHome({ onOpenVersion }) {
         <Panel title={`Crear programa en ${panel.country.name}`} onClose={() => setPanel(null)}>
           <ProgramForm
             country={panel.country} programs={programs}
-            onSaved={(program) => onOpenVersion(program.draftVersionId)}
+            onSaved={onOpenVersion}
           />
         </Panel>
       )}
@@ -185,7 +188,7 @@ function ProgramsHome({ onOpenVersion }) {
         <Panel title="Enviar tarea a varias profes" onClose={() => setPanel(null)}>
           <SendTaskForm
             countries={countries} programs={programs}
-            onSent={({ teacherCount }) => showSendResult(`Añadida a ${pluralize(teacherCount, 'profe', 'profes')}.`)}
+            onSent={showSendResult}
           />
         </Panel>
       )}
@@ -307,9 +310,9 @@ function SentTasks({ sends, onUndo }) {
   )
 }
 
-function sendSummary({ createdAt, teacherCount, doneCount }) {
+function sendSummary({ createdAt, teacherCount, doneCount, programs }) {
   const done = doneCount === 1 ? '1 la ha hecho' : `${doneCount} la han hecho`
-  return `Enviada el ${formatDate(createdAt)} a ${pluralize(teacherCount, 'profe', 'profes')} · ${done}`
+  return `Enviada el ${formatDate(createdAt)} a ${pluralize(teacherCount, 'profe', 'profes')} de ${programs.join(', ')} · ${done}`
 }
 
 function formatDate(value) {
@@ -352,13 +355,18 @@ function MoveButtons({ name, isFirst, isLast, onMove }) {
   )
 }
 
+// Two countries can have a program with the same name.
+function programLabel({ programName, countryName }) {
+  return `${programName} de ${countryName}`
+}
+
 function StatusTag({ status }) {
   return <span className={`tag config-status config-status--${status}`}>{STATUS_LABELS[status]}</span>
 }
 
 // ---------- Level 2: one version of a program ----------
 
-function VersionView({ versionId, onBack, onOpenVersion }) {
+function VersionView({ versionId, copiedFrom, onBack, onOpenVersion }) {
   const [version, setVersion] = useState(undefined)
   const [errorMessage, setErrorMessage] = useState('')
   const [panel, setPanel] = useState(null)
@@ -422,7 +430,7 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
       <Breadcrumb version={version} onBack={onBack} />
       <div className="config__head config__head--version">
         <div className="config__title-row">
-          <h1 className="config__title">{version.programName} · versión {version.number}</h1>
+          <h1 className="config__title">{programLabel(version)} · versión {version.number}</h1>
           <IconButton icon="✎" label="Cambiar nombre del programa" onClick={() => setPanel({ type: 'editProgram' })} />
         </div>
         <StatusTag status={version.status} />
@@ -437,11 +445,14 @@ function VersionView({ versionId, onBack, onOpenVersion }) {
       {phases.some((phase) => phase.tasks.some((task) => task.isNew && isLive(task))) && (
         <p className="config-hint">Las tareas marcadas con <span className="tag config-new">✨ Nueva</span> no estaban en la versión {version.number - 1}.</p>
       )}
+      {isDraft && copiedFrom && (
+        <p className="config-notice" role="status">Copiado de {copiedFrom}. Antes de publicar, revisa los nombres y los materiales: pueden hablar del programa original.</p>
+      )}
       {!isDraft && <NewVersionBox version={version} onOpenVersion={onOpenVersion} />}
 
       <div className={isDraft ? 'config-version config-version--draft' : 'config-version'}>
         <div className="config-phases">
-          {phases.length === 0 && <p className="empty">Este programa aún no tiene fases. Empieza añadiendo la primera.</p>}
+          {phases.length === 0 && <p className="empty">Esta versión aún no tiene fases. Empieza añadiendo la primera.</p>}
           {phases.map((phase, index) => (
             <PhaseCard
               key={phase.id}
@@ -855,7 +866,7 @@ function RetirePanel({ version, onSaved, onClose }) {
   }, [])
 
   return (
-    <Panel title={`¿Retirar «${version.programName}»?`} onClose={onClose} isCentered>
+    <Panel title={`¿Retirar ${programLabel(version)}?`} onClose={onClose} isCentered>
       <form className="config-form" onSubmit={handleSubmit}>
         <p>Úsalo cuando ya no ofrezcas este programa: no se podrá copiar ni publicar. {inProgressText(teacherCount)}</p>
         <p className="config-hint">Puedes reactivarlo cuando quieras.</p>
@@ -878,7 +889,7 @@ function inProgressText(teacherCount) {
 function ReactivatePanel({ version, onSaved, onClose }) {
   const { problems, isSaving, handleSubmit } = useSubmit(() => reactivateProgram(version.programId), onSaved)
   return (
-    <Panel title={`¿Reactivar «${version.programName}»?`} onClose={onClose} isCentered>
+    <Panel title={`¿Reactivar ${programLabel(version)}?`} onClose={onClose} isCentered>
       <form className="config-form" onSubmit={handleSubmit}>
         <p>Vuelves a ofrecer este programa: se podrá copiar y publicar otra vez.</p>
         <Problems problems={problems} />
@@ -928,7 +939,7 @@ function NewVersionBox({ version, onOpenVersion }) {
     <div className="card config-new-version">
       <p>
         Aquí puedes corregir textos, añadir materiales, cambiar qué tareas valida el equipo y archivar lo que ya no haga falta: afecta también a las profes que ya siguen esta versión.
-        Para añadir u ordenar fases y tareas, crea una versión nueva: la siguen las profes que empiecen después de publicarla.
+        Para añadir u ordenar fases y tareas, crea una versión nueva, que empieza como copia de esta: la siguen las profes que empiecen después de publicarla.
       </p>
       {draft && (
         <button type="button" className="button button--ghost" onClick={() => onOpenVersion(draft.id)}>
@@ -938,7 +949,7 @@ function NewVersionBox({ version, onOpenVersion }) {
       {!draft && version.isProgramActive && (
         <div className="config-actions">
           <button type="button" className="button" onClick={() => openNewDraft(() => copyVersion(version.id))}>
-            Crear versión nueva (copia de esta)
+            Crear versión nueva
           </button>
           <button type="button" className="button button--ghost" onClick={() => openNewDraft(() => createEmptyVersion(version.programId))}>
             Empezar con una versión vacía
@@ -1283,10 +1294,11 @@ function copyOptions(programs) {
 function ProgramForm({ country, programs, onSaved }) {
   const [name, setName] = useState('')
   const [copyFromVersionId, setCopyFromVersionId] = useState('')
+  const options = copyOptions(programs)
+  const source = options.find((option) => option.id === Number(copyFromVersionId))
   const { problems, isSaving, handleSubmit } = useSubmit(
-    () => createProgram({
-      countryId: country.id, name: name.trim(), copyFromVersionId: copyFromVersionId ? Number(copyFromVersionId) : null,
-    }), onSaved,
+    () => createProgram({ countryId: country.id, name: name.trim(), copyFromVersionId: source?.id ?? null }),
+    (program) => onSaved(program.draftVersionId, source?.label),
   )
 
   return (
@@ -1297,7 +1309,7 @@ function ProgramForm({ country, programs, onSaved }) {
         <select id="program-source" className="field__input" value={copyFromVersionId} onChange={(event) => setCopyFromVersionId(event.target.value)}>
           <option value="">Empezar desde cero</option>
           <optgroup label="Copiar de otro programa">
-            {copyOptions(programs).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+            {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
           </optgroup>
         </select>
         <p className="config-hint">Si copias, trae sus fases, tareas y materiales. Puedes cambiarlos sin tocar el original.</p>
@@ -1324,10 +1336,16 @@ function SendTaskForm({ countries, programs, onSent }) {
   const [teacherCount, setTeacherCount] = useState(null)
   const [countProblems, setCountProblems] = useState([])
   const [task, setTask] = useState(EMPTY_EXTRA_TASK)
-  const { problems, isSaving, handleSubmit } = useSubmit(() => sendExtraTask({
-    name: task.name.trim(), description: task.description.trim() || null, requiresValidation: task.requiresValidation,
-    message: task.message.trim(), audience: toAudience(audienceValue),
-  }), onSent)
+  const { problems, isSaving, handleSubmit } = useSubmit(send, onSent)
+
+  async function send() {
+    const name = task.name.trim()
+    const result = await sendExtraTask({
+      name, description: task.description.trim() || null, requiresValidation: task.requiresValidation,
+      message: task.message.trim(), audience: toAudience(audienceValue),
+    })
+    return `«${name}»: enviada a ${pluralize(result.teacherCount, 'profe', 'profes')}${audienceSuffix(audienceValue, countries, programs)}.`
+  }
 
   useEffect(() => {
     setTeacherCount(null)
@@ -1373,9 +1391,17 @@ function SendTaskForm({ countries, programs, onSent }) {
         placeholder="Ej.: Irlanda pide un certificado nuevo desde enero"
       />
       <Problems problems={[...countProblems, ...problems]} />
-      <SaveButton isSaving={isSaving} isDisabled={!teacherCount} label="Enviar tarea" />
+      <SaveButton isSaving={isSaving} isDisabled={!teacherCount} label={teacherCount ? `Enviar a ${pluralize(teacherCount, 'profe', 'profes')}` : 'Enviar tarea'} />
     </form>
   )
+}
+
+function audienceSuffix(audienceValue, countries, programs) {
+  const { countryId, programId } = toAudience(audienceValue)
+  const country = countries.find((candidate) => candidate.id === countryId)
+  if (country) return ` de ${country.name}`
+  const program = programs.find((candidate) => candidate.id === programId)
+  return program ? ` de ${program.countryName} · ${program.name}` : ' en curso'
 }
 
 function audienceText(teacherCount) {

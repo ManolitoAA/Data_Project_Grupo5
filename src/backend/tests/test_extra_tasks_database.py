@@ -160,11 +160,18 @@ def test_mass_send_by_country_and_to_everyone(
     )["n"]
 
     by_country = send(client, {"scope": "country", "countryId": country_id})
-    everyone = send(client, {"scope": "all"})
+    everyone = send(client, {"scope": "all"}, name="A todas")
 
     assert by_country == {"teacherCount": in_country}
     assert everyone == {"teacherCount": total}
     assert 0 < in_country < total
+    sends = {item["name"]: item for item in client.get("/admin/extra-tasks").json()}
+    assert sends[EXTRA["name"]]["programs"] == ["Finlandia · Primaria"]
+    assert sorted(sends["A todas"]["programs"]) == [
+        "Finlandia · Primaria",
+        "Irlanda · Crèche",
+        "Irlanda · Secundaria",
+    ]
 
 
 def test_audience_without_teachers_or_wrong(client: TestClient) -> None:

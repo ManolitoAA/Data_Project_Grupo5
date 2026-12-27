@@ -74,6 +74,7 @@ class ExtraTaskSend(ApiModel):
     teacher_count: int
     done_count: int
     undone_at: datetime | None
+    programs: list[str]
 
 
 class UndoRequest(ApiModel):
@@ -108,9 +109,13 @@ MARK_AS_SEND = "UPDATE tarea SET envio_id = %(send_id)s WHERE id = ANY(%(task_id
 SENDS_QUERY = """
 SELECT s.id, s.nombre AS name, s.creado_en AS created_at, count(*) AS teacher_count,
        count(*) FILTER (WHERE g.estado IN ('completada', 'validada')) AS done_count,
-       s.archivado_en AS undone_at
+       s.archivado_en AS undone_at,
+       array_agg(DISTINCT pa.nombre || ' · ' || pr.nombre) AS programs
 FROM tarea s
-JOIN tarea t ON t.envio_id = s.id
+JOIN tarea t     ON t.envio_id = s.id
+JOIN profesor p  ON p.id = t.profesor_id
+JOIN programa pr ON pr.id = p.programa_id
+JOIN pais pa     ON pa.id = pr.pais_id
 LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = t.profesor_id
 WHERE s.envio_id = s.id
 GROUP BY s.id
@@ -234,7 +239,7 @@ def create_mass_extra_task(
 
 @router.get("/extra-tasks")
 def list_sends(connection: Connection) -> list[ExtraTaskSend]:
-    """Envíos masivos, los más recientes primero, con cuántas profes la han hecho."""
+    """Envíos masivos, los más recientes primero, de qué programas y cuántas profes la han hecho."""
     return [ExtraTaskSend(**row) for row in connection.execute(SENDS_QUERY)]
 
 

@@ -8,6 +8,7 @@ Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda
 - API: copiar una versión o empezarla vacía, crear un programa a partir de otro y retirarlo o reactivarlo (`journey_config.py`); tareas extraordinarias a una profe, a un programa, a un país o a todas, con la lista de envíos y «Deshacer» (`extra_tasks.py`).
 - Esquema: `tarea.envio_id`, que une las tareas de un mismo envío. Hay que recrear la BBDD local.
 - Pantalla: punto de partida al crear un programa, «Empezar con una versión vacía», «Retirar programa» con cuántas profes siguen en curso, «Enviar tarea a varias profes» y la lista de tareas enviadas. Tras la revisión de UX, «Retirar programa» va al final de la página, para que en el móvil las fases se vean antes.
+- Segunda revisión de UX: el país sale en el título y al retirar (puede haber dos «Primaria»), el botón de enviar dice a cuántas profes, la lista de envíos dice a qué programas, un programa copiado avisa de revisar los textos del original y una versión vacía ya no marca reglas como cumplidas.
 - Antes de recuperar una fase o una tarea, la pantalla dice a cuántas profes se avisará y a cuántas les llegará como tarea extra (`recovery-impact`). Usa el mismo cálculo que la recuperación, para que el número coincida.
 - Recuperar un material avisa a las profes que aún no han hecho esa tarea, igual que un material nuevo. Lo pide la #42; archivarlo sigue sin aviso.
 - `GET /teachers/{code}/journey` manda también el país (`country`): la vista de la profe escribía «Irlanda» aunque el programa fuera de Finlandia.

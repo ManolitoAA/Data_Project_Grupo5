@@ -159,7 +159,7 @@ Una tarea para un caso concreto, en su fase actual. No cambia su fase, sus días
 | `POST /admin/teachers/{code}/extra-tasks` | `{ "name", "description"?, "requiresValidation"?, "message" }` | `201` `{ id, teacherCode, phaseName, name }` · `404` · `409 case_closed` · `409 no_current_phase` |
 | `GET /admin/extra-tasks/audience` | `?scope=program&programId=1`, `?scope=country&countryId=1` o `?scope=all` | `200` `{ teacherCount }` · `404` · `422` si el alcance no cuadra |
 | `POST /admin/extra-tasks` | Lo de una profe más `"audience": { "scope", "programId"?, "countryId"? }` | `201` `{ teacherCount }` · `404` · `409 no_open_cases` · `422` |
-| `GET /admin/extra-tasks` | — | `200` `[{ id, name, createdAt, teacherCount, doneCount, undoneAt }]`, los más recientes primero. Solo los envíos a varias |
+| `GET /admin/extra-tasks` | — | `200` `[{ id, name, createdAt, teacherCount, doneCount, undoneAt, programs }]`, los más recientes primero. `programs`: a qué programas llegó (`["Irlanda · Crèche"]`). Solo los envíos a varias |
 | `POST /admin/extra-tasks/{id}/undo` | `{ "reason": "Al final no hace falta" }` | `200` `{ teacherCount }` (avisadas) · `404` · `409 already_undone` |
 
 - **A quién llega:** a los casos `activa` o `pausada` del alcance, también los de un programa retirado. O llegan todas o ninguna.

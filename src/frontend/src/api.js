@@ -590,10 +590,14 @@ export async function reactivateProgram(programId) {
 const MOCK_OPEN_CASES = { 1: 60, 2: 54, 3: 37 }
 const mockSends = []
 
-function countMockAudience({ scope, programId, countryId }) {
+function findMockAudience({ scope, programId, countryId }) {
   return mockConfig.programs
     .filter((program) => scope === 'all' || program.id === programId || program.countryId === countryId)
-    .reduce((total, program) => total + (MOCK_OPEN_CASES[program.id] ?? 0), 0)
+    .filter((program) => MOCK_OPEN_CASES[program.id])
+}
+
+function countMockAudience(audience) {
+  return findMockAudience(audience).reduce((total, program) => total + MOCK_OPEN_CASES[program.id], 0)
 }
 
 // audience = { scope: 'program' | 'country' | 'all', programId?, countryId? }
@@ -608,6 +612,7 @@ export async function sendExtraTask(task) {
   if (teacherCount === 0) return mockConflict('no_open_cases', 'No hay profes en curso en ese alcance.')
   mockSends.unshift({
     id: nextMockId(), name: task.name, createdAt: new Date().toISOString(), teacherCount, doneCount: 0, undoneAt: null,
+    programs: findMockAudience(task.audience).map(toMockProgram).map((program) => `${program.countryName} · ${program.name}`),
   })
   return mockResponse({ teacherCount })
 }
