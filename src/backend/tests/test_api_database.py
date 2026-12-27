@@ -14,9 +14,10 @@ from psycopg.rows import dict_row
 
 from app.database import get_connection
 from app.journey import TeacherCase
+from app.journey_data import find_case
 from app.main import app
 from app.schemas import JourneyTask
-from app.teachers import find_case, unmark_task
+from app.teachers import unmark_task
 
 # An open case with a visible task that needs validation and that she has not touched yet.
 UNTOUCHED_VALIDATION_TASK = """

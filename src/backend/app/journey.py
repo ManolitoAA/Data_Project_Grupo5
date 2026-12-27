@@ -18,6 +18,7 @@ class TeacherCase:
     code: str
     program: str
     status: str
+    status_since: date
     start_date: date
     version_id: int
 

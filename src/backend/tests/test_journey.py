@@ -13,6 +13,7 @@ CASE = TeacherCase(
     code="PN-TEST23",
     program="Primaria",
     status="activa",
+    status_since=CASE_START,
     start_date=CASE_START,
     version_id=1,
 )
