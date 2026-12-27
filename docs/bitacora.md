@@ -21,12 +21,11 @@ Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda
 - Dejamos para el equipo: alias en inglés en el SQL (`AGENTS.md` dice que no, pero la #48 ya los usa), `isMandatory` aquí frente a `isRequired` en la #48, y pasar a `409` los choques de dos peticiones a la vez (hoy dan `500`, caso muy raro).
 
 **Problemas y cómo los resolvimos**
+- Al entrar la #47, la #48 y la #49 en `develop` (squash), mergeamos `develop` en la rama: los conflictos eran copias antiguas de sus ficheros, y nos quedamos con las de `develop` más nuestros añadidos (router en `main.py`, README del backend, bitácora).
 - Ruff 0.17.7 (la versión del CI) marcaba como mutables las listas por defecto de los modelos que heredan de `ApiModel` en otro fichero: usamos `Field(default_factory=list)`.
 - El puerto 5173 estaba ocupado por otro servidor del frontend: probamos la pantalla con una build servida en el 5174 y ese origen añadido a `CORS_ORIGINS`.
 
 **Pendiente**
-- Cuando se mergeen la #48 y la #49, meter `develop` en la rama y ajustar lo que cambie por la revisión de la #48.
-- El número del ADR de acceso a datos (ADR-009 en la #47/#48) choca con el de contactos (#45): renumerar uno de los dos.
 - PR 3: prioridades 2 y 3 de la #42.
 
 ## 26/12/2026 · Pantalla de configuración del recorrido y contrato `/admin` (#42, prioridad 1)

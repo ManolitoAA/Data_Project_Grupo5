@@ -34,7 +34,7 @@ class JourneyTask(ApiModel):
     is_archived: bool
     progress_id: int | None
     progress_status: ProgressStatus | None
-    completed_on: date | None
+    completed_at: date | None
     note: str | None
     materials: list[Material] = []
 

@@ -45,7 +45,7 @@
           "id": 61, "name": "Título y notas", "description": "…", "order": 2,
           "isRequired": true, "isMilestone": false, "requiresValidation": true,
           "isFinal": false, "isExtra": false, "isArchived": false,
-          "progressId": 812, "progressStatus": "validada", "completedOn": "2026-11-30", "note": null,
+          "progressId": 812, "progressStatus": "validada", "completedAt": "2026-11-30", "note": null,
           "materials": [{ "type": "pdf", "title": "…", "url": "https://…" }]
         }
       ]
@@ -55,7 +55,7 @@
 ```
 
 - `state` de cada fase: `done`, `current` (como mucho una), `next` o `archived`.
-- `startedAt` y `completedAt` dan la línea temporal tipo seguimiento de envío (#40).
+- `startedAt` y `completedAt` de cada fase, y `completedAt` de cada tarea (el día que la marcó), dan la línea temporal tipo seguimiento de envío (#40).
 - `progressStatus`: `null` (sin marcar), `completada` (marcada; si `requiresValidation`, pendiente del equipo), `validada` o `rechazada` (con `note`).
 - `pace` (semáforo) es `null` hasta que entre la regla de la #39.
 
