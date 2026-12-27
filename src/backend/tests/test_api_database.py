@@ -16,7 +16,7 @@ from app.database import get_connection
 from app.journey import TeacherCase
 from app.main import app
 from app.schemas import JourneyTask
-from app.teachers import find_case, unmark_task
+from app.teachers import fetch_pace_thresholds, find_case, unmark_task
 
 # An open case with a visible task that needs validation and that she has not touched yet.
 UNTOUCHED_VALIDATION_TASK = """
@@ -283,3 +283,37 @@ def test_unmarking_never_deletes_a_validation_made_in_between(
         "SELECT estado FROM progreso WHERE id = %(id)s", {"id": stale_task.progress_id}
     ).fetchone()
     assert status == {"estado": "validada"}
+
+
+def test_the_seed_has_teachers_with_a_slow_task_alert(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    codes = database.execute("SELECT codigo FROM profesor WHERE estado = 'activa'")
+    alerts = []
+    for row in codes.fetchall():
+        journey = client.get(f"/teachers/{row['codigo']}/journey").json()
+        tasks = [task for phase in journey["phases"] for task in phase["tasks"]]
+        if any(task["pace"] in ("slow", "stalled") for task in tasks):
+            alerts.append(journey["pace"])
+
+    assert alerts
+    assert set(alerts) <= {"slow", "stalled"}
+
+
+def test_copies_of_a_task_share_the_history_of_the_original(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    """A task copied into a new version keeps its colour (ADR-010)."""
+    case = find_case(database, find_one(database, UNTOUCHED_VALIDATION_TASK)["code"])
+    before = fetch_pace_thresholds(database, case)
+    original_id = next(task_id for task_id, usual in before.items() if usual)
+    copy_id = database.execute(
+        """
+        INSERT INTO tarea (fase_id, nombre, orden, origen_id)
+        SELECT fase_id, nombre, 99, id FROM tarea WHERE id = %(id)s RETURNING id
+        """,
+        {"id": original_id},
+    ).fetchone()["id"]
+
+    assert original_id != copy_id
+    assert fetch_pace_thresholds(database, case)[copy_id] is not None

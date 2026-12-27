@@ -7,6 +7,7 @@ from pydantic.alias_generators import to_camel
 ProgressStatus = Literal["completada", "validada", "rechazada"]
 PhaseState = Literal["done", "current", "next", "archived"]
 ReviewDecision = Literal["validada", "rechazada", "completada"]
+Pace = Literal["on_track", "slow", "stalled"]
 
 
 class ApiModel(BaseModel):
@@ -36,6 +37,8 @@ class JourneyTask(ApiModel):
     progress_status: ProgressStatus | None
     completed_at: date | None
     note: str | None
+    # Only for the pending tasks of the current phase; null without enough history (ADR-012).
+    pace: Pace | None = None
     materials: list[Material] = []
 
 
@@ -56,8 +59,8 @@ class Journey(ApiModel):
     status: str
     progress_percent: int
     days_in_current_phase: int | None
-    # Traffic light: arrives with the rule of #39 (replaces ADR-008). Null until then.
-    pace: str | None = None
+    # Traffic light: the pace of her worst pending task (ADR-012).
+    pace: Pace | None = None
     current_phase_id: int | None
     phases: list[JourneyPhase]
 

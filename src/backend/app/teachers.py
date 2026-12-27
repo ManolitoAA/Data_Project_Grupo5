@@ -1,6 +1,8 @@
 """Teacher view: her journey and checking off tasks. The teacher is identified by profesor.codigo."""
 
 from datetime import date
+from itertools import groupby
+from operator import itemgetter
 from typing import Annotated
 
 import psycopg
@@ -9,6 +11,12 @@ from fastapi import APIRouter, Depends, status
 from app.database import Connection
 from app.errors import api_error
 from app.journey import TeacherCase, build_journey, get_today
+from app.pace import (
+    PaceThresholds,
+    finished_task_days,
+    pace_thresholds,
+    with_pace,
+)
 from app.schemas import (
     Journey,
     JourneyPhase,
@@ -44,6 +52,24 @@ LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = %(case_id)s
 WHERE f.programa_version_id = %(version_id)s
   AND ((f.archivado_en IS NULL AND t.archivado_en IS NULL) OR g.id IS NOT NULL)
 ORDER BY f.orden, t.profesor_id IS NOT NULL, t.orden, t.id
+"""
+
+# Every case of her program, finished or not, to know how long each task usually takes (ADR-012).
+# Copies of a task in later versions share the history of the original one (ADR-010).
+PROGRAM_HISTORY_QUERY = """
+SELECT p.id AS case_id, p.fecha_inicio AS case_start, f.id AS phase_id,
+       f.archivado_en IS NOT NULL AS phase_is_archived,
+       t.id, COALESCE(t.origen_id, t.id) AS origin_id,
+       t.obligatoria AS is_required, t.es_final AS is_final,
+       FALSE AS is_extra, t.archivado_en IS NOT NULL AS is_archived,
+       g.estado AS progress_status, g.fecha_real AS completed_at,
+       COALESCE(g.fiabilidad <> 'baja', FALSE) AS has_reliable_date
+FROM profesor p
+JOIN fase f  ON f.programa_version_id = p.programa_version_id
+JOIN tarea t ON t.fase_id = f.id AND t.profesor_id IS NULL
+LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id
+WHERE p.programa_id = (SELECT programa_id FROM programa_version WHERE id = %(version_id)s)
+ORDER BY p.id, f.orden, t.orden, t.id
 """
 
 MATERIALS_QUERY = """
@@ -119,10 +145,54 @@ def fetch_phases(
     return list(phases.values())
 
 
+def group_history_phases(case_rows: list[dict]) -> list[JourneyPhase]:
+    """Only the fields the phase rules read; these rows come from the database and never leave the API."""
+    return [
+        JourneyPhase.model_construct(
+            id=phase_id,
+            is_archived=rows[0]["phase_is_archived"],
+            tasks=[JourneyTask.model_construct(**row) for row in rows],
+        )
+        for phase_id, rows in group_rows(case_rows, "phase_id")
+    ]
+
+
+def group_rows(rows: list[dict], key: str) -> list[tuple[int, list[dict]]]:
+    """Consecutive rows with the same key (the query already returns them in order)."""
+    return [(value, list(group)) for value, group in groupby(rows, key=itemgetter(key))]
+
+
+def fetch_pace_thresholds(
+    connection: psycopg.Connection, case: TeacherCase
+) -> dict[int, PaceThresholds | None]:
+    """How long each task of her program usually takes, by task id."""
+    params = {"version_id": case.version_id}
+    history = connection.execute(PROGRAM_HISTORY_QUERY, params).fetchall()
+    origin_ids = {row["id"]: row["origin_id"] for row in history}
+    days_by_origin: dict[int, list[int]] = {}
+    for _, rows in group_rows(history, "case_id"):
+        reliable_ids = {row["id"] for row in rows if row["has_reliable_date"]}
+        phases = group_history_phases(rows)
+        for task, days in finished_task_days(phases, rows[0]["case_start"]):
+            if task.id in reliable_ids:
+                days_by_origin.setdefault(origin_ids[task.id], []).append(days)
+    return {
+        task_id: pace_thresholds(days_by_origin.get(origin_id, []))
+        for task_id, origin_id in origin_ids.items()
+    }
+
+
 def load_journey(
     connection: psycopg.Connection, case: TeacherCase, today: date
 ) -> Journey:
     return build_journey(case, fetch_phases(connection, case), today)
+
+
+def load_journey_with_pace(
+    connection: psycopg.Connection, case: TeacherCase, today: date
+) -> Journey:
+    thresholds = fetch_pace_thresholds(connection, case)
+    return with_pace(load_journey(connection, case, today), thresholds, today)
 
 
 def find_task(journey: Journey, task_id: int) -> JourneyTask:
@@ -161,7 +231,7 @@ def unmark_task(
 @router.get("/{code}/journey")
 def get_journey(code: str, connection: Connection, today: Today) -> Journey:
     """Recorrido de la profe: fases de su versión, tareas, materiales, su progreso y la fase actual."""
-    return load_journey(connection, find_case(connection, code), today)
+    return load_journey_with_pace(connection, find_case(connection, code), today)
 
 
 @router.put("/{code}/tasks/{task_id}")
@@ -182,4 +252,4 @@ def set_task_completed(
         )
     else:
         unmark_task(connection, case, task)
-    return load_journey(connection, case, today)
+    return load_journey_with_pace(connection, case, today)

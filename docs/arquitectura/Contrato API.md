@@ -34,7 +34,7 @@
   "status": "activa",
   "progressPercent": 12,
   "daysInCurrentPhase": 37,
-  "pace": null,
+  "pace": "on_track",
   "currentPhaseId": 13,
   "phases": [
     {
@@ -45,7 +45,7 @@
           "id": 61, "name": "Título y notas", "description": "…", "order": 2,
           "isRequired": true, "isMilestone": false, "requiresValidation": true,
           "isFinal": false, "isExtra": false, "isArchived": false,
-          "progressId": 812, "progressStatus": "validada", "completedAt": "2026-11-30", "note": null,
+          "progressId": 812, "progressStatus": "validada", "completedAt": "2026-11-30", "note": null, "pace": null,
           "materials": [{ "type": "pdf", "title": "…", "url": "https://…" }]
         }
       ]
@@ -57,7 +57,10 @@
 - `state` de cada fase: `done`, `current` (como mucho una), `next` o `archived`.
 - `startedAt` y `completedAt` de cada fase, y `completedAt` de cada tarea (el día que la marcó), dan la línea temporal tipo seguimiento de envío (#40).
 - `progressStatus`: `null` (sin marcar), `completada` (marcada; si `requiresValidation`, pendiente del equipo), `validada` o `rechazada` (con `note`).
-- `pace` (semáforo) es `null` hasta que entre la regla de la #39.
+- `pace` (semáforo, ADR-012): `on_track` (Normal), `slow` (Más lento), `stalled` (Parado) o `null`.
+  - En una **tarea**, solo lo llevan las pendientes de la fase actual. Es `null` si menos de 20 profes la han hecho.
+  - En el **recorrido**, es el de su peor tarea pendiente. Es `null` si ninguna tiene color o si el caso no está `activa`.
+  - Para «Tarea lenta: …» en la vista del equipo (#41), usa el nombre de la tarea con peor `pace`.
 
 ### `PendingValidation`
 
@@ -78,7 +81,7 @@ No lleva datos personales: el nombre de la profe no sale de la API.
 
 ## Reglas de negocio
 
-Viven en `src/backend/app/journey.py` (recorrido) y `src/backend/app/admin.py` (validación), cada una en un solo sitio y con test.
+Viven en `src/backend/app/journey.py` (recorrido), `src/backend/app/pace.py` (semáforo) y `src/backend/app/admin.py` (validación), cada una en un solo sitio y con test.
 
 1. **El recorrido sale de la versión del caso** (`profesor.programa_version_id`, ADR-010). Incluye las tareas extraordinarias de esa profe y no las de otras.
 2. **Lo archivado no se ve, salvo que la profe ya lo hubiera hecho.** En ese caso aparece con `isArchived: true` («ya no es necesaria»).
