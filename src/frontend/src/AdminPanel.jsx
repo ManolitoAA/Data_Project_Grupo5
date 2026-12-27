@@ -120,7 +120,12 @@ export default function AdminPanel() {
     let isStale = false
     Promise.all([getAdminTeacher(teacherCode), getTeacherContacts(teacherCode)])
       .then(([teacher, contacts]) => { if (!isStale) setFile({ key: fileKey, teacher: teacher && { ...teacher, contacts } }) })
-      .catch(() => { if (!isStale) setErrorMessage(LOAD_ERROR) })
+      .catch((error) => {
+        if (isStale) return
+        // 422: the link has a badly written code, so there is no such teacher.
+        if (error.status === 422) setFile({ key: fileKey, teacher: null })
+        else setErrorMessage(LOAD_ERROR)
+      })
     // A slower answer for a previous teacher must not overwrite the current one.
     return () => { isStale = true }
   }, [teacherCode, fileKey])
