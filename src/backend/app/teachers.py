@@ -62,9 +62,17 @@ SET estado = 'completada', fecha_real = EXCLUDED.fecha_real, completada_en = now
 WHERE progreso.estado = 'rechazada'
 """
 
-UNMARK = (
-    "DELETE FROM progreso WHERE profesor_id = %(case_id)s AND tarea_id = %(task_id)s"
-)
+# The condition lives in the DELETE itself: a validation saved after the journey was read is
+# never deleted (the review locks the row, so this DELETE waits and then sees 'validada').
+UNMARK_UNLESS_VALIDATED = """
+DELETE FROM progreso
+WHERE profesor_id = %(case_id)s AND tarea_id = %(task_id)s AND estado <> 'validada'
+"""
+
+IS_VALIDATED = """
+SELECT 1 FROM progreso
+WHERE profesor_id = %(case_id)s AND tarea_id = %(task_id)s AND estado = 'validada'
+"""
 
 
 def find_case(connection: psycopg.Connection, code: str) -> TeacherCase:
@@ -140,13 +148,14 @@ def ensure_case_is_open(case: TeacherCase) -> None:
 def unmark_task(
     connection: psycopg.Connection, case: TeacherCase, task: JourneyTask
 ) -> None:
-    if task.progress_status == "validada":
+    params = {"case_id": case.id, "task_id": task.id}
+    connection.execute(UNMARK_UNLESS_VALIDATED, params)
+    if connection.execute(IS_VALIDATED, params).fetchone() is not None:
         raise api_error(
             status.HTTP_409_CONFLICT,
             "task_already_validated",
             "El equipo ya ha validado esta tarea: no se puede desmarcar",
         )
-    connection.execute(UNMARK, {"case_id": case.id, "task_id": task.id})
 
 
 @router.get("/{code}/journey")

@@ -30,4 +30,6 @@ def get_connection() -> Iterator[psycopg.Connection]:
         yield connection
 
 
-Connection = Annotated[psycopg.Connection, Depends(get_connection)]
+# scope="function": the commit runs before the response is sent, so a failed commit is an error
+# instead of a 200 for data that was never saved (by default FastAPI ends it after responding).
+Connection = Annotated[psycopg.Connection, Depends(get_connection, scope="function")]

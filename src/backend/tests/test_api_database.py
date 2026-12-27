@@ -8,11 +8,15 @@ from collections.abc import Iterator
 
 import psycopg
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
 from app.database import get_connection
+from app.journey import TeacherCase
 from app.main import app
+from app.schemas import JourneyTask
+from app.teachers import find_case, unmark_task
 
 # An open case with a visible task that needs validation and that she has not touched yet.
 UNTOUCHED_VALIDATION_TASK = """
@@ -256,3 +260,26 @@ def test_pending_queue_filters_by_program_and_phase(
     assert progress_id in queue(program=journey["program"])
     assert progress_id in queue(phaseId=phase_id)
     assert progress_id not in queue(program=other_program)
+
+
+def test_unmarking_never_deletes_a_validation_made_in_between(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    """The team validates after the journey was read but before the delete runs."""
+    case = find_one(database, UNTOUCHED_VALIDATION_TASK)
+    task_url = f"/teachers/{case['code']}/tasks/{case['task_id']}"
+    journey = client.put(task_url, json={"isCompleted": True}).json()
+    stale_task = JourneyTask(**find_task(journey, case["task_id"]))
+    client.post(
+        f"/admin/validations/{stale_task.progress_id}", json={"decision": "validada"}
+    )
+    teacher_case: TeacherCase = find_case(database, case["code"])
+
+    with pytest.raises(HTTPException) as raised:
+        unmark_task(database, teacher_case, stale_task)
+
+    assert raised.value.status_code == 409
+    status = database.execute(
+        "SELECT estado FROM progreso WHERE id = %(id)s", {"id": stale_task.progress_id}
+    ).fetchone()
+    assert status == {"estado": "validada"}
