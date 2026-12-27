@@ -3,7 +3,7 @@ tipo: adr
 id: ADR-012
 estado: propuesta   # propuesta | aceptada | rechazada | sustituida
 fecha: 2026-12-27
-decisores: []
+decisores: [Rafa]
 sustituye: ADR-008
 sustituida-por: 
 tags: [adr, semaforo, analitica]
