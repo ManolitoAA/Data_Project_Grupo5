@@ -3,7 +3,7 @@ tipo: adr
 id: ADR-009
 estado: propuesta   # propuesta | aceptada | rechazada | sustituida
 fecha: 2026-12-24
-decisores: []
+decisores: [Rafa]
 sustituye: 
 sustituida-por: 
 tags: [adr, modelo-datos, contacto, crm, privacidad]
@@ -55,7 +55,7 @@ La decisión no añade ninguna dependencia: es una tabla de PostgreSQL ([ADR-001
 Opción **C**. Ahora se construye **solo la parte manual**; la lectura del CRM queda para cuando Sonia confirme el acceso y que merece la pena.
 
 ### Tabla `contacto`
-El modelo pasa de 8 a **9 tablas**. Amplía el [ADR-003](<ADR-003 - Modelo entidad-relación del MVP.md>) y el [ADR-005](<ADR-005 - Ajustes al modelo entidad-relación tras la revisión QA.md>), que siguen vigentes.
+El modelo pasa de 10 a **11 tablas** (las 8 del ADR-003, las 2 del [ADR-010](<ADR-010 - Versiones del recorrido.md>) y esta). Amplía el [ADR-003](<ADR-003 - Modelo entidad-relación del MVP.md>) y el [ADR-005](<ADR-005 - Ajustes al modelo entidad-relación tras la revisión QA.md>), que siguen vigentes.
 
 | Campo | Regla | Por qué |
 |---|---|---|
@@ -71,11 +71,11 @@ El modelo pasa de 8 a **9 tablas**. Amplía el [ADR-003](<ADR-003 - Modelo entid
 - **No se puede borrar** una profe ni un usuario que tenga contactos (`ON DELETE RESTRICT`), como en el resto del modelo.
 
 ### Reglas para la API
-La base de datos no las comprueba; se implementan cuando exista la API (#13):
-- Quien registra tiene que ser del equipo (`rol = 'staff'`).
+La base de datos no las comprueba; lo hace la API ([contrato](<../arquitectura/Contrato API.md>)):
+- Quien registra tiene que ser del equipo (`rol = 'staff'`). Hasta que haya login (20/01), firma el usuario staff de demo, como en las validaciones.
 - La fecha no puede ser futura.
 - Hacen falta dos operaciones: leer los contactos de una profe y **registrar uno a mano**. La segunda no estaba en la issue, pero sin ella no hay registro manual.
-- Los endpoints van en inglés, como pide `AGENTS.md` (§4). Propuesta: `/admin/teachers/{code}/contacts`, igual que la vista del equipo (#41).
+- Los endpoints son `GET` y `POST /admin/teachers/{code}/contacts`, con las mismas rutas que la vista del equipo (#41).
 - Propuesta para la vista de la profe (#40): enseñar solo fecha y canal. La nota es interna del equipo.
 
 ## Consecuencias
