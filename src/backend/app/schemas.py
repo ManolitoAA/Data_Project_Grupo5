@@ -52,7 +52,9 @@ class JourneyPhase(ApiModel):
 
 class Journey(ApiModel):
     teacher_code: str
+    program_id: int
     program: str
+    country: str
     status: str
     progress_percent: int
     days_in_current_phase: int | None
@@ -69,7 +71,9 @@ class TaskCompletionRequest(ApiModel):
 class PendingValidation(ApiModel):
     progress_id: int
     teacher_code: str
+    program_id: int
     program: str
+    country: str
     phase_name: str
     task_name: str
     submitted_at: date
@@ -104,7 +108,9 @@ class TeacherFile(Journey):
 
 class TeamTeacher(ApiModel):
     teacher_code: str
+    program_id: int
     program: str
+    country: str
     status: str
     phase_id: int | None
     phase_name: str | None
@@ -115,7 +121,10 @@ class TeamTeacher(ApiModel):
 
 
 class PhaseDistribution(ApiModel):
+    # A program name is only unique within its country: the id identifies it.
+    program_id: int
     program: str
+    country: str
     order: int
     phase_name: str
     teachers: int

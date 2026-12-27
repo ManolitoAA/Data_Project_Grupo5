@@ -30,7 +30,9 @@ def team_row(journey: Journey) -> TeamTeacher:
     )
     return TeamTeacher(
         teacher_code=journey.teacher_code,
+        program_id=journey.program_id,
         program=journey.program,
+        country=journey.country,
         status=journey.status,
         phase_id=current.id if current else None,
         phase_name=current.name if current else None,
@@ -47,25 +49,33 @@ def phase_distribution(
     """Teachers per phase of each program, grouped by the phase's position in the journey.
 
     Phases come from each program's published version, so empty phases show up with 0. A teacher
-    who follows an older version is counted by the position of her current phase.
+    who follows an older version is counted by the position of her current phase. Programs are
+    keyed by id: the same name ("Primaria") can exist in several countries.
     """
-    names = {
-        (phase["program"], phase["order"]): phase["phase_name"]
-        for phase in published_phases
+    phases = {
+        (phase["program_id"], phase["order"]): phase for phase in published_phases
     }
     for row in rows:
         if row.phase_order is not None:
-            names.setdefault((row.program, row.phase_order), row.phase_name)
+            phases.setdefault(
+                (row.program_id, row.phase_order),
+                {
+                    "program_id": row.program_id,
+                    "program": row.program,
+                    "country": row.country,
+                    "order": row.phase_order,
+                    "phase_name": row.phase_name,
+                },
+            )
     distribution = []
-    for (program, order), phase_name in sorted(names.items()):
-        in_phase = [
-            row for row in rows if (row.program, row.phase_order) == (program, order)
-        ]
+    for key, phase in sorted(
+        phases.items(),
+        key=lambda item: (item[1]["country"], item[1]["program"], item[0]),
+    ):
+        in_phase = [row for row in rows if (row.program_id, row.phase_order) == key]
         distribution.append(
             PhaseDistribution(
-                program=program,
-                order=order,
-                phase_name=phase_name,
+                **phase,
                 teachers=len(in_phase),
                 counts=count_by_pace([row.pace for row in in_phase]),
             )

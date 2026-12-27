@@ -1,6 +1,8 @@
 from app.schemas import Journey, JourneyPhase, PendingValidation
 from app.team import build_overview, count_by_pace, phase_distribution, team_row
 
+PROGRAM_IDS = {"Crèche": 1, "Primaria": 2, "Secundaria": 3}
+
 
 def make_journey(
     code: str, program: str, current_order: int | None, pace: str | None = None
@@ -18,7 +20,9 @@ def make_journey(
     ]
     return Journey(
         teacher_code=code,
+        program_id=PROGRAM_IDS[program],
         program=program,
+        country="IE",
         status="activa",
         progress_percent=40,
         days_in_current_phase=10 if current_order else None,
@@ -29,8 +33,20 @@ def make_journey(
 
 
 PUBLISHED = [
-    {"program": "Primaria", "order": 1, "phase_name": "Papeles"},
-    {"program": "Primaria", "order": 2, "phase_name": "Solicitud"},
+    {
+        "program_id": 2,
+        "program": "Primaria",
+        "country": "IE",
+        "order": 1,
+        "phase_name": "Papeles",
+    },
+    {
+        "program_id": 2,
+        "program": "Primaria",
+        "country": "IE",
+        "order": 2,
+        "phase_name": "Solicitud",
+    },
 ]
 
 
@@ -102,7 +118,9 @@ def test_overview_adds_up_the_rows_and_passes_the_queue_through() -> None:
         PendingValidation(
             progress_id=5,
             teacher_code="PN-AAAAA2",
+            program_id=2,
             program="Primaria",
+            country="IE",
             phase_name="Papeles",
             task_name="Título",
             submitted_at="2026-12-20",
@@ -115,3 +133,23 @@ def test_overview_adds_up_the_rows_and_passes_the_queue_through() -> None:
     assert [row.teacher_code for row in overview.teachers] == ["PN-AAAAA2", "PN-BBBBB3"]
     assert sum(item.teachers for item in overview.distribution) == 2
     assert overview.pending_validations == pending
+
+
+def test_distribution_keeps_same_named_programs_of_different_countries_apart() -> None:
+    finnish_primaria = {
+        "program_id": 9,
+        "program": "Primaria",
+        "country": "FI",
+        "order": 1,
+        "phase_name": "Idioma finés",
+    }
+    irish_teacher = team_row(make_journey("PN-AAAAA2", "Primaria", current_order=1))
+
+    distribution = phase_distribution([*PUBLISHED, finnish_primaria], [irish_teacher])
+
+    first_phases = [
+        (item.country, item.phase_name, item.teachers)
+        for item in distribution
+        if item.order == 1
+    ]
+    assert first_phases == [("FI", "Idioma finés", 0), ("IE", "Papeles", 1)]

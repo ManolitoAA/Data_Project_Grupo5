@@ -7,7 +7,8 @@
 ## Convenciones
 
 - **Rutas en inglés y JSON en camelCase** (`teacherCode`, `progressStatus`). Los valores de estado se dejan en español, igual que en la BBDD: `completada`, `validada`, `rechazada`, `activa`, `trabajando`…
-- **La profe se identifica por `profesor.codigo`** (`PN-` + 6 caracteres, p. ej. `PN-7K3QX9`), nunca por el id ni por el nombre.
+- **La profe se identifica por `profesor.codigo`** (`PN-` + 6 caracteres sin 0, O, 1 ni I, p. ej. `PN-7K3QX9`), nunca por el id ni por el nombre. Un código con otro formato da `422`.
+- **El programa se identifica por su id (`programId`)**, nunca por el nombre: «Primaria» puede existir en varios países. Las respuestas traen también `country` (código del país, p. ej. `IE`).
 - **Errores** con el formato acordado en la #42: `{"detail": [{"code": "...", "message": "..."}]}`, con el mensaje en español listo para mostrar.
   - `404`: no existe (`teacher_not_found`, `task_not_found`, `progress_not_found`).
   - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `invalid_transition`, `another_open_case`).
@@ -21,9 +22,9 @@
 |---|---|---|
 | `GET /teachers/{code}/journey` | Recorrido de la profe | `Journey` |
 | `PUT /teachers/{code}/tasks/{taskId}` | Marca (`{"isCompleted": true}`) o desmarca (`false`) una tarea | `Journey` actualizado |
-| `GET /admin/overview?program=` | Vista general del equipo: profes con el caso abierto, cuántas hay en cada fase y la cola de validación | `TeamOverview` |
+| `GET /admin/overview?programId=` | Vista general del equipo: profes con el caso abierto, cuántas hay en cada fase y la cola de validación | `TeamOverview` |
 | `GET /admin/teachers/{code}` | Ficha de una profe para el equipo | `TeacherFile` |
-| `GET /admin/validations?program=&phaseId=` | Cola de tareas pendientes de validar; los dos filtros son opcionales | `PendingValidation[]` |
+| `GET /admin/validations?programId=&phaseId=` | Cola de tareas pendientes de validar; los dos filtros son opcionales | `PendingValidation[]` |
 | `POST /admin/validations/{progressId}` | `{"decision": "validada"}`, `{"decision": "rechazada", "note": "..."}` o `{"decision": "completada"}` para deshacer | `ReviewResult` |
 | `GET /health` | La API responde y llega a la BBDD | `{"status": "ok"}` |
 
@@ -32,7 +33,9 @@
 ```json
 {
   "teacherCode": "PN-CUK7ZG",
+  "programId": 3,
   "program": "Secundaria",
+  "country": "IE",
   "status": "activa",
   "progressPercent": 12,
   "daysInCurrentPhase": 37,
@@ -64,7 +67,7 @@
 ### `PendingValidation`
 
 ```json
-{ "progressId": 812, "teacherCode": "PN-CUK7ZG", "program": "Secundaria",
+{ "progressId": 812, "teacherCode": "PN-CUK7ZG", "programId": 3, "program": "Secundaria", "country": "IE",
   "phaseName": "Papeles", "taskName": "Título y notas", "submittedAt": "2026-12-20" }
 ```
 
@@ -76,12 +79,12 @@ No lleva datos personales: el nombre de la profe no sale de la API.
 {
   "counts": { "on_track": 0, "slow": 0, "stalled": 0 },
   "teachers": [
-    { "teacherCode": "PN-24CV6S", "program": "Primaria", "status": "activa",
+    { "teacherCode": "PN-24CV6S", "programId": 2, "program": "Primaria", "country": "IE", "status": "activa",
       "phaseId": 7, "phaseName": "Papeles", "phaseOrder": 1,
       "daysInPhase": 103, "progressPercent": 7, "pace": null }
   ],
   "distribution": [
-    { "program": "Primaria", "order": 1, "phaseName": "Papeles", "teachers": 28,
+    { "programId": 2, "program": "Primaria", "country": "IE", "order": 1, "phaseName": "Papeles", "teachers": 28,
       "counts": { "on_track": 0, "slow": 0, "stalled": 0 } }
   ],
   "pendingValidations": [ /* PendingValidation[], como GET /admin/validations */ ]
@@ -91,6 +94,7 @@ No lleva datos personales: el nombre de la profe no sale de la API.
 - `teachers`: una fila por caso abierto (`activa` o `pausada`). La fase actual sale de las mismas reglas que el recorrido de la profe.
 - `distribution`: cuántas profes hay en cada fase de cada programa, incluidas las fases vacías. Las fases son las de la versión publicada de cada programa y se agrupa por la **posición** de la fase, así que una profe que sigue una versión anterior cuenta en la fase que ocupa esa posición.
 - `counts` (total y por fase): profes por color del semáforo. Mientras no exista la regla de la #39, `pace` es `null` y los recuentos salen a 0.
+- **El contrato manda:** los recuentos van anidados en `counts` (también en cada fila de `distribution`), y el frontend (#41, PR #43) se adapta a esta forma.
 - **Sin datos personales**: ni nombre ni email. Hasta que haya login (20/01), la API no expone datos que identifiquen a nadie.
 
 ### `TeacherFile`

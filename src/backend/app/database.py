@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from typing import Annotated
 
 import psycopg
-from fastapi import Depends, Path, status
+from fastapi import Depends, Path, Query, status
 from psycopg.rows import dict_row
 
 from app.errors import api_error
@@ -37,3 +37,8 @@ def get_connection() -> Iterator[psycopg.Connection]:
 Connection = Annotated[psycopg.Connection, Depends(get_connection, scope="function")]
 
 IdInPath = Annotated[int, Path(ge=1, le=MAX_DATABASE_ID)]
+ProgramIdFilter = Annotated[
+    int | None, Query(alias="programId", ge=1, le=MAX_DATABASE_ID)
+]
+# profesor.codigo (ADR-010): PN- plus 6 characters without 0/O/1/I. Anything else is a 422.
+TeacherCodeInPath = Annotated[str, Path(pattern=r"^PN-[A-HJ-NP-Z2-9]{6}$")]

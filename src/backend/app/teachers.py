@@ -6,7 +6,7 @@ from typing import Annotated
 import psycopg
 from fastapi import APIRouter, Depends, status
 
-from app.database import Connection, IdInPath
+from app.database import Connection, IdInPath, TeacherCodeInPath
 from app.errors import api_error
 from app.journey import TeacherCase, get_today
 from app.journey_data import find_case, load_journey
@@ -71,14 +71,16 @@ def unmark_task(
 
 
 @router.get("/{code}/journey")
-def get_journey(code: str, connection: Connection, today: Today) -> Journey:
+def get_journey(
+    code: TeacherCodeInPath, connection: Connection, today: Today
+) -> Journey:
     """Recorrido de la profe: fases de su versión, tareas, materiales, su progreso y la fase actual."""
     return load_journey(connection, find_case(connection, code), today)
 
 
 @router.put("/{code}/tasks/{task_id}")
 def set_task_completed(
-    code: str,
+    code: TeacherCodeInPath,
     task_id: IdInPath,
     body: TaskCompletionRequest,
     connection: Connection,
