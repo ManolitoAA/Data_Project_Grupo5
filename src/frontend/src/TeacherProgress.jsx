@@ -120,7 +120,7 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
       </div>
       {showPace && (
         <div className="status__pace-panel">
-          <p className={`status__pace status__pace--${journey.pace}`} style={{ fontSize: '1.05rem', marginBottom: '6px' }}>
+          <p className={`status__pace status__pace--${journey.pace} status__pace--panel`}>
             {PACE_MESSAGES[journey.pace]}
           </p>
           <p className="status__day">

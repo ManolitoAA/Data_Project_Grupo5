@@ -252,6 +252,10 @@ a { color: var(--color-accent-ink); }
 .status__pace--on_track { color: var(--color-ok); }
 .status__pace--slow { color: #8a5a12; }
 .status__pace--stalled { color: var(--color-stop); }
+.status__pace--panel {
+  font-size: 1.05rem;
+  margin-bottom: 6px;
+}
 
 .progress { margin-top: var(--space-2); }
 .progress__track {
@@ -684,11 +688,11 @@ a { color: var(--color-accent-ink); }
 }
 
 @media (min-width: 1024px) {
-  .teacher-layout {
+  .teacher-page .teacher-layout {
     grid-template-columns: 1fr;
     gap: var(--space-4);
   }
-  .teacher-layout__side {
+  .teacher-page .teacher-layout__side {
     position: static;
     order: -1;
   }

@@ -102,7 +102,7 @@
         "order": 3,
         "state": "current",
         "dependsOn": "del Teaching Council",
-        "startedAt": "Hace 38 días",
+        "startedAt": "2026-11-19",
         "lastContact": "Te escribimos el 20 dic para confirmar el envío del Garda Vetting.",
         "supportNote": "El Teaching Council suele tardar unas 10 semanas en responder.",
         "tasks": [
@@ -113,7 +113,7 @@
             "requiresValidation": false,
             "progressStatus": "completada",
             "note": null,
-            "completedAt": "18 dic",
+            "completedAt": "2026-12-18",
             "materials": [
               {
                 "type": "pdf",

@@ -1,17 +1,15 @@
 import { countDoneTasks, getTaskStatusLabel, isTaskDone } from './TaskChecklist.jsx'
 
 const STATE_LABELS = { done: 'Hecha', current: 'Estás aquí', next: 'Más adelante' }
-const TASK_STATUS_LABELS = {
-  validada: 'Validada (OK)',
-  completada: 'Hecha',
-  rechazada: 'Rechazada',
-}
+const shortDateFormatter = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
+})
 
-function getTaskLabel(task) {
-  if (task.progressStatus === 'completada' && task.requiresValidation) {
-    return 'Pendiente de validar'
-  }
-  return TASK_STATUS_LABELS[task.progressStatus] ?? 'Pendiente'
+function formatShortDate(value) {
+  if (!value) return ''
+  const date = new Date(`${value}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? value : shortDateFormatter.format(date)
 }
 
 export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpenDetail }) {
@@ -42,7 +40,7 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
                 <span className="timeline__state">
                   {STATE_LABELS[phase.state]}
                   {tasks.length > 0 ? ` · ${doneCount}/${tasks.length}` : ''}
-                  {phase.startedAt ? ` · ${phase.startedAt}` : ''}
+                  {phase.startedAt ? ` · Desde ${formatShortDate(phase.startedAt)}` : ''}
                 </span>
               </span>
               <span className="timeline__chevron" aria-hidden="true">
@@ -53,8 +51,9 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
             {isExpanded && (
               <ul className="timeline__sublist">
                 {tasks.map((task) => {
-                  const isDone =
-                    task.progressStatus === 'validada' || task.progressStatus === 'completada'
+                  const isDone = isTaskDone(task)
+                  const statusLabel = phase.state !== 'next' ? getTaskStatusLabel(task) : ''
+                  const completedLabel = formatShortDate(task.completedAt)
                   return (
                     <li
                       key={task.id}
@@ -64,9 +63,9 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
                       <span className="timeline__subtext">
                         <span className="timeline__subname">{task.name}</span>
                         <span className="timeline__submeta">
-                          {phase.state !== 'next' ? getTaskStatusLabel(task) : ''}
-                          {task.completedAt ? `${phase.state !== 'next' && getTaskStatusLabel(task) ? ' · ' : ''}${task.completedAt}` : ''}
-                      </span>
+                          {statusLabel}
+                          {completedLabel ? `${statusLabel ? ' · ' : ''}${completedLabel}` : ''}
+                        </span>
                       </span>
                     </li>
                   )
