@@ -23,6 +23,30 @@ CONTACT_NOTES = [
     "Acordada fecha para la próxima llamada",
 ]
 
+# Casos de la demo (#57). Los códigos no cambian al regenerar el seed.
+# Tareas entregadas y sin validar: (código, tarea, hace cuántos días la entregó)
+DEMO_PENDING_TASKS = [
+    ("PN-T3MLW9", "Título y notas", 3),
+    ("PN-BHYSQJ", "Solicitud revisada", 2),
+    ("PN-PJMNS9", "Garda Vetting", 4),
+    ("PN-CLF2VJ", "Primera oferta", 1),
+    ("PN-FSPZUH", "C1 oficial", 1),  # última de su fase
+]
+DEMO_REJECTED_TASK = ("PN-9MSH64", "Guías docentes traducidas", 4)
+DEMO_REJECTED_NOTE = "Falta el sello del traductor en la página 2"
+# Profes que avanzan para que haya alguien activo en cada fase: código -> orden de la fase a la que llega
+DEMO_TARGET_PHASES = {
+    "PN-CWDC83": 5,
+    "PN-QEH2DA": 6,
+    "PN-GHJBXH": 5,
+    "PN-PRC3CH": 6,
+    "PN-UG28VE": 3,
+    "PN-8WH2CB": 4,
+    "PN-4UYTD3": 5,
+    "PN-C4AU6T": 6,
+}
+DEMO_DAYS_IN_TARGET_PHASE = 8
+
 
 def sql_str(value: str | None) -> str:
     if value is None:
@@ -94,6 +118,53 @@ def build_contact_lines(
             )
             contact_id += 1
     return contact_lines
+
+
+def demo_progress_line(
+    progress_id: int, teacher_id: int, task_id: int, status: str, done_on: date, note: str | None = None
+) -> str:
+    """Fila de progreso de la demo; si el equipo ya la revisó, fue al día siguiente de la entrega."""
+    done_at = datetime.combine(done_on, datetime.min.time(), tzinfo=timezone.utc)
+    is_reviewed = status in ("validada", "rechazada")
+    return (
+        "INSERT INTO progreso (id, profesor_id, tarea_id, estado, fecha_real, fiabilidad, completada_en, validada_por, validada_en, nota, creado_en) VALUES "
+        f"({progress_id}, {teacher_id}, {task_id}, {sql_str(status)}, {sql_date(done_on)}, 'alta', {sql_ts(done_at)}, "
+        f"{ACTIVE_STAFF_IDS[0] if is_reviewed else 'NULL'}, {sql_ts(done_at + timedelta(days=1) if is_reviewed else None)}, {sql_str(note)}, {sql_ts(done_at)});"
+    )
+
+
+def build_demo_lines(
+    first_progress_id: int,
+    teachers_by_code: dict[str, tuple[int, int, list[int], date]],
+    tasks_by_program: dict[int, list[tuple[int, int, str, bool, bool, bool, bool]]],
+    phase_orders: dict[int, int],
+    archived_task_id: int,
+) -> list[str]:
+    """Tareas de la demo. Sin `rng`, para no alterar el resto de datos simulados."""
+    rows: list[tuple[int, int, str, date, str | None]] = []
+    submitted_tasks = [(*task, "completada", None) for task in DEMO_PENDING_TASKS]
+    submitted_tasks.append((*DEMO_REJECTED_TASK, "rechazada", DEMO_REJECTED_NOTE))
+    for code, task_name, days_ago, status, note in submitted_tasks:
+        teacher_id, program_id, _done_ids, _last_done_on = teachers_by_code[code]
+        task_id = next(t[0] for t in tasks_by_program[program_id] if t[2] == task_name)
+        rows.append((teacher_id, task_id, status, TODAY - timedelta(days=days_ago), note))
+
+    for code, target_phase in DEMO_TARGET_PHASES.items():
+        teacher_id, program_id, done_ids, last_done_on = teachers_by_code[code]
+        missing_tasks = [
+            t
+            for t in tasks_by_program[program_id]
+            if phase_orders[t[1]] < target_phase and t[0] not in done_ids and t[0] != archived_task_id
+        ]
+        # Repartidas a partes iguales entre su última tarea y la entrada en la fase nueva.
+        days_available = (TODAY - timedelta(days=DEMO_DAYS_IN_TARGET_PHASE) - last_done_on).days
+        for position, task in enumerate(missing_tasks, start=1):
+            done_on = last_done_on + timedelta(days=days_available * position // len(missing_tasks))
+            rows.append((teacher_id, task[0], "validada" if task[5] else "completada", done_on, None))
+
+    return [
+        demo_progress_line(progress_id, *row) for progress_id, row in enumerate(rows, start=first_progress_id)
+    ]
 
 
 def main() -> None:
@@ -320,6 +391,8 @@ def main() -> None:
     progress_id = 1
     # (profesor_id, programa_id, estado, ids de las tareas que ha hecho) para los casos de ejemplo del ADR-010
     teacher_records: list[tuple[int, int, str, list[int]]] = []
+    # código -> (profesor_id, programa_id, ids de las tareas que ha hecho, fecha de la última) para la demo
+    teachers_by_code: dict[str, tuple[int, int, list[int], date]] = {}
 
     # Reparto de los 200 escenarios (ADR-005: 'llegó' pasa a 'trabajando'):
     # 100 activas (normal), 40 activas (lentas/paradas), 30 trabajando, 20 abandono, 10 pausada/casos sucios
@@ -412,12 +485,13 @@ def main() -> None:
         estado_desde_ts = datetime.combine(estado_desde, datetime.min.time(), tzinfo=timezone.utc)
 
         current_prof_id = prof_id
+        teacher_code = new_teacher_code(code_rng, used_codes)
         prof_id += 1
         closed_on = None if status == "activa" else estado_desde
         contact_cases.append((current_prof_id, start_date, closed_on, scenario, origin))
         prof_lines.append(
             "INSERT INTO profesor (id, codigo, usuario_id, programa_id, programa_version_id, fecha_inicio, estado, estado_desde, origen, codigo_historico, ciudad, creado_en) VALUES "
-            f"({current_prof_id}, {sql_str(new_teacher_code(code_rng, used_codes))}, {user_id}, {prog_id}, {prog_id}, {sql_date(start_date)}, {sql_str(status)}, {sql_ts(estado_desde_ts)}, {sql_str(origin)}, {sql_str(hist_code)}, {sql_str(city)}, {sql_ts(created_at)});"
+            f"({current_prof_id}, {sql_str(teacher_code)}, {user_id}, {prog_id}, {prog_id}, {sql_date(start_date)}, {sql_str(status)}, {sql_ts(estado_desde_ts)}, {sql_str(origin)}, {sql_str(hist_code)}, {sql_str(city)}, {sql_ts(created_at)});"
         )
 
         for t_idx, base_task_date in enumerate(task_dates):
@@ -472,9 +546,9 @@ def main() -> None:
             )
             progress_id += 1
 
-        teacher_records.append(
-            (current_prof_id, prog_id, status, [prog_tasks[i][0] for i in range(len(task_dates))])
-        )
+        done_task_ids = [prog_tasks[i][0] for i in range(len(task_dates))]
+        teacher_records.append((current_prof_id, prog_id, status, done_task_ids))
+        teachers_by_code[teacher_code] = (current_prof_id, prog_id, done_task_ids, task_dates[-1])
 
     # Caso extra (punto 7): una profe con cambio de programa (inscripción cerrada en Crèche + nueva activa en Primaria)
     extra_user_id = NUM_TEACHERS + 4
@@ -608,6 +682,15 @@ def main() -> None:
     lines.append("")
     lines.append("-- 8e. NOVEDAD")
     lines.extend(novedad_lines)
+
+    lines.append("")
+    lines.append("-- 8f. DEMO (#57): 5 tareas por validar, 1 rechazada y 8 profes que avanzan de fase")
+    phase_orders = {phase[0]: phase[3] for phase in phases_rows}
+    demo_lines = build_demo_lines(
+        progress_id, teachers_by_code, tasks_by_program, phase_orders, archived_task_id
+    )
+    lines.extend(demo_lines)
+    progress_id += len(demo_lines)
 
     # 9. CONTACTO (después de todo lo demás para no alterar los datos aleatorios anteriores)
     lines.append("")

@@ -14,13 +14,13 @@ npm test           # reglas de la vista del equipo (node --test, sin dependencia
 
 ## Pantallas
 
-| URL | Qué enseña |
+| URL | Qué enseña con mocks (con la API existen los mismos códigos, pero su recorrido puede ser otro) |
 |---|---|
-| `/?codigo=PN-7K3QX9` (por defecto) | Primaria, al ritmo normal, en «Espera y número». |
-| `/?codigo=PN-4M8RT2` | Crèche, parada 52 días en «Búsqueda». |
-| `/?codigo=PN-9B5LP6` | Secundaria, con «Guías docentes traducidas» rechazada. |
-| `/?codigo=PN-2V6NW8` | Crèche, ya trabajando en Irlanda. |
-| `/?codigo=PN-6C3JY4` | Primaria, en pausa. |
+| `/?codigo=PN-6LJFWD` (por defecto) | Primaria, al ritmo normal, en «Espera y número». |
+| `/?codigo=PN-BY6VCH` | Crèche, parada 52 días en «Búsqueda». |
+| `/?codigo=PN-9MSH64` | Secundaria, con «Guías docentes traducidas» rechazada. |
+| `/?codigo=PN-NP6WLB` | Crèche, ya trabajando en Irlanda. |
+| `/?codigo=PN-5HGD74` | Primaria, en pausa. |
 | `/?codigo=PN-000000` | Código inexistente. |
 | `/?vista=admin&profe=PN-…` | La vista del equipo con la ficha de esa profe abierta. |
 | `/?vista=admin` | Vista del equipo (#41): «Profes» (pendientes de validar, lista y ficha) y «Resumen» (semáforo por fase, sin datos personales). |
