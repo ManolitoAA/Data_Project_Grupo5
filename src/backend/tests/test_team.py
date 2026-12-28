@@ -23,6 +23,7 @@ def make_journey(
         program_id=PROGRAM_IDS[program],
         program=program,
         country="IE",
+        country_name="Irlanda",
         status="activa",
         progress_percent=40,
         days_in_current_phase=10 if current_order else None,

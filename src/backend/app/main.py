@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import (
     admin,
+    extra_tasks,
     journey_changes,
     journey_config,
     journey_edit,
@@ -37,6 +38,7 @@ app.include_router(journey_config.router)
 app.include_router(journey_edit.router)
 app.include_router(journey_changes.router)
 app.include_router(news.router)
+app.include_router(extra_tasks.router)
 
 
 @app.get("/health", tags=["sistema"])

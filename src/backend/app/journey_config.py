@@ -49,6 +49,10 @@ REPLACED_MESSAGE = (
     "Esta versión ya no está en uso: la sustituyó otra. "
     "Para cambiar el recorrido, crea una versión nueva."
 )
+DRAFT_EXISTS_MESSAGE = "Este programa ya tiene una versión en borrador. Termínala y publícala antes de crear otra."
+PROGRAM_RETIRED_MESSAGE = (
+    "Este programa está retirado: reactívalo antes de copiarlo o publicarlo."
+)
 FINAL_TASK_NOT_VALIDATED_MESSAGE = (
     "La tarea final del recorrido es la que confirma que la profe ha empezado a trabajar, "
     'así que tiene que validarla el equipo. Marca las casillas "Hito" y "La valida el equipo" '
@@ -140,7 +144,8 @@ ORDER BY v.programa_id, v.numero
 
 VERSION_QUERY = """
 SELECT v.id, v.programa_id AS program_id, pr.nombre AS program_name, pa.nombre AS country_name,
-       v.numero AS number, v.estado AS status, v.publicada_en AS published_at
+       pr.activo AS is_program_active, v.numero AS number, v.estado AS status,
+       v.publicada_en AS published_at
 FROM programa_version v
 JOIN programa pr ON pr.id = v.programa_id
 JOIN pais pa     ON pa.id = pr.pais_id
@@ -212,6 +217,49 @@ INSERT INTO material (tarea_id, titulo, tipo, ruta_gcs, subido_por)
 VALUES (%(task_id)s, %(title)s, %(type)s, %(url)s, %(uploaded_by)s)
 RETURNING {MATERIAL_COLUMNS}
 """
+
+# Phases match by order (unique in the version), tasks by order within the phase.
+COPY_PHASES = """
+INSERT INTO fase (programa_version_id, nombre, orden)
+SELECT %(new_id)s, nombre, orden FROM fase
+WHERE programa_version_id = %(source_id)s AND archivado_en IS NULL
+"""
+
+COPY_TASKS = """
+INSERT INTO tarea (fase_id, nombre, descripcion, orden, es_hito, obligatoria, requiere_validacion,
+                   es_final, origen_id)
+SELECT nf.id, t.nombre, t.descripcion, t.orden, t.es_hito, t.obligatoria, t.requiere_validacion,
+       t.es_final, CASE WHEN %(keeps_origin)s THEN coalesce(t.origen_id, t.id) END
+FROM tarea t
+JOIN fase f  ON f.id = t.fase_id AND f.programa_version_id = %(source_id)s AND f.archivado_en IS NULL
+JOIN fase nf ON nf.programa_version_id = %(new_id)s AND nf.orden = f.orden
+WHERE t.profesor_id IS NULL AND t.archivado_en IS NULL
+"""
+
+COPY_MATERIALS = """
+INSERT INTO material (tarea_id, titulo, tipo, ruta_gcs, subido_por)
+SELECT nt.id, m.titulo, m.tipo, m.ruta_gcs, m.subido_por
+FROM material m
+JOIN tarea t  ON t.id = m.tarea_id AND t.profesor_id IS NULL AND t.archivado_en IS NULL
+JOIN fase f   ON f.id = t.fase_id AND f.programa_version_id = %(source_id)s AND f.archivado_en IS NULL
+JOIN fase nf  ON nf.programa_version_id = %(new_id)s AND nf.orden = f.orden
+JOIN tarea nt ON nt.fase_id = nf.id AND nt.orden = t.orden AND nt.profesor_id IS NULL
+WHERE m.archivado_en IS NULL
+ORDER BY m.id
+"""
+
+# The program is locked so two requests cannot create a draft at once, and the source so its
+# content cannot change while it is copied.
+COPY_SOURCE_QUERY = """
+SELECT v.id AS version_id, pr.id AS program_id, pr.activo AS is_active
+FROM programa_version v JOIN programa pr ON pr.id = v.programa_id
+WHERE v.id = %(version_id)s
+FOR UPDATE OF pr FOR SHARE OF v
+"""
+
+PROGRAM_QUERY = (
+    "SELECT activo AS is_active FROM programa WHERE id = %(program_id)s FOR UPDATE"
+)
 
 REPLACE_PUBLISHED = """
 UPDATE programa_version SET estado = 'reemplazada'
@@ -343,6 +391,48 @@ def ensure_order_is_free(
         )
 
 
+def find_copy_source(connection: psycopg.Connection, version_id: int) -> dict:
+    source = connection.execute(
+        COPY_SOURCE_QUERY, {"version_id": version_id}
+    ).fetchone()
+    if source is None:
+        raise not_found("version_not_found")
+    ensure_program_is_active(source["is_active"])
+    return source
+
+
+def ensure_program_is_active(is_active: bool) -> None:
+    if not is_active:
+        raise conflict("program_retired", PROGRAM_RETIRED_MESSAGE)
+
+
+def create_draft(connection: psycopg.Connection, program_id: int) -> int:
+    """Empty draft with the next number. The caller has locked the program."""
+    params = {"program_id": program_id}
+    versions = connection.execute(
+        "SELECT coalesce(max(numero), 0) AS last, "
+        "coalesce(bool_or(estado = 'borrador'), false) AS has_draft "
+        "FROM programa_version WHERE programa_id = %(program_id)s",
+        params,
+    ).fetchone()
+    if versions["has_draft"]:
+        raise conflict("draft_exists", DRAFT_EXISTS_MESSAGE)
+    return connection.execute(
+        "INSERT INTO programa_version (programa_id, numero) "
+        "VALUES (%(program_id)s, %(number)s) RETURNING id",
+        {**params, "number": versions["last"] + 1},
+    ).fetchone()["id"]
+
+
+def copy_structure(
+    connection: psycopg.Connection, source_id: int, new_id: int, keeps_origin: bool
+) -> None:
+    """Phases, tasks and materials, without extra tasks nor anything archived."""
+    params = {"source_id": source_id, "new_id": new_id, "keeps_origin": keeps_origin}
+    for query in (COPY_PHASES, COPY_TASKS, COPY_MATERIALS):
+        connection.execute(query, params)
+
+
 # --- Countries -------------------------------------------------------------------------------
 
 
@@ -385,7 +475,7 @@ def list_programs(
 
 @router.post("/programs", status_code=status.HTTP_201_CREATED)
 def create_program(program: ProgramCreate, connection: Connection) -> Program:
-    """Crea un programa con su versión 1 en borrador."""
+    """Crea un programa con su versión 1 en borrador: vacía o copia de otra (`copyFromVersionId`)."""
     country = connection.execute(
         "SELECT activo FROM pais WHERE id = %(country_id)s", program.model_dump()
     ).fetchone()
@@ -402,13 +492,56 @@ def create_program(program: ProgramCreate, connection: Connection) -> Program:
     ).fetchone()
     if duplicate is not None:
         raise conflict("program_exists", PROGRAM_EXISTS_MESSAGE)
+    source_id = program.copy_from_version_id
+    if source_id is not None:
+        find_copy_source(connection, source_id)
     program_id = connection.execute(
         "INSERT INTO programa (pais_id, nombre) VALUES (%(country_id)s, %(name)s) RETURNING id",
         program.model_dump(),
     ).fetchone()["id"]
+    draft_id = create_draft(connection, program_id)
+    if source_id is not None:
+        # Another program's journey: its tasks do not share statistics with the original ones.
+        copy_structure(connection, source_id, draft_id, keeps_origin=False)
+    return fetch_programs(connection, program_id=program_id)[0]
+
+
+@router.post("/programs/{program_id}/versions", status_code=status.HTTP_201_CREATED)
+def create_empty_version(program_id: int, connection: Connection) -> VersionTree:
+    """Borrador nuevo y vacío, para no partir de una copia."""
+    ensure_program_is_active(find_program(connection, program_id)["is_active"])
+    return load_version_tree(connection, create_draft(connection, program_id))
+
+
+@router.post("/programs/{program_id}/retire")
+def retire_program(program_id: int, connection: Connection) -> Program:
+    """Retira un programa: no se copia ni se publica. Las profes en curso siguen hasta terminar."""
+    if not find_program(connection, program_id)["is_active"]:
+        raise conflict("already_retired", "Este programa ya está retirado.")
+    return set_program_active(connection, program_id, is_active=False)
+
+
+@router.post("/programs/{program_id}/reactivate")
+def reactivate_program(program_id: int, connection: Connection) -> Program:
+    """Vuelve a ofrecer un programa retirado."""
+    if find_program(connection, program_id)["is_active"]:
+        raise conflict("not_retired", "Este programa no está retirado.")
+    return set_program_active(connection, program_id, is_active=True)
+
+
+def find_program(connection: psycopg.Connection, program_id: int) -> dict:
+    program = connection.execute(PROGRAM_QUERY, {"program_id": program_id}).fetchone()
+    if program is None:
+        raise not_found("program_not_found")
+    return program
+
+
+def set_program_active(
+    connection: psycopg.Connection, program_id: int, is_active: bool
+) -> Program:
     connection.execute(
-        "INSERT INTO programa_version (programa_id, numero) VALUES (%(program_id)s, 1)",
-        {"program_id": program_id},
+        "UPDATE programa SET activo = %(is_active)s WHERE id = %(program_id)s",
+        {"program_id": program_id, "is_active": is_active},
     )
     return fetch_programs(connection, program_id=program_id)[0]
 
@@ -503,11 +636,22 @@ def announce_new_material(connection: psycopg.Connection, task: dict) -> None:
     )
 
 
+@router.post("/versions/{version_id}/copy", status_code=status.HTTP_201_CREATED)
+def copy_version(version_id: int, connection: Connection) -> VersionTree:
+    """Borrador nuevo del mismo programa, copia de esta versión sin lo archivado."""
+    source = find_copy_source(connection, version_id)
+    draft_id = create_draft(connection, source["program_id"])
+    copy_structure(connection, version_id, draft_id, keeps_origin=True)
+    return load_version_tree(connection, draft_id)
+
+
 @router.post("/versions/{version_id}/publish")
 def publish_version(version_id: int, connection: Connection) -> VersionTree:
     """Publica un borrador: la versión publicada anterior del programa pasa a reemplazada."""
     version = connection.execute(
-        "SELECT programa_id, estado FROM programa_version WHERE id = %(version_id)s FOR UPDATE",
+        "SELECT v.programa_id, v.estado, pr.activo "
+        "FROM programa_version v JOIN programa pr ON pr.id = v.programa_id "
+        "WHERE v.id = %(version_id)s FOR UPDATE OF v",
         {"version_id": version_id},
     ).fetchone()
     if version is None:
@@ -516,6 +660,7 @@ def publish_version(version_id: int, connection: Connection) -> VersionTree:
         raise conflict("version_not_draft", ALREADY_PUBLISHED_MESSAGE)
     if version["estado"] == "reemplazada":
         raise conflict("version_not_draft", REPLACED_MESSAGE)
+    ensure_program_is_active(version["activo"])
     issues = publish_issues(fetch_phases(connection, version_id))
     if issues:
         raise api_error_list(issues)

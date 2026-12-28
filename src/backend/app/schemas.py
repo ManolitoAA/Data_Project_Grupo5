@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
 ProgressStatus = Literal["completada", "validada", "rechazada"]
@@ -13,6 +13,14 @@ class ApiModel(BaseModel):
     """Python names in snake_case, JSON in camelCase (what the frontend reads)."""
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    @field_validator("*")
+    @classmethod
+    def text_has_no_null_character(cls, value: object) -> object:
+        # PostgreSQL cannot store it: without this, a 500 instead of a 422.
+        if isinstance(value, str) and "\0" in value:
+            raise ValueError("El texto tiene un carácter no válido")
+        return value
 
 
 class Material(ApiModel):
@@ -58,6 +66,7 @@ class Journey(ApiModel):
     program_id: int
     program: str
     country: str
+    country_name: str
     status: str
     progress_percent: int
     days_in_current_phase: int | None

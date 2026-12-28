@@ -19,6 +19,7 @@ class TeacherCase:
     program_id: int
     program: str
     country: str
+    country_name: str
     status: str
     status_since: date
     start_date: date
@@ -148,6 +149,7 @@ def build_journey(
         program_id=case.program_id,
         program=case.program,
         country=case.country,
+        country_name=case.country_name,
         status=case.status,
         progress_percent=progress_percent(phases),
         days_in_current_phase=days_since(current_phase.started_at, today)

@@ -14,7 +14,7 @@ from app.schemas import Journey, JourneyPhase, JourneyTask, Material
 
 CASE_COLUMNS = """
 SELECT p.id, p.codigo AS code, pr.id AS program_id, pr.nombre AS program,
-       pa.codigo AS country, p.estado AS status,
+       pa.codigo AS country, pa.nombre AS country_name, p.estado AS status,
        p.estado_desde AS status_since, p.fecha_inicio AS start_date,
        p.programa_version_id AS version_id
 FROM profesor p

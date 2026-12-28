@@ -8,7 +8,7 @@
 
 - **Rutas en inglés y JSON en camelCase** (`teacherCode`, `progressStatus`). Los valores de estado se dejan en español, igual que en la BBDD: `completada`, `validada`, `rechazada`, `activa`, `trabajando`…
 - **La profe se identifica por `profesor.codigo`** (`PN-` + 6 caracteres sin 0, O, 1 ni I, p. ej. `PN-7K3QX9`), nunca por el id ni por el nombre. Un código con otro formato da `422`.
-- **El programa se identifica por su id (`programId`)**, nunca por el nombre: «Primaria» puede existir en varios países. Las respuestas traen también `country` (código del país, p. ej. `IE`).
+- **El programa se identifica por su id (`programId`)**, nunca por el nombre: «Primaria» puede existir en varios países. Las respuestas traen también `country` (código del país, p. ej. `IE`); el recorrido de la profe trae además `countryName` (nombre para mostrar, p. ej. «Irlanda»).
 - **Errores** con el formato acordado en la #42: `{"detail": [{"code": "...", "message": "..."}]}`, con el mensaje en español listo para mostrar.
   - `404`: no existe (`teacher_not_found`, `task_not_found`, `progress_not_found`, `news_not_found`).
   - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `task_archived`, `invalid_transition`, `another_open_case`).
@@ -38,6 +38,7 @@
   "programId": 3,
   "program": "Secundaria",
   "country": "IE",
+  "countryName": "Irlanda",
   "status": "activa",
   "progressPercent": 12,
   "daysInCurrentPhase": 37,

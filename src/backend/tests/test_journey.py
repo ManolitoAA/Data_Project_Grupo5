@@ -15,6 +15,7 @@ CASE = TeacherCase(
     program_id=1,
     program="Primaria",
     country="IE",
+    country_name="Irlanda",
     status="activa",
     status_since=CASE_START,
     start_date=CASE_START,
