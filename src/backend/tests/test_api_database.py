@@ -5,6 +5,7 @@ They need TEST_DATABASE_URL (see src/backend/README.md); without it they are ski
 
 import os
 from collections.abc import Iterator
+from datetime import date, timedelta
 
 import psycopg
 import pytest
@@ -444,3 +445,142 @@ def test_overview_keeps_same_named_programs_of_different_countries_apart(
 def test_malformed_teacher_codes_are_422(client: TestClient, bad_code: str) -> None:
     assert client.get(f"/teachers/{bad_code}/journey").status_code == 422
     assert client.get(f"/admin/teachers/{bad_code}").status_code == 422
+
+
+TEACHER_WITHOUT_CONTACTS = """
+SELECT p.codigo AS code FROM profesor p
+WHERE NOT EXISTS (SELECT 1 FROM contacto c WHERE c.profesor_id = p.id)
+ORDER BY p.id LIMIT 1
+"""
+
+TEACHER_WITH_SEVERAL_CONTACTS = """
+SELECT p.codigo AS code, count(*) AS total, max(c.fecha) AS last_date
+FROM profesor p JOIN contacto c ON c.profesor_id = p.id
+GROUP BY p.id HAVING count(*) > 1
+ORDER BY p.id LIMIT 1
+"""
+
+TEACHER_WITH_CRM_CONTACT = """
+SELECT p.codigo AS code FROM profesor p JOIN contacto c ON c.profesor_id = p.id
+WHERE c.origen = 'crm'
+ORDER BY p.id LIMIT 1
+"""
+
+
+def contacts_url(database: psycopg.Connection, teacher_query: str) -> str:
+    return f"/admin/teachers/{find_one(database, teacher_query)['code']}/contacts"
+
+
+def test_contacts_come_oldest_first_with_the_last_one(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    teacher = find_one(database, TEACHER_WITH_SEVERAL_CONTACTS)
+
+    body = client.get(f"/admin/teachers/{teacher['code']}/contacts").json()
+
+    dates = [contact["date"] for contact in body["contacts"]]
+    assert body["teacherCode"] == teacher["code"]
+    assert len(dates) == teacher["total"]
+    assert dates == sorted(dates)
+    assert body["lastContact"] == body["contacts"][-1]
+    assert body["lastContact"]["date"] == teacher["last_date"].isoformat()
+
+
+def test_teacher_without_contacts_has_no_last_contact(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    response = client.get(contacts_url(database, TEACHER_WITHOUT_CONTACTS))
+
+    assert response.status_code == 200
+    assert response.json()["lastContact"] is None
+    assert response.json()["contacts"] == []
+
+
+def test_crm_contacts_have_no_author(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    body = client.get(contacts_url(database, TEACHER_WITH_CRM_CONTACT)).json()
+
+    crm_contacts = [item for item in body["contacts"] if item["source"] == "crm"]
+    assert crm_contacts
+    assert all(item["by"] is None for item in crm_contacts)
+
+
+def test_adding_a_contact_signs_it_and_makes_it_the_last_one(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    url = contacts_url(database, TEACHER_WITH_SEVERAL_CONTACTS)
+    before = client.get(url).json()["contacts"]
+    today = date.today().isoformat()
+
+    response = client.post(
+        url, json={"date": today, "channel": "llamada", "note": " Duda resuelta "}
+    )
+
+    assert response.status_code == 201
+    last_contact = response.json()["lastContact"]
+    assert last_contact.pop("id") not in {contact["id"] for contact in before}
+    assert last_contact == {
+        "date": today,
+        "channel": "llamada",
+        "note": "Duda resuelta",
+        "by": "Staff Demo 1",
+        "source": "manual",
+    }
+    assert client.get(url).json() == response.json()
+    assert len(response.json()["contacts"]) == len(before) + 1
+
+
+def test_a_contact_logged_late_does_not_replace_the_last_one(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    url = contacts_url(database, TEACHER_WITHOUT_CONTACTS)
+    today = date.today()
+    yesterday = today - timedelta(days=1)
+
+    client.post(url, json={"date": today.isoformat(), "channel": "email"})
+    body = client.post(
+        url, json={"date": yesterday.isoformat(), "channel": "whatsapp", "note": "  "}
+    ).json()
+
+    assert body["lastContact"]["date"] == today.isoformat()
+    assert body["contacts"][0]["note"] is None
+
+
+def test_a_future_contact_is_rejected(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    url = contacts_url(database, TEACHER_WITHOUT_CONTACTS)
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+
+    response = client.post(url, json={"date": tomorrow, "channel": "llamada"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"][0]["code"] == "contact_in_future"
+    assert client.get(url).json()["contacts"] == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"date": "2026-12-01", "channel": "fax"},
+        {"date": "2026-12-01", "channel": "email", "note": "x" * 201},
+        {"channel": "email"},
+    ],
+    ids=["canal desconocido", "nota de 201 caracteres", "sin fecha"],
+)
+def test_invalid_contacts_return_422(
+    client: TestClient, database: psycopg.Connection, body: dict
+) -> None:
+    url = contacts_url(database, TEACHER_WITHOUT_CONTACTS)
+
+    assert client.post(url, json=body).status_code == 422
+
+
+def test_contacts_of_an_unknown_teacher_return_404(client: TestClient) -> None:
+    url = "/admin/teachers/PN-NOPE99/contacts"
+    contact = {"date": "2026-12-01", "channel": "email"}
+
+    for response in (client.get(url), client.post(url, json=contact)):
+        assert response.status_code == 404
+        assert response.json()["detail"][0]["code"] == "teacher_not_found"

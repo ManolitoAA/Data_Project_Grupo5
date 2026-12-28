@@ -1,12 +1,24 @@
+import datetime
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 ProgressStatus = Literal["completada", "validada", "rechazada"]
 PhaseState = Literal["done", "current", "next", "archived"]
 ReviewDecision = Literal["validada", "rechazada", "completada"]
+ContactChannel = Literal["llamada", "whatsapp", "email"]
+ContactSource = Literal["manual", "crm"]
+# Same limit as contacto.nota: a short summary, never the conversation (ADR-009).
+ContactNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 
 class ApiModel(BaseModel):
@@ -149,3 +161,30 @@ class TeamOverview(ApiModel):
     teachers: list[TeamTeacher]
     distribution: list[PhaseDistribution]
     pending_validations: list[PendingValidation]
+
+
+# The fields named "date" hide the class inside these models, hence datetime.date.
+class Contact(ApiModel):
+    id: int
+    date: datetime.date
+    channel: ContactChannel
+    note: str | None
+    by: str | None
+    source: ContactSource
+
+
+class TeacherContacts(ApiModel):
+    teacher_code: str
+    last_contact: Contact | None
+    contacts: list[Contact]
+
+
+class ContactRequest(ApiModel):
+    date: datetime.date
+    channel: ContactChannel
+    note: ContactNote | None = None
+
+    @model_validator(mode="after")
+    def blank_note_is_no_note(self) -> "ContactRequest":
+        self.note = self.note or None
+        return self

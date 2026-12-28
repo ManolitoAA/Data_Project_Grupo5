@@ -11,10 +11,10 @@
 - **El programa se identifica por su id (`programId`)**, nunca por el nombre: «Primaria» puede existir en varios países. Las respuestas traen también `country` (código del país, p. ej. `IE`); el recorrido de la profe trae además `countryName` (nombre para mostrar, p. ej. «Irlanda»).
 - **Errores** con el formato acordado en la #42: `{"detail": [{"code": "...", "message": "..."}]}`, con el mensaje en español listo para mostrar.
   - `404`: no existe (`teacher_not_found`, `task_not_found`, `progress_not_found`, `news_not_found`).
-  - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `task_archived`, `invalid_transition`, `another_open_case`).
+  - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `task_archived`, `invalid_transition`, `another_open_case`, `contact_in_future`).
   - `422`: la entrada no tiene el formato correcto (formato estándar de FastAPI). Por ejemplo, rechazar sin nota, o un id menor que 1 o mayor que el máximo de un `integer` de PostgreSQL (2.147.483.647).
   - `503`: la BBDD no responde (`database_unavailable`).
-- **Sin login hasta el 20/01**: las validaciones se guardan a nombre del usuario staff de demo (`usuario.id = 1`).
+- **Sin login hasta el 20/01**: las validaciones y los contactos se guardan a nombre del usuario staff de demo (`usuario.id = 1`).
 
 ## Endpoints
 
@@ -28,6 +28,8 @@
 | `GET /admin/teachers/{code}` | Ficha de una profe para el equipo | `TeacherFile` |
 | `GET /admin/validations?programId=&phaseId=` | Cola de tareas pendientes de validar; los dos filtros son opcionales | `PendingValidation[]` |
 | `POST /admin/validations/{progressId}` | `{"decision": "validada"}`, `{"decision": "rechazada", "note": "..."}` o `{"decision": "completada"}` para deshacer | `ReviewResult` |
+| `GET /admin/teachers/{code}/contacts` | Contactos del equipo con la profe y el último (#38) | `TeacherContacts` |
+| `POST /admin/teachers/{code}/contacts` | Registra un contacto a mano: `{"date": "2026-12-20", "channel": "llamada", "note": "..."}`; `note` es opcional | `201` con `TeacherContacts` actualizado |
 | `GET /health` | La API responde y llega a la BBDD | `{"status": "ok"}` |
 
 ### `Journey` (ejemplo resumido)
@@ -128,6 +130,25 @@ Lo mismo que `Journey`, más:
 ```
 
 `teacherStatus` cambia a `trabajando` al validar la tarea final.
+
+### `TeacherContacts`
+
+```json
+{
+  "teacherCode": "PN-CUK7ZG",
+  "lastContact": { "id": 31, "date": "2026-12-20", "channel": "llamada", "note": "Resuelta una duda sobre los papeles", "by": "Staff Demo 1", "source": "manual" },
+  "contacts": [
+    { "id": 12, "date": "2026-12-02", "channel": "whatsapp", "note": null, "by": null, "source": "crm" },
+    { "id": 31, "date": "2026-12-20", "channel": "llamada", "note": "Resuelta una duda sobre los papeles", "by": "Staff Demo 1", "source": "manual" }
+  ]
+}
+```
+
+- `contacts` va del más antiguo al más reciente; `lastContact` es el último, o `null` si no hay ninguno.
+- `channel`: `llamada`, `whatsapp` o `email`. `source`: `manual` o `crm`.
+- `note` y `by` pueden ser `null`: la nota es opcional y el CRM no dice con seguridad quién escribió.
+- La fecha no puede ser futura (`409`) y la nota admite 200 caracteres como máximo (`422`). Nunca se guarda la conversación (ADR-009).
+- **Es información interna del equipo**: la vista de la profe no debe enseñar `note`.
 
 ## Reglas de negocio
 
