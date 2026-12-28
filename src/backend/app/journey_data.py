@@ -8,8 +8,10 @@ from datetime import date
 import psycopg
 from fastapi import status
 
+from app.archive_sql import ARCHIVE_COLUMNS, EXTRA_COPY_JOIN
 from app.errors import api_error
 from app.journey import TeacherCase, build_journey
+from app.pace_data import add_paces
 from app.schemas import Journey, JourneyPhase, JourneyTask, Material
 
 CASE_COLUMNS = """
@@ -33,36 +35,21 @@ ORDER BY p.codigo
 """
 )
 
-# Each case's own version (ADR-010) and her own extra tasks, archived work included: its dates
-# count, and journey.py hides what she had not done. An unarchived task she had already gone past
-# reaches her as an extra copy; the original stays archived for her since the day she was told so.
-JOURNEY_TASKS = """
+# Each case's own version (ADR-010), with her extra tasks only. Archived work comes too:
+# its dates count, and app/journey.py hides what she had not done.
+JOURNEY_TASKS = f"""
 SELECT p.id AS case_id,
        f.id AS phase_id, f.nombre AS phase_name, f.orden AS phase_order,
-       f.archivado_en IS NOT NULL AS phase_is_archived, f.archivado_en::date AS phase_archived_on,
        t.id, t.nombre AS name, t.descripcion AS description, t.orden AS "order",
        t.obligatoria AS is_required, t.es_hito AS is_milestone,
        t.requiere_validacion AS requires_validation, t.es_final AS is_final,
-       t.profesor_id IS NOT NULL AS is_extra,
-       (t.archivado_en IS NOT NULL OR extra_copy.creado_en IS NOT NULL) AS is_archived,
-       CASE WHEN extra_copy.creado_en IS NULL THEN t.archivado_en::date
-            ELSE (SELECT max(n.creado_en)::date FROM novedad n
-                  WHERE n.profesor_id = p.id AND n.tipo = 'archivo'
-                    AND (n.tarea_id = t.id OR n.fase_id = f.id)
-                    AND n.creado_en <= extra_copy.creado_en)
-       END AS archived_on,
-       g.id AS progress_id, g.estado AS progress_status, g.fecha_real AS completed_at, g.nota AS note
+       t.profesor_id IS NOT NULL AS is_extra,{ARCHIVE_COLUMNS},
+       g.id AS progress_id, g.estado AS progress_status, g.fecha_real AS completed_at,
+       g.validada_en::date AS reviewed_at, g.nota AS note
 FROM profesor p
 JOIN fase f  ON f.programa_version_id = p.programa_version_id
 JOIN tarea t ON t.fase_id = f.id AND (t.profesor_id IS NULL OR t.profesor_id = p.id)
-LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id
-LEFT JOIN LATERAL (
-    SELECT x.creado_en FROM tarea x JOIN fase xf ON xf.id = x.fase_id
-    WHERE x.profesor_id = p.id AND xf.programa_version_id = p.programa_version_id
-      AND x.origen_id = coalesce(t.origen_id, t.id)
-    ORDER BY x.id LIMIT 1
-) extra_copy ON t.profesor_id IS NULL AND (g.id IS NULL OR g.estado = 'rechazada')
-WHERE p.id = ANY(%(case_ids)s)
+LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id{EXTRA_COPY_JOIN}WHERE p.id = ANY(%(case_ids)s)
 ORDER BY p.id, f.orden, t.profesor_id IS NOT NULL, t.orden, t.id
 """
 
@@ -134,13 +121,27 @@ def fetch_phases_by_case(
     }
 
 
-def load_journeys(
+def load_journeys_without_pace(
     connection: psycopg.Connection, cases: list[TeacherCase], today: date
 ) -> list[Journey]:
     phases_by_case = fetch_phases_by_case(connection, [case.id for case in cases])
     return [
         build_journey(case, phases_by_case.get(case.id, []), today) for case in cases
     ]
+
+
+def load_journey_without_pace(
+    connection: psycopg.Connection, case: TeacherCase, today: date
+) -> Journey:
+    """For changes that go teacher by teacher and only need her phase: skips the history."""
+    return load_journeys_without_pace(connection, [case], today)[0]
+
+
+def load_journeys(
+    connection: psycopg.Connection, cases: list[TeacherCase], today: date
+) -> list[Journey]:
+    journeys = load_journeys_without_pace(connection, cases, today)
+    return add_paces(connection, cases, journeys, today)
 
 
 def load_journey(

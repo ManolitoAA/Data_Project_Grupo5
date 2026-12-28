@@ -14,9 +14,10 @@ from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
 from app.database import get_connection
-from app.journey import TeacherCase
-from app.journey_data import find_case
+from app.journey import TeacherCase, with_phase_states
+from app.journey_data import find_case, load_journey
 from app.main import app
+from app.pace_data import PROGRAM_HISTORY, fetch_pace_thresholds, history_phases
 from app.schemas import JourneyTask
 from app.teachers import unmark_task
 
@@ -388,6 +389,155 @@ def test_undoing_the_final_task_is_409_if_she_has_another_open_case(
 
     assert undone.status_code == 409
     assert undone.json()["detail"][0]["code"] == "another_open_case"
+
+
+def test_the_overview_shows_which_task_is_slow_and_counts_every_pace(
+    client: TestClient,
+) -> None:
+    """The seed has teachers with a slow task alert."""
+    overview = client.get("/admin/overview").json()
+
+    rows = overview["teachers"]
+    with_alert = [row for row in rows if row["pace"] in ("slow", "stalled")]
+    assert with_alert
+    assert {row["teacherCode"] for row in rows if row["slowTaskName"]} == {
+        row["teacherCode"] for row in with_alert
+    }
+    for pace, total in overview["counts"].items():
+        assert total == sum(row["pace"] == pace for row in rows)
+
+
+def test_the_file_and_the_journey_agree_with_the_overview(client: TestClient) -> None:
+    rows = client.get("/admin/overview").json()["teachers"]
+    row = next(row for row in rows if row["pace"] == "stalled")
+
+    file = client.get(f"/admin/teachers/{row['teacherCode']}").json()
+    journey = client.get(f"/teachers/{row['teacherCode']}/journey").json()
+
+    assert (file["pace"], file["slowTaskName"]) == ("stalled", row["slowTaskName"])
+    assert journey["pace"] == "stalled"
+    slow_tasks = [
+        task["name"]
+        for phase in file["phases"]
+        for task in phase["tasks"]
+        if task["pace"] == "stalled"
+    ]
+    assert row["slowTaskName"] == slow_tasks[0]
+
+
+def test_paused_cases_have_no_pace(client: TestClient) -> None:
+    rows = client.get("/admin/overview").json()["teachers"]
+    paused = [row for row in rows if row["status"] == "pausada"]
+
+    assert paused
+    assert all(row["pace"] is None and row["slowTaskName"] is None for row in paused)
+
+
+def test_copies_of_a_task_share_the_history_of_the_original(
+    database: psycopg.Connection,
+) -> None:
+    """A task copied into a new version keeps its colour (ADR-010)."""
+    case = find_case(database, find_one(database, UNTOUCHED_VALIDATION_TASK)["code"])
+    before = fetch_pace_thresholds(database, {case.version_id})
+    original_id = next(task_id for task_id, usual in before.items() if usual)
+    copy_id = database.execute(
+        """
+        INSERT INTO tarea (fase_id, nombre, orden, origen_id)
+        SELECT fase_id, nombre, 99, id FROM tarea WHERE id = %(id)s RETURNING id
+        """,
+        {"id": original_id},
+    ).fetchone()["id"]
+
+    assert original_id != copy_id
+    after = fetch_pace_thresholds(database, {case.version_id})
+    assert after[copy_id] == before[original_id]
+
+
+REJECT_ON_DATES = """
+UPDATE progreso
+SET estado = 'rechazada', nota = 'Falta la firma', validada_por = 1,
+    fecha_real = %(handed_in)s, validada_en = %(reviewed)s
+WHERE profesor_id = %(case_id)s AND tarea_id = %(task_id)s
+"""
+
+
+def test_a_late_rejection_is_read_from_the_database(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    """She hands it in on the first day of the phase, so all the delay is the team's."""
+    rows = client.get("/admin/overview").json()["teachers"]
+    code = next(row["teacherCode"] for row in rows if row["pace"] == "stalled")
+    case = find_case(database, code)
+    today = date.today()
+    journey = load_journey(database, case, today)
+    phase = next(p for p in journey.phases if p.id == journey.current_phase_id)
+    task = next(t for t in phase.tasks if t.pace == "stalled")
+    client.put(f"/teachers/{code}/tasks/{task.id}", json={"isCompleted": True})
+    params = {
+        "case_id": case.id,
+        "task_id": task.id,
+        "handed_in": phase.started_at,
+        "reviewed": today,
+    }
+    database.execute(REJECT_ON_DATES, params)
+
+    reviewed = find_task(client.get(f"/teachers/{code}/journey").json(), task.id)
+
+    assert (reviewed["progressStatus"], reviewed["pace"]) == ("rechazada", "on_track")
+
+
+# A case with its first phase finished; the test turns one of its tasks back into pending.
+FIRST_PHASE_DONE = """
+SELECT p.codigo AS code, p.id AS case_id, f.id AS phase_id, max(t.id) AS task_id,
+       max(g.fecha_real) AS done_at
+FROM profesor p
+JOIN fase f     ON f.programa_version_id = p.programa_version_id AND f.orden = 1
+JOIN tarea t    ON t.fase_id = f.id AND t.profesor_id IS NULL AND t.obligatoria
+               AND t.archivado_en IS NULL
+LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id
+WHERE p.estado = 'activa'
+GROUP BY p.id, f.id
+HAVING count(*) = count(g.id) AND count(*) > 1
+ORDER BY p.id
+LIMIT 1
+"""
+
+
+@pytest.mark.parametrize("archived_table", ["tarea", "fase"])
+def test_archiving_what_she_had_left_starts_the_next_phase_that_day(
+    client: TestClient, database: psycopg.Connection, archived_table: str
+) -> None:
+    """Her journey and the history behind the thresholds must agree on the date."""
+    case = find_one(database, FIRST_PHASE_DONE)
+    archived_at = case["done_at"] + timedelta(days=30)
+    database.execute(
+        "DELETE FROM progreso WHERE profesor_id = %(case_id)s AND tarea_id = %(task_id)s",
+        case,
+    )
+    archived_id = case["task_id"] if archived_table == "tarea" else case["phase_id"]
+    database.execute(
+        f"UPDATE {archived_table} SET archivado_en = %(at)s, motivo_archivo = 'Prueba' WHERE id = %(id)s",
+        {"at": archived_at, "id": archived_id},
+    )
+
+    journey = client.get(f"/teachers/{case['code']}/journey").json()
+
+    second = next(phase for phase in journey["phases"] if phase["order"] == 2)
+    assert second["startedAt"] == archived_at.isoformat()
+    assert case["task_id"] not in {
+        task["id"] for phase in journey["phases"] for task in phase["tasks"]
+    }
+
+    teacher = find_case(database, case["code"])
+    rows = [
+        row
+        for row in database.execute(
+            PROGRAM_HISTORY, {"version_ids": [teacher.version_id]}
+        ).fetchall()
+        if row["case_id"] == teacher.id
+    ]
+    history = with_phase_states(history_phases(rows), teacher.start_date)
+    assert history[1].started_at == archived_at
 
 
 FINNISH_PRIMARIA = """

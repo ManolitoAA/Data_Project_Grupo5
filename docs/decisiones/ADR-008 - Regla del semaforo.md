@@ -1,11 +1,11 @@
 ---
 tipo: adr
 id: ADR-008
-estado: propuesta   # propuesta | aceptada | rechazada | sustituida
+estado: sustituida   # propuesta | aceptada | rechazada | sustituida
 fecha: 2026-12-21
 decisores: []
 sustituye: 
-sustituida-por: 
+sustituida-por: ADR-012
 tags: [adr, semaforo, analitica]
 ---
 # Regla del semáforo: percentiles p75 y p90 por fase

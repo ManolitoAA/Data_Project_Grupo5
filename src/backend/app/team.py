@@ -4,20 +4,21 @@ Pure functions over journeys already built by app/journey.py, so the current pha
 one place for both the teacher and the team views.
 """
 
+from typing import get_args
+
+from app.pace import slow_task_name
 from app.schemas import (
     Journey,
+    Pace,
     PendingValidation,
     PhaseDistribution,
     TeamOverview,
     TeamTeacher,
 )
 
-# Values of the traffic light (#39). Until its rule exists every pace is None and counts stay at 0.
-PACE_VALUES = ("on_track", "slow", "stalled")
 
-
-def count_by_pace(paces: list[str | None]) -> dict[str, int]:
-    counts = dict.fromkeys(PACE_VALUES, 0)
+def count_by_pace(paces: list[Pace | None]) -> dict[str, int]:
+    counts = dict.fromkeys(get_args(Pace), 0)
     for pace in paces:
         if pace in counts:
             counts[pace] += 1
@@ -40,6 +41,7 @@ def team_row(journey: Journey) -> TeamTeacher:
         days_in_phase=journey.days_in_current_phase,
         progress_percent=journey.progress_percent,
         pace=journey.pace,
+        slow_task_name=slow_task_name(journey),
     )
 
 

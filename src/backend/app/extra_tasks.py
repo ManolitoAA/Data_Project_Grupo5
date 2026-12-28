@@ -14,7 +14,7 @@ from app.config_schemas import Name150
 from app.database import Connection
 from app.journey import TeacherCase
 from app.journey_config import DEMO_STAFF_USER_ID, conflict, not_found
-from app.journey_data import CASE_COLUMNS, find_case, load_journey
+from app.journey_data import CASE_COLUMNS, find_case, load_journey_without_pace
 from app.news import create_news
 from app.schemas import ApiModel
 from app.teachers import Today
@@ -154,7 +154,7 @@ def add_extra_task(
 ) -> ExtraTask | None:
     """None when she has no current phase (everything done, waiting for the final validation)."""
     connection.execute(LOCK_VERSION, {"version_id": case.version_id})
-    journey = load_journey(connection, case, today)
+    journey = load_journey_without_pace(connection, case, today)
     phase = next((p for p in journey.phases if p.id == journey.current_phase_id), None)
     if phase is None:
         return None

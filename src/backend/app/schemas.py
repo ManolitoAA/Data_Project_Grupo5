@@ -15,6 +15,7 @@ from pydantic.alias_generators import to_camel
 ProgressStatus = Literal["completada", "validada", "rechazada"]
 PhaseState = Literal["done", "current", "next", "archived"]
 ReviewDecision = Literal["validada", "rechazada", "completada"]
+Pace = Literal["on_track", "slow", "stalled"]
 ContactChannel = Literal["llamada", "whatsapp", "email"]
 ContactSource = Literal["manual", "crm"]
 # Same limit as contacto.nota: a short summary, never the conversation (ADR-009).
@@ -58,6 +59,10 @@ class JourneyTask(ApiModel):
     progress_status: ProgressStatus | None
     completed_at: date | None
     note: str | None
+    # Only for the traffic light (ADR-012): not sent to the frontend.
+    reviewed_at: date | None = Field(default=None, exclude=True)
+    # Only for the pending tasks of the current phase; null without enough history (ADR-012).
+    pace: Pace | None = None
     materials: list[Material] = []
 
 
@@ -82,8 +87,8 @@ class Journey(ApiModel):
     status: str
     progress_percent: int
     days_in_current_phase: int | None
-    # Traffic light: arrives with the rule of #39 (replaces ADR-008). Null until then.
-    pace: str | None = None
+    # Traffic light: the pace of her worst pending task (ADR-012).
+    pace: Pace | None = None
     current_phase_id: int | None
     phases: list[JourneyPhase]
 
@@ -128,6 +133,7 @@ class TeacherFile(Journey):
 
     started_at: date
     status_since: date
+    slow_task_name: str | None
 
 
 class TeamTeacher(ApiModel):
@@ -141,7 +147,8 @@ class TeamTeacher(ApiModel):
     phase_order: int | None
     days_in_phase: int | None
     progress_percent: int
-    pace: str | None
+    pace: Pace | None
+    slow_task_name: str | None
 
 
 class PhaseDistribution(ApiModel):
