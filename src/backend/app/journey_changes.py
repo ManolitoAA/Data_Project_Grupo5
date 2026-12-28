@@ -22,9 +22,10 @@ from app.journey_config import (
     load_version_tree,
     not_found,
 )
+from app.journey_data import CASE_COLUMNS, load_journey
 from app.news import create_news
 from app.schemas import ApiModel, Journey
-from app.teachers import Today, load_journey
+from app.teachers import Today
 
 router = APIRouter(prefix="/admin", tags=["cambios del recorrido"])
 
@@ -69,13 +70,14 @@ class ChangeResult(ApiModel):
     notified_teachers: int
 
 
-OPEN_CASES_OF_VERSION = """
-SELECT p.id, p.codigo AS code, pr.nombre AS program, pa.nombre AS country_name, p.estado AS status,
-       p.fecha_inicio AS start_date, p.programa_version_id AS version_id
-FROM profesor p JOIN programa pr ON pr.id = p.programa_id JOIN pais pa ON pa.id = pr.pais_id
+# Same columns as every other TeacherCase (journey_data.CASE_COLUMNS), so the two never drift apart.
+OPEN_CASES_OF_VERSION = (
+    CASE_COLUMNS
+    + """
 WHERE p.programa_version_id = %(version_id)s AND p.estado IN ('activa', 'pausada')
 ORDER BY p.id
 """
+)
 
 # Milestones the team validates, mandatory, still in the journey and that no open case has done.
 FINAL_CANDIDATES = """

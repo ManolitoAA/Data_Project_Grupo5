@@ -14,9 +14,10 @@ from app.config_schemas import Name150
 from app.database import Connection
 from app.journey import TeacherCase
 from app.journey_config import DEMO_STAFF_USER_ID, conflict, not_found
+from app.journey_data import CASE_COLUMNS, find_case, load_journey
 from app.news import create_news
 from app.schemas import ApiModel
-from app.teachers import Today, find_case, load_journey
+from app.teachers import Today
 
 router = APIRouter(prefix="/admin", tags=["tareas extraordinarias"])
 
@@ -81,15 +82,16 @@ class UndoRequest(ApiModel):
     reason: ShortText
 
 
-OPEN_CASES_QUERY = """
-SELECT p.id, p.codigo AS code, pr.nombre AS program, pa.nombre AS country_name, p.estado AS status,
-       p.fecha_inicio AS start_date, p.programa_version_id AS version_id
-FROM profesor p JOIN programa pr ON pr.id = p.programa_id JOIN pais pa ON pa.id = pr.pais_id
+# Same columns as every other TeacherCase (journey_data.CASE_COLUMNS), so the two never drift apart.
+OPEN_CASES_QUERY = (
+    CASE_COLUMNS
+    + """
 WHERE p.estado IN ('activa', 'pausada')
   AND (%(program_id)s::int IS NULL OR pr.id = %(program_id)s)
   AND (%(country_id)s::int IS NULL OR pr.pais_id = %(country_id)s)
 ORDER BY p.id
 """
+)
 
 INSERT_EXTRA = """
 INSERT INTO tarea (fase_id, nombre, descripcion, orden, requiere_validacion, profesor_id)

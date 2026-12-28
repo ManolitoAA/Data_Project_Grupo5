@@ -75,7 +75,9 @@ class JourneyPhase(ApiModel):
 
 class Journey(ApiModel):
     teacher_code: str
+    program_id: int
     program: str
+    country: str
     country_name: str
     status: str
     progress_percent: int
@@ -93,10 +95,12 @@ class TaskCompletionRequest(ApiModel):
 class PendingValidation(ApiModel):
     progress_id: int
     teacher_code: str
+    program_id: int
     program: str
+    country: str
     phase_name: str
     task_name: str
-    submitted_on: date
+    submitted_at: date
 
 
 class ReviewRequest(ApiModel):
@@ -117,6 +121,46 @@ class ReviewResult(ApiModel):
     progress_status: ProgressStatus
     teacher_code: str
     teacher_status: str
+
+
+class TeacherFile(Journey):
+    """The team's view of one teacher: her journey plus when her case started and its status."""
+
+    started_at: date
+    status_since: date
+
+
+class TeamTeacher(ApiModel):
+    teacher_code: str
+    program_id: int
+    program: str
+    country: str
+    status: str
+    phase_id: int | None
+    phase_name: str | None
+    phase_order: int | None
+    days_in_phase: int | None
+    progress_percent: int
+    pace: str | None
+
+
+class PhaseDistribution(ApiModel):
+    # A program name is only unique within its country: the id identifies it.
+    program_id: int
+    program: str
+    country: str
+    order: int
+    phase_name: str
+    teachers: int
+    # Keyed by pace value ("on_track", "slow", "stalled"), as the traffic light names them.
+    counts: dict[str, int]
+
+
+class TeamOverview(ApiModel):
+    counts: dict[str, int]
+    teachers: list[TeamTeacher]
+    distribution: list[PhaseDistribution]
+    pending_validations: list[PendingValidation]
 
 
 # The fields named "date" hide the class inside these models, hence datetime.date.

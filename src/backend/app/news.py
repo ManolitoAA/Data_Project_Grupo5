@@ -8,8 +8,8 @@ from fastapi import APIRouter, Query, status
 
 from app.database import Connection
 from app.errors import api_error
+from app.journey_data import find_case
 from app.schemas import ApiModel
-from app.teachers import find_case
 
 router = APIRouter(prefix="/teachers", tags=["profe"])
 

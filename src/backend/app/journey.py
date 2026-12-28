@@ -16,9 +16,12 @@ OPEN_CASE_STATUSES = {"activa", "pausada"}
 class TeacherCase:
     id: int
     code: str
+    program_id: int
     program: str
+    country: str
     country_name: str
     status: str
+    status_since: date
     start_date: date
     version_id: int
 
@@ -143,7 +146,9 @@ def build_journey(
     current_phase = next((phase for phase in phases if phase.state == "current"), None)
     return Journey(
         teacher_code=case.code,
+        program_id=case.program_id,
         program=case.program,
+        country=case.country,
         country_name=case.country_name,
         status=case.status,
         progress_percent=progress_percent(phases),
