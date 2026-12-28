@@ -64,7 +64,7 @@ class JourneyPhase(ApiModel):
 class Journey(ApiModel):
     teacher_code: str
     program: str
-    country: str
+    country_name: str
     status: str
     progress_percent: int
     days_in_current_phase: int | None

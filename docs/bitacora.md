@@ -11,7 +11,7 @@ Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda
 - Segunda revisión de UX: el país sale en el título y al retirar (puede haber dos «Primaria»), el botón de enviar dice a cuántas profes, la lista de envíos dice a qué programas, un programa copiado avisa de revisar los textos del original y una versión vacía ya no marca reglas como cumplidas.
 - Antes de recuperar una fase o una tarea, la pantalla dice a cuántas profes se avisará y a cuántas les llegará como tarea extra (`recovery-impact`). Usa el mismo cálculo que la recuperación, para que el número coincida.
 - Recuperar un material avisa a las profes que aún no han hecho esa tarea, igual que un material nuevo. Lo pide la #42; archivarlo sigue sin aviso.
-- `GET /teachers/{code}/journey` manda también el país (`country`): la vista de la profe escribía «Irlanda» aunque el programa fuera de Finlandia.
+- `GET /teachers/{code}/journey` manda también el nombre del país (`countryName`, como en la configuración; `country` queda para el código, que llega con la #51): la vista de la profe escribía «Irlanda» aunque el programa fuera de Finlandia.
 - 38 tests nuevos (10 sin BBDD y 28 con el seed), incluido el cruce con lo archivado y lo recuperado. Probamos en el navegador, contra la API real y con los datos de prueba: crear Finlandia, copiar Primaria de Irlanda y publicarla; versión vacía; retirar y reactivar; enviar una tarea a 60 profes y deshacerla.
 
 **Decisiones y porqué**
@@ -26,7 +26,7 @@ Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda
 
 **Pendiente**
 - Botón de la tarea extraordinaria para una sola profe, en su ficha (#41).
-- La vista de la profe tiene que usar `country` en vez del texto fijo «Irlanda» (#40).
+- La vista de la profe tiene que usar `countryName` en vez del texto fijo «Irlanda» (#40).
 - Quien haga el alta de profes tiene que comprobar que el programa no está retirado.
 - El diagrama ER se actualiza después de mergear la #45.
 

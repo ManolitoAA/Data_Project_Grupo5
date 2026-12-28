@@ -70,7 +70,7 @@ class ChangeResult(ApiModel):
 
 
 OPEN_CASES_OF_VERSION = """
-SELECT p.id, p.codigo AS code, pr.nombre AS program, pa.nombre AS country, p.estado AS status,
+SELECT p.id, p.codigo AS code, pr.nombre AS program, pa.nombre AS country_name, p.estado AS status,
        p.fecha_inicio AS start_date, p.programa_version_id AS version_id
 FROM profesor p JOIN programa pr ON pr.id = p.programa_id JOIN pais pa ON pa.id = pr.pais_id
 WHERE p.programa_version_id = %(version_id)s AND p.estado IN ('activa', 'pausada')

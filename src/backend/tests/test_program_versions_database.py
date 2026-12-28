@@ -185,7 +185,7 @@ def test_new_program_from_another_one_can_be_published(
 
     database.execute(NEW_TEACHER, {"version_id": draft["id"]})
     journey = client.get("/teachers/PN-F1NNEW/journey").json()
-    assert (journey["program"], journey["country"]) == (
+    assert (journey["program"], journey["countryName"]) == (
         "Primaria Finlandia",
         "Finlandia",
     )
