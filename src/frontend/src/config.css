@@ -50,6 +50,7 @@
 }
 .config-versions__tab[aria-current='page'] { border-color: var(--color-ink); background: var(--color-ink); color: #fff; }
 .config-new-version { display: grid; gap: var(--space-3); justify-items: start; }
+.config-retired { background: #efe7d8; color: var(--color-muted); font-weight: 600; }
 .config-status--reemplazada { background: #efe7d8; color: var(--color-muted); }
 
 /* Countries and programs */
@@ -194,6 +195,10 @@
   cursor: pointer;
 }
 .config-version--draft { padding-bottom: 80px; }
+/* Rarely used, so at the end of the page; on mobile the publish bar must not cover it */
+.config-retire { padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
+.config-version--draft:has(+ .config-retire) { padding-bottom: 0; }
+.config-version--draft + .config-retire { padding-bottom: 80px; }
 
 /* Errors: alert red + icon + text, never colour alone (the brand red is for buttons) */
 .config-problems { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -263,6 +268,7 @@
   .config-guide__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .config-mobile-bar { display: none; }
   .config-version--draft { padding-bottom: 0; }
+  .config-version--draft + .config-retire { padding-bottom: 0; }
   .config-version--draft { grid-template-columns: minmax(0, 1fr) 300px; }
   .config-publish { position: sticky; top: var(--space-4); }
   .config-panel:not(.config-panel--centered) {

@@ -178,3 +178,42 @@ def test_final_task_not_validated_is_rejected_before_touching_the_database() -> 
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["code"] == "final_task_not_validated"
+
+
+NULL = "Pasa\0porte"
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("POST", "/admin/countries", {"code": "FI", "name": NULL}),
+        ("PATCH", "/admin/programs/1", {"name": NULL}),
+        ("PATCH", "/admin/phases/1", {"name": NULL}),
+        (
+            "POST",
+            "/admin/phases/1/tasks",
+            {"name": "X", "order": 1, "description": NULL},
+        ),
+        ("PATCH", "/admin/tasks/1", {"description": NULL}),
+        (
+            "POST",
+            "/admin/tasks/1/materials",
+            {"title": NULL, "type": "pdf", "url": "https://example.com"},
+        ),
+        ("PATCH", "/admin/materials/1", {"url": "https://example.com/\0"}),
+        ("POST", "/admin/phases/1/archive", {"reason": NULL}),
+        ("POST", "/admin/teachers/X/extra-tasks", {"name": "X", "message": NULL}),
+        ("POST", "/admin/validations/1", {"decision": "rechazada", "note": NULL}),
+    ],
+)
+def test_a_null_character_is_invalid_in_every_text(
+    method: str, path: str, body: dict
+) -> None:
+    app.dependency_overrides[get_connection] = lambda: None
+    try:
+        response = TestClient(app).request(method, path, json=body)
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 422
+    assert "carácter no válido" in response.json()["detail"][0]["msg"]
