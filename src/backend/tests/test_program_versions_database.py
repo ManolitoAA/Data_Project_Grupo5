@@ -36,7 +36,7 @@ WITH new_user AS (
     VALUES ('profe_nueva@example.test', 'Profe Simulada Nueva', 'profe') RETURNING id)
 INSERT INTO profesor (usuario_id, codigo, programa_id, programa_version_id, fecha_inicio,
                       estado_desde, origen)
-SELECT (SELECT id FROM new_user), 'PN-F1NNEW', programa_id, id,
+SELECT (SELECT id FROM new_user), 'PN-F2NNEW', programa_id, id,
        current_date, current_date, 'app'
 FROM programa_version WHERE id = %(version_id)s
 """
@@ -184,7 +184,7 @@ def test_new_program_from_another_one_can_be_published(
     assert published.status_code == 200
 
     database.execute(NEW_TEACHER, {"version_id": draft["id"]})
-    journey = client.get("/teachers/PN-F1NNEW/journey").json()
+    journey = client.get("/teachers/PN-F2NNEW/journey").json()
     assert (journey["program"], journey["countryName"]) == (
         "Primaria Finlandia",
         "Finlandia",

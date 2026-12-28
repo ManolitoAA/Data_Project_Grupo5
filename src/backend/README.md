@@ -42,6 +42,7 @@ app/
   teachers.py   ← vista de profe: recorrido y marcar tareas
   news.py       ← novedades de la profe (#42): crearlas, leerlas y marcarlas como leídas
   admin.py      ← vista del equipo: vista general, ficha, pendientes y validar/rechazar
+  contacts.py   ← vista del equipo: contactos con cada profe
   journey_config.py ← configuración del recorrido (#42): países, programas, versiones, copiar, publicar y retirar
   journey_edit.py ← configuración del recorrido (#42): editar, ordenar y eliminar
   journey_changes.py ← configuración del recorrido (#42): archivar y recuperar con profes dentro

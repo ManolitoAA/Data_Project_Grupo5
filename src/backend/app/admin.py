@@ -6,7 +6,13 @@ from typing import Annotated
 import psycopg
 from fastapi import APIRouter, Depends, Query, status
 
-from app.database import MAX_DATABASE_ID, Connection, IdInPath
+from app.database import (
+    MAX_DATABASE_ID,
+    Connection,
+    IdInPath,
+    ProgramIdFilter,
+    TeacherCodeInPath,
+)
 from app.errors import api_error
 from app.journey import get_today
 from app.journey_data import find_case, find_open_cases, load_journey, load_journeys
@@ -27,18 +33,20 @@ Today = Annotated[date, Depends(get_today)]
 DEMO_STAFF_USER_ID = 1
 
 PENDING_QUERY = """
-SELECT g.id AS progress_id, p.codigo AS teacher_code, pr.nombre AS program,
+SELECT g.id AS progress_id, p.codigo AS teacher_code,
+       pr.id AS program_id, pr.nombre AS program, pa.codigo AS country,
        f.nombre AS phase_name, t.nombre AS task_name, g.fecha_real AS submitted_at
 FROM progreso g
 JOIN tarea t     ON t.id = g.tarea_id
 JOIN fase f      ON f.id = t.fase_id
 JOIN profesor p  ON p.id = g.profesor_id
 JOIN programa pr ON pr.id = p.programa_id
+JOIN pais pa     ON pa.id = pr.pais_id
 WHERE g.estado = 'completada'
   AND t.requiere_validacion
   AND t.archivado_en IS NULL AND f.archivado_en IS NULL
   AND p.estado IN ('activa', 'pausada')
-  AND (%(program)s::text IS NULL OR pr.nombre = %(program)s)
+  AND (%(program_id)s::int IS NULL OR pr.id = %(program_id)s)
   AND (%(phase_id)s::int IS NULL OR f.id = %(phase_id)s)
 ORDER BY g.fecha_real, g.id
 """
@@ -69,13 +77,15 @@ WHERE id = %(progress_id)s
 
 # Phases of each program's published version: the columns of the team's distribution.
 PUBLISHED_PHASES = """
-SELECT pr.nombre AS program, f.orden AS "order", f.nombre AS phase_name
+SELECT pr.id AS program_id, pr.nombre AS program, pa.codigo AS country,
+       f.orden AS "order", f.nombre AS phase_name
 FROM programa_version v
 JOIN programa pr ON pr.id = v.programa_id
+JOIN pais pa     ON pa.id = pr.pais_id
 JOIN fase f      ON f.programa_version_id = v.id AND f.archivado_en IS NULL
 WHERE v.estado = 'publicada'
-  AND (%(program)s::text IS NULL OR pr.nombre = %(program)s)
-ORDER BY pr.nombre, f.orden
+  AND (%(program_id)s::int IS NULL OR pr.id = %(program_id)s)
+ORDER BY pa.codigo, pr.nombre, f.orden
 """
 
 # Reopening a case must not break "one open case per person" (profesor_un_caso_abierto).
@@ -99,9 +109,9 @@ ALLOWED_FROM = {
 
 
 def fetch_pending(
-    connection: psycopg.Connection, program: str | None, phase_id: int | None
+    connection: psycopg.Connection, program_id: int | None, phase_id: int | None
 ) -> list[PendingValidation]:
-    params = {"program": program, "phase_id": phase_id}
+    params = {"program_id": program_id, "phase_id": phase_id}
     return [
         PendingValidation(**row) for row in connection.execute(PENDING_QUERY, params)
     ]
@@ -183,16 +193,22 @@ def case_status_after(progress: dict, decision: str) -> str:
 
 @router.get("/overview")
 def get_overview(
-    connection: Connection, today: Today, program: str | None = None
+    connection: Connection, today: Today, program_id: ProgramIdFilter = None
 ) -> TeamOverview:
     """Profes con el caso abierto (fase actual, días, avance y semáforo), cuántas hay en cada fase y la cola de validación."""
-    journeys = load_journeys(connection, find_open_cases(connection, program), today)
-    published = connection.execute(PUBLISHED_PHASES, {"program": program}).fetchall()
-    return build_overview(journeys, published, fetch_pending(connection, program, None))
+    journeys = load_journeys(connection, find_open_cases(connection, program_id), today)
+    published = connection.execute(
+        PUBLISHED_PHASES, {"program_id": program_id}
+    ).fetchall()
+    return build_overview(
+        journeys, published, fetch_pending(connection, program_id, None)
+    )
 
 
 @router.get("/teachers/{code}")
-def get_teacher_file(code: str, connection: Connection, today: Today) -> TeacherFile:
+def get_teacher_file(
+    code: TeacherCodeInPath, connection: Connection, today: Today
+) -> TeacherFile:
     """Ficha de una profe para el equipo: su recorrido, la tarea lenta, cuándo empezó y desde cuándo está en su estado."""
     case = find_case(connection, code)
     journey = load_journey(connection, case, today)
@@ -207,13 +223,13 @@ def get_teacher_file(code: str, connection: Connection, today: Today) -> Teacher
 @router.get("/validations")
 def list_pending_validations(
     connection: Connection,
-    program: str | None = None,
+    program_id: ProgramIdFilter = None,
     phase_id: Annotated[
         int | None, Query(alias="phaseId", ge=1, le=MAX_DATABASE_ID)
     ] = None,
 ) -> list[PendingValidation]:
     """Tareas marcadas por la profe que esperan validación, de casos abiertos, las más antiguas primero."""
-    return fetch_pending(connection, program, phase_id)
+    return fetch_pending(connection, program_id, phase_id)
 
 
 @router.post("/validations/{progress_id}")

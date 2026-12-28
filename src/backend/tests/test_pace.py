@@ -58,7 +58,9 @@ def journey_after(
     thresholds: dict[int, PaceThresholds | None],
     status: str = "activa",
 ) -> Journey:
-    case = TeacherCase(1, "PN-TEST22", "Primaria", "Irlanda", status, START, START, 1)
+    case = TeacherCase(
+        1, "PN-TEST22", 1, "Primaria", "IE", "Irlanda", status, START, START, 1
+    )
     today = START + timedelta(days=days)
     return with_pace(build_journey(case, phases, today), thresholds, today)
 

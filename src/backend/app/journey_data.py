@@ -15,12 +15,13 @@ from app.pace_data import add_paces
 from app.schemas import Journey, JourneyPhase, JourneyTask, Material
 
 CASE_COLUMNS = """
-SELECT p.id, p.codigo AS code, pr.nombre AS program, pa.nombre AS country_name, p.estado AS status,
+SELECT p.id, p.codigo AS code, pr.id AS program_id, pr.nombre AS program,
+       pa.codigo AS country, pa.nombre AS country_name, p.estado AS status,
        p.estado_desde AS status_since, p.fecha_inicio AS start_date,
        p.programa_version_id AS version_id
 FROM profesor p
 JOIN programa pr ON pr.id = p.programa_id
-JOIN pais pa ON pa.id = pr.pais_id
+JOIN pais pa     ON pa.id = pr.pais_id
 """
 
 CASE_BY_CODE = CASE_COLUMNS + "WHERE p.codigo = %(code)s"
@@ -29,7 +30,7 @@ OPEN_CASES = (
     CASE_COLUMNS
     + """
 WHERE p.estado IN ('activa', 'pausada')
-  AND (%(program)s::text IS NULL OR pr.nombre = %(program)s)
+  AND (%(program_id)s::int IS NULL OR pr.id = %(program_id)s)
 ORDER BY p.codigo
 """
 )
@@ -70,9 +71,9 @@ def find_case(connection: psycopg.Connection, code: str) -> TeacherCase:
 
 
 def find_open_cases(
-    connection: psycopg.Connection, program: str | None
+    connection: psycopg.Connection, program_id: int | None
 ) -> list[TeacherCase]:
-    rows = connection.execute(OPEN_CASES, {"program": program}).fetchall()
+    rows = connection.execute(OPEN_CASES, {"program_id": program_id}).fetchall()
     return [TeacherCase(**row) for row in rows]
 
 
