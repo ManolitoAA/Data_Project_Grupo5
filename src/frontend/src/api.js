@@ -115,7 +115,7 @@ export async function getAdminTeacher(teacherCode) {
   return mockResponse(teamMock.getTeacher(teacherCode))
 }
 
-// null while the API has no contacts endpoint (#38).
+// null when there is no such teacher.
 export async function getTeacherContacts(teacherCode) {
   if (API_URL) return (await request(`/admin/teachers/${encodeURIComponent(teacherCode)}/contacts`))?.contacts ?? null
   return mockResponse(teamMock.getContacts(teacherCode))
@@ -129,9 +129,6 @@ export async function reviewTask(progressId, decision, note) {
   teamMock.review(progressId, decision, note)
   return mockResponse(null)
 }
-
-// shortcut: only with mocks, the API has no extra tasks yet; drop this flag when #42 adds the endpoint.
-export const CAN_ADD_EXTRA_TASKS = !API_URL
 
 export async function addExtraTask(teacherCode, extraTask) {
   if (API_URL) return post(`/admin/teachers/${encodeURIComponent(teacherCode)}/extra-tasks`, extraTask)

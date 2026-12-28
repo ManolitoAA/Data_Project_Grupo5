@@ -3,11 +3,10 @@ import FormDialog from './FormDialog.jsx'
 import ProgressBar from './ProgressBar.jsx'
 import TeacherHistory from './TeacherHistory.jsx'
 import TrafficLight from './TrafficLight.jsx'
-import { CAN_ADD_EXTRA_TASKS } from '../api.js'
 import { countryName, formatDate, plural } from '../team.js'
 
 function Pace({ teacher }) {
-  if (teacher.status === 'trabajando') return <p className="status__pace status__pace--on_track">Ya trabaja en Irlanda. Recorrido completado.</p>
+  if (teacher.status === 'trabajando') return <p className="status__pace status__pace--on_track">Ya trabaja en {countryName(teacher.country)}. Recorrido completado.</p>
   if (teacher.status === 'pausada') return <p><strong>En pausa</strong> desde el {formatDate(teacher.statusSince)}</p>
   return (
     <p>
@@ -75,7 +74,7 @@ export default function TeacherFile({ teacher, isBusy, hasFocus, onReview, onAdd
         <h3 className="eyebrow">Recorrido</h3>
         <TeacherHistory key={teacher.teacherCode} teacher={teacher} />
       </div>
-      {CAN_ADD_EXTRA_TASKS && teacher.currentPhaseId && (
+      {teacher.currentPhaseId && (
         <button type="button" className="button button--ghost file__add" disabled={isBusy} onClick={() => setIsAddingTask(true)}>+ Añadir tarea extra</button>
       )}
 

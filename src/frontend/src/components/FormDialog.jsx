@@ -28,7 +28,7 @@ export default function FormDialog({ title, fields, submitLabel, onSubmit, onClo
           <label key={name} className="field__label">
             {label}
             {isLong
-              ? <textarea className="field__input" name={name} rows={3} required />
+              ? <textarea className="field__input" name={name} rows={3} maxLength={500} required />
               : <input className="field__input" name={name} maxLength={150} required />}
           </label>
         ))}

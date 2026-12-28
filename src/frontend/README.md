@@ -40,9 +40,10 @@ El panel identifica cada programa por su `programId`, porque «Primaria» puede 
 
 El contrato está en `docs/arquitectura/Contrato API.md`.
 
-| Endpoint | Estado |
+| Endpoint | Para qué |
 |---|---|
-| `GET /admin/overview` y `GET /admin/teachers/{code}` | PR #51; el semáforo y la tarea lenta, en la PR #52 |
-| `POST /admin/validations/{progressId}` | En `develop` (#48) |
-| `GET /admin/teachers/{code}/contacts` | PR #45. Mientras no exista, la ficha no enseña contactos |
-| `POST /admin/teachers/{code}/extra-tasks` | Pendiente (#42). Con la API real, el botón no aparece |
+| `GET /admin/overview` | Lista, cola, resumen y países. El semáforo llega con la PR #52; hasta entonces sale vacío |
+| `GET /admin/teachers/{code}` | Ficha con todo el recorrido |
+| `GET /admin/teachers/{code}/contacts` | Contactos de la ficha |
+| `POST /admin/validations/{progressId}` | Validar, rechazar con nota y deshacer |
+| `POST /admin/teachers/{code}/extra-tasks` | Añadir una tarea extra |
