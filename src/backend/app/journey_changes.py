@@ -22,7 +22,7 @@ from app.journey_config import (
     load_version_tree,
     not_found,
 )
-from app.journey_data import CASE_COLUMNS, load_journey
+from app.journey_data import CASE_COLUMNS, load_journey_without_pace
 from app.news import create_news
 from app.schemas import ApiModel, Journey
 from app.teachers import Today
@@ -275,7 +275,7 @@ def move_pending_extras(
     extras = connection.execute(PENDING_EXTRAS, node).fetchall()
     cases = fetch_open_cases(connection, node["version_id"]) if extras else {}
     for extra in extras:
-        journey = load_journey(connection, cases[extra["case_id"]], today)
+        journey = load_journey_without_pace(connection, cases[extra["case_id"]], today)
         if journey.current_phase_id is not None:
             params = {
                 "phase_id": journey.current_phase_id,
@@ -407,7 +407,7 @@ def plan_recovery(connection: psycopg.Connection, node: dict, today: date) -> Re
     for case in fetch_open_cases(connection, node["version_id"]).values():
         if case.id not in affected:
             continue
-        journey = load_journey(connection, case, today)
+        journey = load_journey_without_pace(connection, case, today)
         if not has_gone_past(journey, node["phase_order"]):
             continue
         done = fetch_done_tasks(connection, case, required)

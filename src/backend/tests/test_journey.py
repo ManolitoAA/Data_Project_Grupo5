@@ -232,6 +232,39 @@ def test_recovered_work_does_not_show_up_for_who_already_works() -> None:
     assert working.progress_percent == 100
 
 
+def test_next_phase_starts_the_day_her_last_pending_task_was_archived() -> None:
+    archived = make_task(2, is_archived=True, archived_on=date(2026, 11, 20))
+    phase = make_phase(1, [make_task(1, "completada", date(2026, 9, 5)), archived])
+
+    journey = build_journey(CASE, [phase, make_phase(2, [make_task(3)])], TODAY)
+
+    assert journey.phases[0].completed_at == date(2026, 11, 20)
+    assert journey.phases[1].started_at == date(2026, 11, 20)
+    assert [task.id for task in journey.phases[0].tasks] == [1]
+
+
+def test_work_archived_before_she_got_there_does_not_move_the_dates() -> None:
+    archived = make_task(2, is_archived=True, archived_on=date(2026, 8, 1))
+
+    journey = build_journey(
+        CASE, [make_phase(1, [archived]), make_phase(2, [make_task(3)])], TODAY
+    )
+
+    assert [phase.id for phase in journey.phases] == [2]
+    assert journey.phases[0].started_at == CASE_START
+
+
+def test_next_phase_starts_the_day_her_unfinished_phase_was_archived() -> None:
+    archived = make_phase(1, [make_task(1)], is_archived=True).model_copy(
+        update={"archived_on": date(2026, 11, 20)}
+    )
+
+    journey = build_journey(CASE, [archived, make_phase(2, [make_task(2)])], TODAY)
+
+    assert [phase.id for phase in journey.phases] == [2]
+    assert journey.phases[0].started_at == date(2026, 11, 20)
+
+
 def test_progress_percent_counts_only_required_journey_tasks() -> None:
     phase = make_phase(
         1,

@@ -44,7 +44,7 @@
   "status": "activa",
   "progressPercent": 12,
   "daysInCurrentPhase": 37,
-  "pace": null,
+  "pace": "on_track",
   "currentPhaseId": 13,
   "phases": [
     {
@@ -55,7 +55,7 @@
           "id": 61, "name": "Título y notas", "description": "…", "order": 2,
           "isRequired": true, "isMilestone": false, "requiresValidation": true,
           "isFinal": false, "isExtra": false, "isArchived": false,
-          "progressId": 812, "progressStatus": "validada", "completedAt": "2026-11-30", "note": null,
+          "progressId": 812, "progressStatus": "validada", "completedAt": "2026-11-30", "note": null, "pace": null,
           "materials": [{ "type": "pdf", "title": "…", "url": "https://…" }]
         }
       ]
@@ -67,7 +67,10 @@
 - `state` de cada fase: `done`, `current` (como mucho una), `next` o `archived`.
 - `startedAt` y `completedAt` de cada fase, y `completedAt` de cada tarea (el día que la marcó), dan la línea temporal tipo seguimiento de envío (#40).
 - `progressStatus`: `null` (sin marcar), `completada` (marcada; si `requiresValidation`, pendiente del equipo), `validada` o `rechazada` (con `note`).
-- `pace` (semáforo) es `null` hasta que entre la regla de la #39.
+- `pace` (semáforo, ADR-012): `on_track` (Normal), `slow` (Más lento), `stalled` (Parado) o `null`.
+  - En una **tarea**, solo lo llevan las pendientes de la fase actual. Es `null` si menos de 20 profes la han hecho.
+  - En una tarea `rechazada` no cuentan los días que esperó la revisión, así que su color puede ser mejor de lo que sugiere `daysInCurrentPhase`, que sí cuenta todos los días de la fase.
+  - En el **recorrido**, es el de su peor tarea pendiente. Es `null` si ninguna tiene color o si el caso no está `activa`.
 
 ### `News`
 
@@ -93,15 +96,16 @@ No lleva datos personales: el nombre de la profe no sale de la API.
 
 ```json
 {
-  "counts": { "on_track": 0, "slow": 0, "stalled": 0 },
+  "counts": { "on_track": 61, "slow": 13, "stalled": 45 },
   "teachers": [
     { "teacherCode": "PN-24CV6S", "programId": 2, "program": "Primaria", "country": "IE", "status": "activa",
       "phaseId": 7, "phaseName": "Papeles", "phaseOrder": 1,
-      "daysInPhase": 103, "progressPercent": 7, "pace": null }
+      "daysInPhase": 103, "progressPercent": 7,
+      "pace": "stalled", "slowTaskName": "Título y notas" }
   ],
   "distribution": [
     { "programId": 2, "program": "Primaria", "country": "IE", "order": 1, "phaseName": "Papeles", "teachers": 28,
-      "counts": { "on_track": 0, "slow": 0, "stalled": 0 } }
+      "counts": { "on_track": 7, "slow": 4, "stalled": 15 } }
   ],
   "pendingValidations": [ /* PendingValidation[], como GET /admin/validations */ ]
 }
@@ -109,7 +113,8 @@ No lleva datos personales: el nombre de la profe no sale de la API.
 
 - `teachers`: una fila por caso abierto (`activa` o `pausada`). La fase actual sale de las mismas reglas que el recorrido de la profe.
 - `distribution`: cuántas profes hay en cada fase de cada programa, incluidas las fases vacías. Las fases son las de la versión publicada de cada programa y se agrupa por la **posición** de la fase, así que una profe que sigue una versión anterior cuenta en la fase que ocupa esa posición.
-- `counts` (total y por fase): profes por color del semáforo. Mientras no exista la regla de la #39, `pace` es `null` y los recuentos salen a 0.
+- `counts` (total y por fase): profes por color del semáforo. Las que no tienen color (`pace: null`) no se cuentan, así que la suma puede ser menor que `teachers`.
+- `slowTaskName`: la tarea que frena a la profe (la primera con el peor color) si `pace` es `slow` o `stalled`; si no, `null`. Es la alerta «Tarea lenta: …» de la vista del equipo (#41).
 - **El contrato manda:** los recuentos van anidados en `counts` (también en cada fila de `distribution`), y el frontend (#41, PR #43) se adapta a esta forma.
 - **Sin datos personales**: ni nombre ni email. Hasta que haya login (20/01), la API no expone datos que identifiquen a nadie.
 
@@ -118,10 +123,10 @@ No lleva datos personales: el nombre de la profe no sale de la API.
 Lo mismo que `Journey`, más:
 
 ```json
-{ "startedAt": "2026-09-01", "statusSince": "2026-09-01" }
+{ "startedAt": "2026-09-01", "statusSince": "2026-09-01", "slowTaskName": "Título y notas" }
 ```
 
-`startedAt` es el día en que empezó el caso, y `statusSince` desde cuándo está en su estado actual (`activa`, `pausada`…). Los contactos (#38) y la tarea lenta (#39) se añadirán cuando existan.
+`startedAt` es el día en que empezó el caso, y `statusSince` desde cuándo está en su estado actual (`activa`, `pausada`…). `slowTaskName` es la misma alerta que en la vista general. Los contactos (#38) van aparte, en `GET /admin/teachers/{code}/contacts`.
 
 ### `ReviewResult`
 
@@ -152,7 +157,7 @@ Lo mismo que `Journey`, más:
 
 ## Reglas de negocio
 
-Viven en `src/backend/app/journey.py` (recorrido) y `src/backend/app/admin.py` (validación), cada una en un solo sitio y con test.
+Viven en `src/backend/app/journey.py` (recorrido), `src/backend/app/pace.py` (semáforo) y `src/backend/app/admin.py` (validación), cada una en un solo sitio y con test.
 
 1. **El recorrido sale de la versión del caso** (`profesor.programa_version_id`, ADR-010). Incluye las tareas extraordinarias de esa profe y no las de otras.
 2. **Lo archivado no se ve, salvo que la profe ya lo hubiera hecho.** En ese caso aparece con `isArchived: true` («ya no es necesaria»).

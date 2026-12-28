@@ -16,6 +16,7 @@ from app.database import (
 from app.errors import api_error
 from app.journey import get_today
 from app.journey_data import find_case, find_open_cases, load_journey, load_journeys
+from app.pace import slow_task_name
 from app.schemas import (
     PendingValidation,
     ReviewRequest,
@@ -194,7 +195,7 @@ def case_status_after(progress: dict, decision: str) -> str:
 def get_overview(
     connection: Connection, today: Today, program_id: ProgramIdFilter = None
 ) -> TeamOverview:
-    """Profes con el caso abierto (fase actual, días y avance), cuántas hay en cada fase y la cola de validación."""
+    """Profes con el caso abierto (fase actual, días, avance y semáforo), cuántas hay en cada fase y la cola de validación."""
     journeys = load_journeys(connection, find_open_cases(connection, program_id), today)
     published = connection.execute(
         PUBLISHED_PHASES, {"program_id": program_id}
@@ -208,13 +209,14 @@ def get_overview(
 def get_teacher_file(
     code: TeacherCodeInPath, connection: Connection, today: Today
 ) -> TeacherFile:
-    """Ficha de una profe para el equipo: su recorrido, cuándo empezó y desde cuándo está en su estado."""
+    """Ficha de una profe para el equipo: su recorrido, la tarea lenta, cuándo empezó y desde cuándo está en su estado."""
     case = find_case(connection, code)
     journey = load_journey(connection, case, today)
     return TeacherFile(
         **journey.model_dump(),
         started_at=case.start_date,
         status_since=case.status_since,
+        slow_task_name=slow_task_name(journey),
     )
 
 
