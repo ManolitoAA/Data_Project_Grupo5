@@ -11,6 +11,29 @@ const DONE_STATUSES = ['completada', 'validada']
 const mockTeachers = structuredClone(teachersMock)
 const mockAdmin = structuredClone(adminMock)
 const mockConfig = structuredClone(configMock)
+const mockNews = {
+  'PN-7K3QX9': [
+    {
+      id: 1,
+      type: 'extraordinaria',
+      message: 'El Teaching Council ha pedido un certificado médico adicional para continuar el trámite.',
+      phaseName: 'Papeles',
+      taskName: 'Certificado médico',
+      createdAt: '2026-12-20T10:30:00Z',
+      readAt: null,
+    },
+    {
+      id: 2,
+      type: 'archivo',
+      message: 'Ya no hace falta rellenar el formulario antiguo de registro.',
+      phaseName: 'Papeles',
+      taskName: 'Formulario antiguo de registro',
+      createdAt: '2026-12-18T09:00:00Z',
+      readAt: null,
+    },
+  ],
+}
+
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, {
@@ -65,6 +88,22 @@ export async function setTaskCompleted(teacherCode, taskId, isCompleted) {
   const doneCount = tasks.filter((candidate) => DONE_STATUSES.includes(candidate.progressStatus)).length
   journey.progressPercent = Math.round((doneCount / tasks.length) * 100)
   return mockResponse(journey)
+}
+export async function getTeacherNews(teacherCode) {
+  if (API_URL) return request(`/teachers/${encodeURIComponent(teacherCode)}/news`)
+  const items = (mockNews[teacherCode] ?? []).filter((item) => !item.readAt)
+  return mockResponse(items)
+}
+export async function markNewsAsRead(teacherCode, newsId) {
+  if (API_URL) {
+    return request(`/teachers/${encodeURIComponent(teacherCode)}/news/${newsId}/read`, {
+      method: 'POST',
+    })
+  }
+  const items = mockNews[teacherCode] ?? []
+  const target = items.find((item) => item.id === newsId)
+  if (target) target.readAt = new Date().toISOString()
+  return mockResponse(null)
 }
 
 function filterOverview(overview, program) {
