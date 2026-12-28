@@ -8,17 +8,19 @@ from datetime import date
 import psycopg
 from fastapi import status
 
+from app.archive_sql import ARCHIVE_COLUMNS, EXTRA_COPY_JOIN
 from app.errors import api_error
 from app.journey import TeacherCase, build_journey
 from app.pace_data import add_paces
 from app.schemas import Journey, JourneyPhase, JourneyTask, Material
 
 CASE_COLUMNS = """
-SELECT p.id, p.codigo AS code, pr.nombre AS program, p.estado AS status,
+SELECT p.id, p.codigo AS code, pr.nombre AS program, pa.nombre AS country_name, p.estado AS status,
        p.estado_desde AS status_since, p.fecha_inicio AS start_date,
        p.programa_version_id AS version_id
 FROM profesor p
 JOIN programa pr ON pr.id = p.programa_id
+JOIN pais pa ON pa.id = pr.pais_id
 """
 
 CASE_BY_CODE = CASE_COLUMNS + "WHERE p.codigo = %(code)s"
@@ -32,24 +34,21 @@ ORDER BY p.codigo
 """
 )
 
-# Each case's own version (ADR-010), with her extra tasks only. Archived work comes too, because
-# it dates the phases; app/journey.py decides which of it she sees.
-JOURNEY_TASKS = """
+# Each case's own version (ADR-010), with her extra tasks only. Archived work comes too:
+# its dates count, and app/journey.py hides what she had not done.
+JOURNEY_TASKS = f"""
 SELECT p.id AS case_id,
        f.id AS phase_id, f.nombre AS phase_name, f.orden AS phase_order,
-       f.archivado_en IS NOT NULL AS phase_is_archived, f.archivado_en::date AS phase_archived_at,
        t.id, t.nombre AS name, t.descripcion AS description, t.orden AS "order",
        t.obligatoria AS is_required, t.es_hito AS is_milestone,
        t.requiere_validacion AS requires_validation, t.es_final AS is_final,
-       t.profesor_id IS NOT NULL AS is_extra, t.archivado_en IS NOT NULL AS is_archived,
-       t.archivado_en::date AS archived_at,
+       t.profesor_id IS NOT NULL AS is_extra,{ARCHIVE_COLUMNS},
        g.id AS progress_id, g.estado AS progress_status, g.fecha_real AS completed_at,
        g.validada_en::date AS reviewed_at, g.nota AS note
 FROM profesor p
 JOIN fase f  ON f.programa_version_id = p.programa_version_id
 JOIN tarea t ON t.fase_id = f.id AND (t.profesor_id IS NULL OR t.profesor_id = p.id)
-LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id
-WHERE p.id = ANY(%(case_ids)s)
+LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id{EXTRA_COPY_JOIN}WHERE p.id = ANY(%(case_ids)s)
 ORDER BY p.id, f.orden, t.profesor_id IS NOT NULL, t.orden, t.id
 """
 
@@ -92,7 +91,7 @@ def phase_from_row(row: dict) -> JourneyPhase:
         name=row["phase_name"],
         order=row["phase_order"],
         is_archived=row["phase_is_archived"],
-        archived_at=row["phase_archived_at"],
+        archived_on=row["phase_archived_on"],
         tasks=[],
     )
 
@@ -121,13 +120,26 @@ def fetch_phases_by_case(
     }
 
 
-def load_journeys(
+def load_journeys_without_pace(
     connection: psycopg.Connection, cases: list[TeacherCase], today: date
 ) -> list[Journey]:
     phases_by_case = fetch_phases_by_case(connection, [case.id for case in cases])
-    journeys = [
+    return [
         build_journey(case, phases_by_case.get(case.id, []), today) for case in cases
     ]
+
+
+def load_journey_without_pace(
+    connection: psycopg.Connection, case: TeacherCase, today: date
+) -> Journey:
+    """For changes that go teacher by teacher and only need her phase: skips the history."""
+    return load_journeys_without_pace(connection, [case], today)[0]
+
+
+def load_journeys(
+    connection: psycopg.Connection, cases: list[TeacherCase], today: date
+) -> list[Journey]:
+    journeys = load_journeys_without_pace(connection, cases, today)
     return add_paces(connection, cases, journeys, today)
 
 

@@ -10,26 +10,24 @@ from operator import itemgetter
 
 import psycopg
 
+from app.archive_sql import ARCHIVE_COLUMNS, EXTRA_COPY_JOIN
 from app.journey import TeacherCase
 from app.pace import PaceThresholds, finished_task_days, pace_thresholds, with_pace
 from app.schemas import Journey, JourneyPhase, JourneyTask
 
 # Every case of these programs, finished or not. Copies of a task in later versions share the
 # history of the original one (ADR-010).
-PROGRAM_HISTORY = """
+PROGRAM_HISTORY = f"""
 SELECT p.id AS case_id, p.fecha_inicio AS case_start, f.id AS phase_id,
-       f.archivado_en IS NOT NULL AS phase_is_archived, f.archivado_en::date AS phase_archived_at,
        t.id, COALESCE(t.origen_id, t.id) AS origin_id,
        t.obligatoria AS is_required, t.es_final AS is_final,
-       FALSE AS is_extra, t.archivado_en IS NOT NULL AS is_archived,
-       t.archivado_en::date AS archived_at,
+       FALSE AS is_extra,{ARCHIVE_COLUMNS},
        g.estado AS progress_status, g.fecha_real AS completed_at,
        COALESCE(g.fiabilidad <> 'baja', FALSE) AS has_reliable_date
 FROM profesor p
 JOIN fase f  ON f.programa_version_id = p.programa_version_id
 JOIN tarea t ON t.fase_id = f.id AND t.profesor_id IS NULL
-LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id
-WHERE p.programa_id IN (SELECT programa_id FROM programa_version WHERE id = ANY(%(version_ids)s))
+LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id{EXTRA_COPY_JOIN}WHERE p.programa_id IN (SELECT programa_id FROM programa_version WHERE id = ANY(%(version_ids)s))
 ORDER BY p.id, f.orden, t.orden, t.id
 """
 
@@ -45,7 +43,7 @@ def history_phases(case_rows: list[dict]) -> list[JourneyPhase]:
         JourneyPhase.model_construct(
             id=rows[0]["phase_id"],
             is_archived=rows[0]["phase_is_archived"],
-            archived_at=rows[0]["phase_archived_at"],
+            archived_on=rows[0]["phase_archived_on"],
             tasks=[JourneyTask.model_construct(**row) for row in rows],
         )
         for rows in group_rows(case_rows, "phase_id")

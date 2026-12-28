@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -12,6 +13,7 @@ CASE = TeacherCase(
     id=1,
     code="PN-TEST23",
     program="Primaria",
+    country_name="Irlanda",
     status="activa",
     status_since=CASE_START,
     start_date=CASE_START,
@@ -44,13 +46,17 @@ def make_task(
 
 
 def make_phase(
-    phase_id: int, tasks: list[JourneyTask], is_archived: bool = False
+    phase_id: int,
+    tasks: list[JourneyTask],
+    is_archived: bool = False,
+    archived_on: date | None = None,
 ) -> JourneyPhase:
     return JourneyPhase(
         id=phase_id,
         name=f"Fase {phase_id}",
         order=phase_id,
         is_archived=is_archived,
+        archived_on=archived_on,
         tasks=tasks,
     )
 
@@ -139,11 +145,93 @@ def test_archived_phase_is_skipped_when_finding_the_current_phase() -> None:
     journey = build_journey(CASE, [archived, make_phase(2, [make_task(2)])], TODAY)
 
     assert states(journey) == ["archived", "current"]
-    assert journey.phases[1].started_at == CASE_START
+    assert journey.phases[1].started_at == date(2026, 9, 2)
+
+
+def test_next_phase_starts_the_day_the_pending_task_was_archived() -> None:
+    phase = make_phase(
+        1,
+        [
+            make_task(1, "completada", date(2026, 9, 5)),
+            make_task(2, is_archived=True, archived_on=date(2026, 12, 1)),
+        ],
+    )
+
+    journey = build_journey(CASE, [phase, make_phase(2, [make_task(3)])], TODAY)
+
+    assert states(journey) == ["done", "current"]
+    assert journey.phases[1].started_at == date(2026, 12, 1)
+
+
+def test_work_archived_before_she_got_there_does_not_change_her_dates() -> None:
+    done = make_phase(1, [make_task(1, "completada", date(2026, 11, 1))])
+    archived_early = make_phase(
+        2, [make_task(2)], is_archived=True, archived_on=date(2026, 10, 1)
+    )
+
+    journey = build_journey(
+        CASE, [done, archived_early, make_phase(3, [make_task(3)])], TODAY
+    )
+
+    assert states(journey) == ["done", "current"]
+    assert journey.phases[1].started_at == date(2026, 11, 1)
+
+
+def test_archived_work_is_visible_only_if_she_had_done_it() -> None:
+    archived_task = {"is_archived": True, "archived_on": date(2026, 12, 1)}
+    phase = make_phase(
+        1,
+        [
+            make_task(1, "completada", date(2026, 9, 5), **archived_task),
+            make_task(2, **archived_task),
+            make_task(3, "rechazada", date(2026, 9, 6), **archived_task),
+            make_task(4),
+        ],
+    )
+
+    journey = build_journey(CASE, [phase], TODAY)
+
+    assert [task.id for task in journey.phases[0].tasks] == [1, 4]
+
+
+def test_final_task_chosen_later_does_not_reopen_the_journey_of_who_already_works() -> (
+    None
+):
+    done = make_phase(1, [make_task(1, "validada", date(2026, 9, 5))])
+    new_final = make_phase(2, [make_task(2, is_final=True, requires_validation=True)])
+
+    open_case = build_journey(CASE, [done, new_final], TODAY)
+    working = build_journey(
+        replace(CASE, status="trabajando"), [done, new_final], TODAY
+    )
+
+    assert open_case.current_phase_id == 2
+    assert working.current_phase_id is None
+    assert working.progress_percent == 100
+
+
+def test_recovered_work_does_not_show_up_for_who_already_works() -> None:
+    phase = make_phase(
+        1,
+        [
+            make_task(1, "validada", date(2026, 9, 5)),
+            make_task(2),
+            make_task(3, is_required=False),
+        ],
+    )
+    recovered = make_phase(2, [make_task(4)])
+
+    working = build_journey(
+        replace(CASE, status="trabajando"), [phase, recovered], TODAY
+    )
+
+    assert [[task.id for task in phase.tasks] for phase in working.phases] == [[1]]
+    assert working.current_phase_id is None
+    assert working.progress_percent == 100
 
 
 def test_next_phase_starts_the_day_her_last_pending_task_was_archived() -> None:
-    archived = make_task(2, is_archived=True, archived_at=date(2026, 11, 20))
+    archived = make_task(2, is_archived=True, archived_on=date(2026, 11, 20))
     phase = make_phase(1, [make_task(1, "completada", date(2026, 9, 5)), archived])
 
     journey = build_journey(CASE, [phase, make_phase(2, [make_task(3)])], TODAY)
@@ -154,7 +242,7 @@ def test_next_phase_starts_the_day_her_last_pending_task_was_archived() -> None:
 
 
 def test_work_archived_before_she_got_there_does_not_move_the_dates() -> None:
-    archived = make_task(2, is_archived=True, archived_at=date(2026, 8, 1))
+    archived = make_task(2, is_archived=True, archived_on=date(2026, 8, 1))
 
     journey = build_journey(
         CASE, [make_phase(1, [archived]), make_phase(2, [make_task(3)])], TODAY
@@ -166,7 +254,7 @@ def test_work_archived_before_she_got_there_does_not_move_the_dates() -> None:
 
 def test_next_phase_starts_the_day_her_unfinished_phase_was_archived() -> None:
     archived = make_phase(1, [make_task(1)], is_archived=True).model_copy(
-        update={"archived_at": date(2026, 11, 20)}
+        update={"archived_on": date(2026, 11, 20)}
     )
 
     journey = build_journey(CASE, [archived, make_phase(2, [make_task(2)])], TODAY)

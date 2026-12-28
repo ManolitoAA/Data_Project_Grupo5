@@ -17,8 +17,10 @@ async function request(path, options = {}) {
     ...options,
     headers: { 'Content-Type': 'application/json', ...options.headers },
   })
-  if (response.status === 404) return null
+  // Reading something that does not exist is an empty result; saving on it is an error.
+  if (response.status === 404 && !options.method) return null
   if (!response.ok) throw await toApiError(response, path)
+  if (response.status === 204) return null
   return response.json()
 }
 
@@ -104,6 +106,18 @@ function post(path, body) {
   return request(path, { method: 'POST', body: JSON.stringify(body) })
 }
 
+function patch(path, changes) {
+  return request(path, { method: 'PATCH', body: JSON.stringify(changes) })
+}
+
+function put(path, body) {
+  return request(path, { method: 'PUT', body: JSON.stringify(body) })
+}
+
+function remove(path) {
+  return request(path, { method: 'DELETE' })
+}
+
 function mockConflict(code, message) {
   return Promise.reject(new ApiError(409, [{ code, message }]))
 }
@@ -130,8 +144,16 @@ function findMockTask(taskId) {
   for (const version of mockConfig.versions) {
     for (const phase of version.phases) {
       const task = phase.tasks.find((candidate) => candidate.id === taskId)
-      if (task) return { version, task }
+      if (task) return { version, phase, task }
     }
+  }
+  return null
+}
+
+function findMockMaterial(materialId) {
+  for (const task of mockConfig.versions.flatMap((version) => version.phases).flatMap((phase) => phase.tasks)) {
+    const material = task.materials.find((candidate) => candidate.id === materialId)
+    if (material) return { ...findMockTask(task.id), material }
   }
   return null
 }
@@ -195,7 +217,7 @@ function toMockVersionTree(version) {
     tasks: phase.tasks.map((task) => ({ ...task, isNew: version.number > 1 && !task.originId })),
   }))
   return {
-    ...version, phases, programName: program.name, countryName: program.countryName, publishIssues,
+    ...version, phases, programName: program.name, countryName: program.countryName, isProgramActive: program.isActive, publishIssues,
     versions: program.versions,
   }
 }
@@ -231,17 +253,17 @@ export async function getPrograms() {
   return mockResponse(mockConfig.programs.map(toMockProgram))
 }
 
-export async function createProgram({ countryId, name }) {
-  if (API_URL) return post('/admin/programs', { countryId, name })
+// With copyFromVersionId, version 1 starts as a copy of that version instead of empty.
+export async function createProgram({ countryId, name, copyFromVersionId = null }) {
+  if (API_URL) return post('/admin/programs', { countryId, name, copyFromVersionId })
   const exists = mockConfig.programs.some(
     (program) => program.countryId === countryId && program.name.toLowerCase() === name.toLowerCase(),
   )
   if (exists) return mockConflict('program_exists', 'Ya existe un programa con ese nombre en este país.')
   const program = { id: nextMockId(), countryId, name, isActive: true }
   mockConfig.programs.push(program)
-  mockConfig.versions.push({
-    id: nextMockId(), programId: program.id, number: 1, status: 'borrador', publishedAt: null, phases: [],
-  })
+  const phases = copyFromVersionId ? copyMockPhases(findMockVersion(copyFromVersionId).phases, () => null) : []
+  addMockDraft(program.id, phases)
   return mockResponse(toMockProgram(program))
 }
 
@@ -273,17 +295,214 @@ export async function addTask(phaseId, task) {
 
 export async function addMaterial(taskId, { title, type, url }) {
   if (API_URL) return post(`/admin/tasks/${taskId}/materials`, { title, type, url })
-  const { version, task } = findMockTask(taskId)
-  const rejection = rejectIfNotDraft(version)
-  if (rejection) return rejection
+  const { task } = findMockTask(taskId)
   const material = { id: nextMockId(), title, type, url, archivedAt: null }
   task.materials.push(material)
   return mockResponse(material)
 }
 
+// ---------- Edit, reorder and delete ----------
+
+function hasSameName(item, name) {
+  return item.name.toLowerCase() === name.toLowerCase()
+}
+
+export async function updateCountry(countryId, changes) {
+  if (API_URL) return patch(`/admin/countries/${countryId}`, changes)
+  const country = mockConfig.countries.find((candidate) => candidate.id === countryId)
+  const isRepeated = changes.name
+    && mockConfig.countries.some((other) => other.id !== countryId && hasSameName(other, changes.name))
+  if (isRepeated) return mockConflict('country_exists', 'Ya existe un país con ese código o nombre.')
+  return mockResponse(Object.assign(country, changes))
+}
+
+export async function updateProgram(programId, changes) {
+  if (API_URL) return patch(`/admin/programs/${programId}`, changes)
+  const program = mockConfig.programs.find((candidate) => candidate.id === programId)
+  const isRepeated = changes.name && mockConfig.programs.some(
+    (other) => other.id !== programId && other.countryId === program.countryId && hasSameName(other, changes.name),
+  )
+  if (isRepeated) return mockConflict('program_exists', 'Ya existe un programa con ese nombre en este país.')
+  return mockResponse(toMockProgram(Object.assign(program, changes)))
+}
+
+export async function updatePhase(phaseId, changes) {
+  if (API_URL) return patch(`/admin/phases/${phaseId}`, changes)
+  return mockResponse(Object.assign(findMockPhase(phaseId).phase, changes))
+}
+
+const LIVE_TASK_FIELDS = ['name', 'description', 'requiresValidation']
+
+export async function updateTask(taskId, changes) {
+  if (API_URL) return patch(`/admin/tasks/${taskId}`, changes)
+  const { version, task } = findMockTask(taskId)
+  const hasStructuralChange = Object.keys(changes)
+    .some((field) => !LIVE_TASK_FIELDS.includes(field) && changes[field] !== task[field])
+  if (version.status !== 'borrador' && hasStructuralChange) {
+    return mockConflict(
+      'structural_change_published',
+      'En una versión publicada solo se corrigen textos y materiales, y si la tarea la valida el equipo. Para cambiar lo demás, crea una versión nueva.',
+    )
+  }
+  return mockResponse(Object.assign(task, changes))
+}
+
+export async function updateMaterial(materialId, changes) {
+  if (API_URL) return patch(`/admin/materials/${materialId}`, changes)
+  return mockResponse(Object.assign(findMockMaterial(materialId).material, changes))
+}
+
+function removeFromMock(version, items, itemId) {
+  if (version.status !== 'borrador') {
+    return mockConflict('version_not_draft', 'En una versión publicada no se elimina: archívalo con un motivo.')
+  }
+  items.splice(items.findIndex((item) => item.id === itemId), 1)
+  return mockResponse(null)
+}
+
+export async function deletePhase(phaseId) {
+  if (API_URL) return remove(`/admin/phases/${phaseId}`)
+  const { version } = findMockPhase(phaseId)
+  return removeFromMock(version, version.phases, phaseId)
+}
+
+export async function deleteTask(taskId) {
+  if (API_URL) return remove(`/admin/tasks/${taskId}`)
+  const { version, phase } = findMockTask(taskId)
+  return removeFromMock(version, phase.tasks, taskId)
+}
+
+export async function deleteMaterial(materialId) {
+  if (API_URL) return remove(`/admin/materials/${materialId}`)
+  const { version, task } = findMockMaterial(materialId)
+  return removeFromMock(version, task.materials, materialId)
+}
+
+function numberInOrder(items, orderedIds) {
+  items.forEach((item) => { item.order = orderedIds.indexOf(item.id) + 1 })
+}
+
+// Both return the whole version, already in the new order.
+export async function reorderPhases(versionId, phaseIds) {
+  if (API_URL) return put(`/admin/versions/${versionId}/phase-order`, { phaseIds })
+  const version = findMockVersion(versionId)
+  const rejection = rejectIfNotDraft(version)
+  if (rejection) return rejection
+  numberInOrder(version.phases, phaseIds)
+  return mockResponse(toMockVersionTree(version))
+}
+
+export async function reorderTasks(phaseId, taskIds) {
+  if (API_URL) return put(`/admin/phases/${phaseId}/task-order`, { taskIds })
+  const { version, phase } = findMockPhase(phaseId)
+  const rejection = rejectIfNotDraft(version)
+  if (rejection) return rejection
+  numberInOrder(phase.tasks, taskIds)
+  return mockResponse(toMockVersionTree(version))
+}
+
+// ---------- Archive and recover (published and replaced versions) ----------
+
+const MOCK_NOTIFIED_TEACHERS = 28
+const MOCK_COMPLETED_TEACHERS = 6
+
+function isLive(item) {
+  return !item.archivedAt
+}
+
+function setMockArchived(version, item, reason, notifiedTeachers) {
+  item.archivedAt = reason ? new Date().toISOString() : null
+  item.archiveReason = reason
+  return mockResponse({ version: toMockVersionTree(version), notifiedTeachers })
+}
+
+// Stands in for the API, which also leaves out what a teacher in progress has already done.
+function mockFinalTaskCandidates(version) {
+  return version.phases.filter(isLive).flatMap((phase) => phase.tasks
+    .filter((task) => isLive(task) && task.isMilestone && task.requiresValidation && task.isMandatory && !task.isFinal)
+    .map((task) => ({ id: task.id, name: task.name, phaseId: phase.id, phaseName: phase.name })))
+}
+
+function replaceMockFinalTask(version, newFinalTaskId) {
+  if (!newFinalTaskId) return
+  version.phases.flatMap((phase) => phase.tasks).forEach((task) => { task.isFinal = task.id === newFinalTaskId })
+}
+
+export async function getFinalTaskCandidates(versionId) {
+  if (API_URL) return request(`/admin/versions/${versionId}/final-task-candidates`)
+  return mockResponse(mockFinalTaskCandidates(findMockVersion(versionId)))
+}
+
+// Who a change would affect, to say it before saving.
+export async function getPhaseImpact(phaseId) {
+  if (API_URL) return request(`/admin/phases/${phaseId}/impact`)
+  return mockResponse({ pendingTeachers: MOCK_NOTIFIED_TEACHERS })
+}
+
+export async function getTaskImpact(taskId) {
+  if (API_URL) return request(`/admin/tasks/${taskId}/impact`)
+  return mockResponse({ pendingTeachers: MOCK_NOTIFIED_TEACHERS, completedTeachers: MOCK_COMPLETED_TEACHERS })
+}
+
+const MOCK_EXTRA_TEACHERS = 12
+
+export async function getPhaseRecoveryImpact(phaseId) {
+  if (API_URL) return request(`/admin/phases/${phaseId}/recovery-impact`)
+  return mockResponse({ pendingTeachers: MOCK_NOTIFIED_TEACHERS, extraTeachers: MOCK_EXTRA_TEACHERS })
+}
+
+export async function getTaskRecoveryImpact(taskId) {
+  if (API_URL) return request(`/admin/tasks/${taskId}/recovery-impact`)
+  return mockResponse({ pendingTeachers: MOCK_NOTIFIED_TEACHERS, extraTeachers: MOCK_EXTRA_TEACHERS })
+}
+
+// Archiving and recovering return { version, notifiedTeachers }.
+export async function archivePhase(phaseId, { reason, newFinalTaskId }) {
+  if (API_URL) return post(`/admin/phases/${phaseId}/archive`, { reason, newFinalTaskId })
+  const { version, phase } = findMockPhase(phaseId)
+  replaceMockFinalTask(version, newFinalTaskId)
+  return setMockArchived(version, phase, reason, MOCK_NOTIFIED_TEACHERS)
+}
+
+export async function archiveTask(taskId, { reason, newFinalTaskId }) {
+  if (API_URL) return post(`/admin/tasks/${taskId}/archive`, { reason, newFinalTaskId })
+  const { version, phase, task } = findMockTask(taskId)
+  if (phase.tasks.filter(isLive).length === 1) {
+    return mockConflict('last_task_in_phase', 'Es la única tarea de la fase: archiva la fase entera.')
+  }
+  replaceMockFinalTask(version, newFinalTaskId)
+  return setMockArchived(version, task, reason, MOCK_NOTIFIED_TEACHERS)
+}
+
+export async function archiveMaterial(materialId, { reason }) {
+  if (API_URL) return post(`/admin/materials/${materialId}/archive`, { reason })
+  const { version, material } = findMockMaterial(materialId)
+  return setMockArchived(version, material, reason, 0)
+}
+
+export async function unarchivePhase(phaseId) {
+  if (API_URL) return post(`/admin/phases/${phaseId}/unarchive`, {})
+  const { version, phase } = findMockPhase(phaseId)
+  return setMockArchived(version, phase, null, MOCK_NOTIFIED_TEACHERS)
+}
+
+export async function unarchiveTask(taskId) {
+  if (API_URL) return post(`/admin/tasks/${taskId}/unarchive`, {})
+  const { version, task } = findMockTask(taskId)
+  return setMockArchived(version, task, null, MOCK_NOTIFIED_TEACHERS)
+}
+
+export async function unarchiveMaterial(materialId) {
+  if (API_URL) return post(`/admin/materials/${materialId}/unarchive`, {})
+  const { version, material } = findMockMaterial(materialId)
+  return setMockArchived(version, material, null, 0)
+}
+
 export async function publishVersion(versionId) {
   if (API_URL) return post(`/admin/versions/${versionId}/publish`, {})
   const version = findMockVersion(versionId)
+  const rejection = rejectIfRetired(version.programId)
+  if (rejection) return rejection
   if (version.status !== 'borrador') {
     return mockConflict('version_not_draft', 'Esta versión ya está publicada. Para cambiarla, crea una versión nueva.')
   }
@@ -297,38 +516,116 @@ export async function publishVersion(versionId) {
   return mockResponse(toMockVersionTree(version))
 }
 
-function copyMockPhases(phases) {
+function copyMockPhases(phases, originOf) {
   return phases.filter((phase) => !phase.archivedAt).map((phase) => ({
     ...phase,
     id: nextMockId(),
     tasks: phase.tasks.filter((task) => !task.archivedAt).map((task) => ({
       ...task,
       id: nextMockId(),
-      originId: task.originId ?? task.id,
+      originId: originOf(task),
       materials: task.materials.filter((material) => !material.archivedAt)
         .map((material) => ({ ...material, id: nextMockId() })),
     })),
   }))
 }
 
+function addMockDraft(programId, phases) {
+  const numbers = mockConfig.versions.filter((version) => version.programId === programId).map((version) => version.number)
+  const draft = {
+    id: nextMockId(), programId, number: Math.max(0, ...numbers) + 1, status: 'borrador', publishedAt: null, phases,
+  }
+  mockConfig.versions.push(draft)
+  return draft
+}
+
+function rejectIfRetired(programId) {
+  if (mockConfig.programs.find((program) => program.id === programId).isActive) return null
+  return mockConflict('program_retired', 'Este programa está retirado: reactívalo antes de copiarlo o publicarlo.')
+}
+
+function rejectIfDraftExists(programId) {
+  const hasDraft = mockConfig.versions.some((version) => version.programId === programId && version.status === 'borrador')
+  if (!hasDraft) return null
+  return mockConflict(
+    'draft_exists',
+    'Este programa ya tiene una versión en borrador. Termínala y publícala antes de crear otra.',
+  )
+}
+
 export async function copyVersion(versionId) {
   if (API_URL) return post(`/admin/versions/${versionId}/copy`, {})
-  const source = findMockVersion(versionId)
-  const siblings = mockConfig.versions.filter((version) => version.programId === source.programId)
-  if (siblings.some((version) => version.status === 'borrador')) {
-    return mockConflict(
-      'draft_exists',
-      'Este programa ya tiene una versión en borrador. Termínala y publícala antes de crear otra.',
-    )
-  }
-  const copy = {
-    id: nextMockId(),
-    programId: source.programId,
-    number: Math.max(...siblings.map((version) => version.number)) + 1,
-    status: 'borrador',
-    publishedAt: null,
-    phases: copyMockPhases(source.phases),
-  }
-  mockConfig.versions.push(copy)
-  return mockResponse(toMockVersionTree(copy))
+  const { programId, phases } = findMockVersion(versionId)
+  const rejection = rejectIfRetired(programId) ?? rejectIfDraftExists(programId)
+  if (rejection) return rejection
+  return mockResponse(toMockVersionTree(addMockDraft(programId, copyMockPhases(phases, (task) => task.originId ?? task.id))))
+}
+
+export async function createEmptyVersion(programId) {
+  if (API_URL) return post(`/admin/programs/${programId}/versions`, {})
+  const rejection = rejectIfRetired(programId) ?? rejectIfDraftExists(programId)
+  if (rejection) return rejection
+  return mockResponse(toMockVersionTree(addMockDraft(programId, [])))
+}
+
+function setMockProgramActive(programId, isActive) {
+  const program = mockConfig.programs.find((candidate) => candidate.id === programId)
+  program.isActive = isActive
+  return mockResponse(toMockProgram(program))
+}
+
+export async function retireProgram(programId) {
+  if (API_URL) return post(`/admin/programs/${programId}/retire`, {})
+  return setMockProgramActive(programId, false)
+}
+
+export async function reactivateProgram(programId) {
+  if (API_URL) return post(`/admin/programs/${programId}/reactivate`, {})
+  return setMockProgramActive(programId, true)
+}
+
+// ---------- Extra tasks for many teachers ----------
+
+// Open cases per program in the seed (db/seed.sql).
+const MOCK_OPEN_CASES = { 1: 60, 2: 54, 3: 37 }
+const mockSends = []
+
+function findMockAudience({ scope, programId, countryId }) {
+  return mockConfig.programs
+    .filter((program) => scope === 'all' || program.id === programId || program.countryId === countryId)
+    .filter((program) => MOCK_OPEN_CASES[program.id])
+}
+
+function countMockAudience(audience) {
+  return findMockAudience(audience).reduce((total, program) => total + MOCK_OPEN_CASES[program.id], 0)
+}
+
+// audience = { scope: 'program' | 'country' | 'all', programId?, countryId? }
+export async function countAudience(audience) {
+  if (API_URL) return request(`/admin/extra-tasks/audience?${new URLSearchParams(audience)}`)
+  return mockResponse({ teacherCount: countMockAudience(audience) })
+}
+
+export async function sendExtraTask(task) {
+  if (API_URL) return post('/admin/extra-tasks', task)
+  const teacherCount = countMockAudience(task.audience)
+  if (teacherCount === 0) return mockConflict('no_open_cases', 'No hay profes en curso en ese alcance.')
+  mockSends.unshift({
+    id: nextMockId(), name: task.name, createdAt: new Date().toISOString(), teacherCount, doneCount: 0, undoneAt: null,
+    programs: findMockAudience(task.audience).map(toMockProgram).map((program) => `${program.countryName} · ${program.name}`),
+  })
+  return mockResponse({ teacherCount })
+}
+
+export async function getExtraTaskSends() {
+  if (API_URL) return request('/admin/extra-tasks')
+  return mockResponse(mockSends)
+}
+
+export async function undoExtraTaskSend(sendId, reason) {
+  if (API_URL) return post(`/admin/extra-tasks/${sendId}/undo`, { reason })
+  const send = mockSends.find((candidate) => candidate.id === sendId)
+  if (send.undoneAt) return mockConflict('already_undone', 'Este envío ya se había deshecho.')
+  send.undoneAt = new Date().toISOString()
+  return mockResponse({ teacherCount: send.teacherCount - send.doneCount })
 }

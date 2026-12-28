@@ -9,8 +9,8 @@
 - **Rutas en inglés y JSON en camelCase** (`teacherCode`, `progressStatus`). Los valores de estado se dejan en español, igual que en la BBDD: `completada`, `validada`, `rechazada`, `activa`, `trabajando`…
 - **La profe se identifica por `profesor.codigo`** (`PN-` + 6 caracteres, p. ej. `PN-7K3QX9`), nunca por el id ni por el nombre.
 - **Errores** con el formato acordado en la #42: `{"detail": [{"code": "...", "message": "..."}]}`, con el mensaje en español listo para mostrar.
-  - `404`: no existe (`teacher_not_found`, `task_not_found`, `progress_not_found`).
-  - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `invalid_transition`, `another_open_case`).
+  - `404`: no existe (`teacher_not_found`, `task_not_found`, `progress_not_found`, `news_not_found`).
+  - `409`: va contra una regla de negocio (`case_closed`, `task_already_validated`, `task_not_validatable`, `task_archived`, `invalid_transition`, `another_open_case`).
   - `422`: la entrada no tiene el formato correcto (formato estándar de FastAPI). Por ejemplo, rechazar sin nota, o un id menor que 1 o mayor que el máximo de un `integer` de PostgreSQL (2.147.483.647).
   - `503`: la BBDD no responde (`database_unavailable`).
 - **Sin login hasta el 20/01**: las validaciones se guardan a nombre del usuario staff de demo (`usuario.id = 1`).
@@ -23,6 +23,8 @@
 | `PUT /teachers/{code}/tasks/{taskId}` | Marca (`{"isCompleted": true}`) o desmarca (`false`) una tarea | `Journey` actualizado |
 | `GET /admin/overview?program=` | Vista general del equipo: profes con el caso abierto, cuántas hay en cada fase y la cola de validación | `TeamOverview` |
 | `GET /admin/teachers/{code}` | Ficha de una profe para el equipo | `TeacherFile` |
+| `GET /teachers/{code}/news` | Novedades sin leer de la profe, las más recientes primero. `?include=read` trae también las leídas | `News[]` |
+| `POST /teachers/{code}/news/{newsId}/read` | La profe pulsa «Entendido». Repetirlo no cambia la fecha | `204` sin cuerpo |
 | `GET /admin/validations?program=&phaseId=` | Cola de tareas pendientes de validar; los dos filtros son opcionales | `PendingValidation[]` |
 | `POST /admin/validations/{progressId}` | `{"decision": "validada"}`, `{"decision": "rechazada", "note": "..."}` o `{"decision": "completada"}` para deshacer | `ReviewResult` |
 | `GET /health` | La API responde y llega a la BBDD | `{"status": "ok"}` |
@@ -33,6 +35,7 @@
 {
   "teacherCode": "PN-CUK7ZG",
   "program": "Secundaria",
+  "country": "Irlanda",
   "status": "activa",
   "progressPercent": 12,
   "daysInCurrentPhase": 37,
@@ -63,6 +66,17 @@
   - En una **tarea**, solo lo llevan las pendientes de la fase actual. Es `null` si menos de 20 profes la han hecho.
   - En una tarea `rechazada` no cuentan los días que esperó la revisión, así que su color puede ser mejor de lo que sugiere `daysInCurrentPhase`, que sí cuenta todos los días de la fase.
   - En el **recorrido**, es el de su peor tarea pendiente. Es `null` si ninguna tiene color o si el caso no está `activa`.
+
+### `News`
+
+```json
+{ "id": 7, "type": "archivo", "message": "La tarea «C1 oficial» ya no es necesaria. Motivo: …",
+  "phaseName": null, "taskName": "C1 oficial", "createdAt": "2026-12-27T10:00:00Z", "readAt": null }
+```
+
+- `type`: `alta` (algo vuelve al recorrido o hay un material nuevo), `archivo` (algo ya no es necesario) o `extraordinaria`.
+- `phaseName` y `taskName`: de qué habla. Siempre viene uno de los dos.
+- `readAt`: `null` si no la ha leído. Las leídas se conservan.
 
 ### `PendingValidation`
 
@@ -122,10 +136,13 @@ Viven en `src/backend/app/journey.py` (recorrido), `src/backend/app/pace.py` (se
 
 1. **El recorrido sale de la versión del caso** (`profesor.programa_version_id`, ADR-010). Incluye las tareas extraordinarias de esa profe y no las de otras.
 2. **Lo archivado no se ve, salvo que la profe ya lo hubiera hecho.** En ese caso aparece con `isArchived: true` («ya no es necesaria»).
+   - Una tarea rechazada no cuenta como hecha. Una fase que se queda sin nada que enseñar no sale.
+   - Si algo obligatorio archivado se recupera y la profe ya había pasado de esa fase, le llega como tarea extraordinaria (`isExtra: true`) y la original no se le muestra.
+   - Quien ya está `trabajando` solo ve lo que hizo: ni algo recuperado ni otra tarea final reabren su recorrido.
 3. **Fase actual**: la primera fase no archivada con alguna tarea pendiente. Solo cuentan las tareas **obligatorias, no extraordinarias y no archivadas**, así que una extraordinaria nunca hace retroceder a la profe.
 4. **Una tarea `completada` cuenta ya como hecha para la fase actual, sin esperar a la validación.** Así queda resuelta la decisión abierta de la #13: la profe avanza aunque el equipo tarde en validar.
    - Excepción: **la tarea final solo cuenta cuando está `validada`** (ADR-005), porque nadie está trabajando hasta que el equipo lo confirma.
-5. **Fechas.** Una fase empieza el día que se completó la anterior (la fecha más reciente de sus tareas) o, si es la primera, el día de inicio del caso. Si pasó de fase porque se archivó lo que le faltaba, la nueva empieza el día del archivo. `daysInCurrentPhase` cuenta desde ese día y nunca es negativo.
+5. **Fechas.** Una fase empieza el día que se completó la anterior (la fecha más reciente de sus tareas) o, si es la primera, el día de inicio del caso. Si lo que la frenaba se archivó, la fase siguiente empieza el día en que se archivó; lo archivado antes de que ella llegara no cambia nada. `daysInCurrentPhase` cuenta desde ese día y nunca es negativo.
 6. **Avance**: el porcentaje de tareas obligatorias del recorrido que ya están hechas (mismas tareas que en la regla 3).
 7. **Marcar y desmarcar**:
    - Solo en casos abiertos (`activa` o `pausada`).
@@ -134,6 +151,7 @@ Viven en `src/backend/app/journey.py` (recorrido), `src/backend/app/pace.py` (se
 8. **Validar o rechazar**:
    - Solo tareas con `requiresValidation` que estén `completada`.
    - Rechazar exige nota.
+   - Una tarea archivada, o de una fase archivada, ya no se revisa (`409 task_archived`) y sale de la cola.
    - `completada` deshace una revisión.
    - Validar la tarea final pasa el caso a `trabajando`, y deshacerlo lo devuelve a `activa`.
    - **Limitación conocida:** deshacer siempre lo devuelve a `activa`, aunque antes estuviera `pausada`, porque la BBDD no guarda el estado anterior. Es un caso raro (validar por error la final de una profe en pausa) y hoy las pausas no se pueden poner desde la API. Se arreglará guardando el estado anterior cuando exista la gestión de pausas.

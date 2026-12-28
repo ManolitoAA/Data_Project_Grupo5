@@ -3,7 +3,15 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import admin, teachers
+from app import (
+    admin,
+    extra_tasks,
+    journey_changes,
+    journey_config,
+    journey_edit,
+    news,
+    teachers,
+)
 from app.database import Connection
 
 app = FastAPI(
@@ -21,11 +29,16 @@ def allowed_origins() -> list[str]:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(),
-    allow_methods=["GET", "POST", "PUT"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
 app.include_router(teachers.router)
 app.include_router(admin.router)
+app.include_router(journey_config.router)
+app.include_router(journey_edit.router)
+app.include_router(journey_changes.router)
+app.include_router(news.router)
+app.include_router(extra_tasks.router)
 
 
 @app.get("/health", tags=["sistema"])

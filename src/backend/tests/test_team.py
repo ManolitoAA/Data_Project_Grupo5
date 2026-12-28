@@ -19,6 +19,7 @@ def make_journey(
     return Journey(
         teacher_code=code,
         program=program,
+        country_name="Irlanda",
         status="activa",
         progress_percent=40,
         days_in_current_phase=10 if current_order else None,
