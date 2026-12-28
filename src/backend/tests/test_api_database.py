@@ -5,6 +5,7 @@ They need TEST_DATABASE_URL (see src/backend/README.md); without it they are ski
 
 import os
 from collections.abc import Iterator
+from datetime import date, timedelta
 
 import psycopg
 import pytest
@@ -14,9 +15,10 @@ from psycopg.rows import dict_row
 
 from app.database import get_connection
 from app.journey import TeacherCase
+from app.journey_data import find_case
 from app.main import app
 from app.schemas import JourneyTask
-from app.teachers import find_case, unmark_task
+from app.teachers import unmark_task
 
 # An open case with a visible task that needs validation and that she has not touched yet.
 UNTOUCHED_VALIDATION_TASK = """
@@ -99,7 +101,7 @@ def test_journey_of_a_seed_teacher(
 
 
 def test_unknown_teacher_returns_404_with_error_code(client: TestClient) -> None:
-    response = client.get("/teachers/PN-NOPE99/journey")
+    response = client.get("/teachers/PN-ZZZZZZ/journey")
 
     assert response.status_code == 404
     assert response.json() == {
@@ -251,15 +253,18 @@ def test_pending_queue_filters_by_program_and_phase(
         for phase in journey["phases"]
         if any(task["id"] == case["task_id"] for task in phase["tasks"])
     )
-    other_program = "Secundaria" if journey["program"] != "Secundaria" else "Crèche"
+    other_program_id = database.execute(
+        "SELECT min(id) AS id FROM programa WHERE id <> %(id)s",
+        {"id": journey["programId"]},
+    ).fetchone()["id"]
 
     def queue(**params: str | int) -> set[int]:
         items = client.get("/admin/validations", params=params).json()
         return {item["progressId"] for item in items}
 
-    assert progress_id in queue(program=journey["program"])
+    assert progress_id in queue(programId=journey["programId"])
     assert progress_id in queue(phaseId=phase_id)
-    assert progress_id not in queue(program=other_program)
+    assert progress_id not in queue(programId=other_program_id)
 
 
 def test_unmarking_never_deletes_a_validation_made_in_between(
@@ -283,3 +288,299 @@ def test_unmarking_never_deletes_a_validation_made_in_between(
         "SELECT estado FROM progreso WHERE id = %(id)s", {"id": stale_task.progress_id}
     ).fetchone()
     assert status == {"estado": "validada"}
+
+
+def test_overview_lists_open_cases_with_their_current_phase(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    open_cases = database.execute(
+        "SELECT count(*) AS total FROM profesor WHERE estado IN ('activa', 'pausada')"
+    ).fetchone()["total"]
+
+    overview = client.get("/admin/overview").json()
+
+    assert len(overview["teachers"]) == open_cases
+    assert {row["status"] for row in overview["teachers"]} <= {"activa", "pausada"}
+    with_phase = [row for row in overview["teachers"] if row["phaseId"] is not None]
+    assert sum(item["teachers"] for item in overview["distribution"]) == len(with_phase)
+    assert set(overview["counts"]) == {"on_track", "slow", "stalled"}
+    assert "name" not in overview["teachers"][0]
+
+
+def test_overview_filters_by_program(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    creche_id = database.execute(
+        "SELECT id FROM programa WHERE nombre = 'Crèche'"
+    ).fetchone()["id"]
+
+    creche = client.get("/admin/overview", params={"programId": creche_id}).json()
+
+    assert creche["teachers"]
+    assert {row["programId"] for row in creche["teachers"]} == {creche_id}
+    assert {item["programId"] for item in creche["distribution"]} == {creche_id}
+
+
+def test_teacher_file_has_her_journey_and_case_dates(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    case = database.execute(
+        "SELECT codigo, fecha_inicio, estado_desde FROM profesor WHERE estado = 'activa' ORDER BY id LIMIT 1"
+    ).fetchone()
+
+    response = client.get(f"/admin/teachers/{case['codigo']}")
+
+    assert response.status_code == 200
+    file = response.json()
+    assert file["teacherCode"] == case["codigo"]
+    assert file["startedAt"] == case["fecha_inicio"].isoformat()
+    assert file["statusSince"] == case["estado_desde"].isoformat()
+    assert len(file["phases"]) == 6
+    assert client.get("/admin/teachers/PN-ZZZZZZ").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("method", "url"),
+    [
+        ("get", "/admin/validations?phaseId=99999999999"),
+        ("post", "/admin/validations/99999999999"),
+        ("put", "/teachers/PN-ZZZZZZ/tasks/99999999999"),
+    ],
+)
+def test_ids_out_of_range_are_422_not_500(
+    client: TestClient, method: str, url: str
+) -> None:
+    body = {"decision": "validada"} if method == "post" else {"isCompleted": True}
+    response = client.request(
+        method.upper(), url, json=body if method != "get" else None
+    )
+
+    assert response.status_code == 422
+
+
+def test_undoing_the_final_task_is_409_if_she_has_another_open_case(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    # Only checks the 409. The rollback of the request is not covered here: the fixture replaces
+    # get_connection, so its "with connection" never runs. It was checked by hand against the API.
+    case = find_one(database, FINAL_TASK_OF_OPEN_CASE)
+    task_url = f"/teachers/{case['code']}/tasks/{case['task_id']}"
+    progress_id = find_task(
+        client.put(task_url, json={"isCompleted": True}).json(), case["task_id"]
+    )["progressId"]
+    client.post(f"/admin/validations/{progress_id}", json={"decision": "validada"})
+    database.execute(
+        """
+        INSERT INTO profesor (usuario_id, codigo, programa_id, programa_version_id,
+                              fecha_inicio, estado, estado_desde, origen)
+        SELECT p.usuario_id, 'PN-TESTZZ', v.programa_id, v.id, current_date, 'activa', current_date, 'app'
+        FROM profesor p
+        JOIN programa_version v ON v.programa_id <> p.programa_id AND v.estado = 'publicada'
+        WHERE p.codigo = %(code)s
+        LIMIT 1
+        """,
+        {"code": case["code"]},
+    )
+
+    undone = client.post(
+        f"/admin/validations/{progress_id}", json={"decision": "completada"}
+    )
+
+    assert undone.status_code == 409
+    assert undone.json()["detail"][0]["code"] == "another_open_case"
+
+
+FINNISH_PRIMARIA = """
+WITH country AS (
+    INSERT INTO pais (codigo, nombre) VALUES ('FI', 'Finlandia') RETURNING id
+), program AS (
+    INSERT INTO programa (pais_id, nombre) SELECT id, 'Primaria' FROM country RETURNING id
+), version AS (
+    INSERT INTO programa_version (programa_id, numero, estado, publicada_en)
+    SELECT id, 1, 'publicada', now() FROM program RETURNING id, programa_id
+)
+INSERT INTO fase (programa_version_id, nombre, orden)
+SELECT id, 'Idioma finés', 1 FROM version
+RETURNING (SELECT programa_id FROM version) AS program_id
+"""
+
+
+def test_overview_keeps_same_named_programs_of_different_countries_apart(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    finnish_id = database.execute(FINNISH_PRIMARIA).fetchone()["program_id"]
+    irish_id = database.execute(
+        "SELECT pr.id FROM programa pr JOIN pais pa ON pa.id = pr.pais_id "
+        "WHERE pr.nombre = 'Primaria' AND pa.codigo = 'IE'"
+    ).fetchone()["id"]
+
+    overview = client.get("/admin/overview").json()
+    irish_first_phase = next(
+        item
+        for item in overview["distribution"]
+        if item["programId"] == irish_id and item["order"] == 1
+    )
+    finnish_first_phase = next(
+        item
+        for item in overview["distribution"]
+        if item["programId"] == finnish_id and item["order"] == 1
+    )
+    assert (irish_first_phase["country"], irish_first_phase["phaseName"]) == (
+        "IE",
+        "Papeles",
+    )
+    assert irish_first_phase["teachers"] > 0
+    assert (finnish_first_phase["country"], finnish_first_phase["teachers"]) == (
+        "FI",
+        0,
+    )
+
+    irish_only = client.get("/admin/overview", params={"programId": irish_id}).json()
+    assert {row["programId"] for row in irish_only["teachers"]} == {irish_id}
+    assert {item["programId"] for item in irish_only["distribution"]} == {irish_id}
+    assert {row["country"] for row in irish_only["teachers"]} == {"IE"}
+
+
+@pytest.mark.parametrize("bad_code", ["PN-12%003456", "not-a-code", "PN-0OOOOO"])
+def test_malformed_teacher_codes_are_422(client: TestClient, bad_code: str) -> None:
+    assert client.get(f"/teachers/{bad_code}/journey").status_code == 422
+    assert client.get(f"/admin/teachers/{bad_code}").status_code == 422
+
+
+TEACHER_WITHOUT_CONTACTS = """
+SELECT p.codigo AS code FROM profesor p
+WHERE NOT EXISTS (SELECT 1 FROM contacto c WHERE c.profesor_id = p.id)
+ORDER BY p.id LIMIT 1
+"""
+
+TEACHER_WITH_SEVERAL_CONTACTS = """
+SELECT p.codigo AS code, count(*) AS total, max(c.fecha) AS last_date
+FROM profesor p JOIN contacto c ON c.profesor_id = p.id
+GROUP BY p.id HAVING count(*) > 1
+ORDER BY p.id LIMIT 1
+"""
+
+TEACHER_WITH_CRM_CONTACT = """
+SELECT p.codigo AS code FROM profesor p JOIN contacto c ON c.profesor_id = p.id
+WHERE c.origen = 'crm'
+ORDER BY p.id LIMIT 1
+"""
+
+
+def contacts_url(database: psycopg.Connection, teacher_query: str) -> str:
+    return f"/admin/teachers/{find_one(database, teacher_query)['code']}/contacts"
+
+
+def test_contacts_come_oldest_first_with_the_last_one(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    teacher = find_one(database, TEACHER_WITH_SEVERAL_CONTACTS)
+
+    body = client.get(f"/admin/teachers/{teacher['code']}/contacts").json()
+
+    dates = [contact["date"] for contact in body["contacts"]]
+    assert body["teacherCode"] == teacher["code"]
+    assert len(dates) == teacher["total"]
+    assert dates == sorted(dates)
+    assert body["lastContact"] == body["contacts"][-1]
+    assert body["lastContact"]["date"] == teacher["last_date"].isoformat()
+
+
+def test_teacher_without_contacts_has_no_last_contact(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    response = client.get(contacts_url(database, TEACHER_WITHOUT_CONTACTS))
+
+    assert response.status_code == 200
+    assert response.json()["lastContact"] is None
+    assert response.json()["contacts"] == []
+
+
+def test_crm_contacts_have_no_author(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    body = client.get(contacts_url(database, TEACHER_WITH_CRM_CONTACT)).json()
+
+    crm_contacts = [item for item in body["contacts"] if item["source"] == "crm"]
+    assert crm_contacts
+    assert all(item["by"] is None for item in crm_contacts)
+
+
+def test_adding_a_contact_signs_it_and_makes_it_the_last_one(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    url = contacts_url(database, TEACHER_WITH_SEVERAL_CONTACTS)
+    before = client.get(url).json()["contacts"]
+    today = date.today().isoformat()
+
+    response = client.post(
+        url, json={"date": today, "channel": "llamada", "note": " Duda resuelta "}
+    )
+
+    assert response.status_code == 201
+    last_contact = response.json()["lastContact"]
+    assert last_contact.pop("id") not in {contact["id"] for contact in before}
+    assert last_contact == {
+        "date": today,
+        "channel": "llamada",
+        "note": "Duda resuelta",
+        "by": "Staff Demo 1",
+        "source": "manual",
+    }
+    assert client.get(url).json() == response.json()
+    assert len(response.json()["contacts"]) == len(before) + 1
+
+
+def test_a_contact_logged_late_does_not_replace_the_last_one(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    url = contacts_url(database, TEACHER_WITHOUT_CONTACTS)
+    today = date.today()
+    yesterday = today - timedelta(days=1)
+
+    client.post(url, json={"date": today.isoformat(), "channel": "email"})
+    body = client.post(
+        url, json={"date": yesterday.isoformat(), "channel": "whatsapp", "note": "  "}
+    ).json()
+
+    assert body["lastContact"]["date"] == today.isoformat()
+    assert body["contacts"][0]["note"] is None
+
+
+def test_a_future_contact_is_rejected(
+    client: TestClient, database: psycopg.Connection
+) -> None:
+    url = contacts_url(database, TEACHER_WITHOUT_CONTACTS)
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+
+    response = client.post(url, json={"date": tomorrow, "channel": "llamada"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"][0]["code"] == "contact_in_future"
+    assert client.get(url).json()["contacts"] == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"date": "2026-12-01", "channel": "fax"},
+        {"date": "2026-12-01", "channel": "email", "note": "x" * 201},
+        {"channel": "email"},
+    ],
+    ids=["canal desconocido", "nota de 201 caracteres", "sin fecha"],
+)
+def test_invalid_contacts_return_422(
+    client: TestClient, database: psycopg.Connection, body: dict
+) -> None:
+    url = contacts_url(database, TEACHER_WITHOUT_CONTACTS)
+
+    assert client.post(url, json=body).status_code == 422
+
+
+def test_contacts_of_an_unknown_teacher_return_404(client: TestClient) -> None:
+    url = "/admin/teachers/PN-NOPE99/contacts"
+    contact = {"date": "2026-12-01", "channel": "email"}
+
+    for response in (client.get(url), client.post(url, json=contact)):
+        assert response.status_code == 404
+        assert response.json()["detail"][0]["code"] == "teacher_not_found"

@@ -1,18 +1,38 @@
+import datetime
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 ProgressStatus = Literal["completada", "validada", "rechazada"]
 PhaseState = Literal["done", "current", "next", "archived"]
 ReviewDecision = Literal["validada", "rechazada", "completada"]
+ContactChannel = Literal["llamada", "whatsapp", "email"]
+ContactSource = Literal["manual", "crm"]
+# Same limit as contacto.nota: a short summary, never the conversation (ADR-009).
+ContactNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 
 class ApiModel(BaseModel):
     """Python names in snake_case, JSON in camelCase (what the frontend reads)."""
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    @field_validator("*")
+    @classmethod
+    def text_has_no_null_character(cls, value: object) -> object:
+        # PostgreSQL cannot store it: without this, a 500 instead of a 422.
+        if isinstance(value, str) and "\0" in value:
+            raise ValueError("El texto tiene un carácter no válido")
+        return value
 
 
 class Material(ApiModel):
@@ -55,7 +75,10 @@ class JourneyPhase(ApiModel):
 
 class Journey(ApiModel):
     teacher_code: str
+    program_id: int
     program: str
+    country: str
+    country_name: str
     status: str
     progress_percent: int
     days_in_current_phase: int | None
@@ -72,10 +95,12 @@ class TaskCompletionRequest(ApiModel):
 class PendingValidation(ApiModel):
     progress_id: int
     teacher_code: str
+    program_id: int
     program: str
+    country: str
     phase_name: str
     task_name: str
-    submitted_on: date
+    submitted_at: date
 
 
 class ReviewRequest(ApiModel):
@@ -96,3 +121,70 @@ class ReviewResult(ApiModel):
     progress_status: ProgressStatus
     teacher_code: str
     teacher_status: str
+
+
+class TeacherFile(Journey):
+    """The team's view of one teacher: her journey plus when her case started and its status."""
+
+    started_at: date
+    status_since: date
+
+
+class TeamTeacher(ApiModel):
+    teacher_code: str
+    program_id: int
+    program: str
+    country: str
+    status: str
+    phase_id: int | None
+    phase_name: str | None
+    phase_order: int | None
+    days_in_phase: int | None
+    progress_percent: int
+    pace: str | None
+
+
+class PhaseDistribution(ApiModel):
+    # A program name is only unique within its country: the id identifies it.
+    program_id: int
+    program: str
+    country: str
+    order: int
+    phase_name: str
+    teachers: int
+    # Keyed by pace value ("on_track", "slow", "stalled"), as the traffic light names them.
+    counts: dict[str, int]
+
+
+class TeamOverview(ApiModel):
+    counts: dict[str, int]
+    teachers: list[TeamTeacher]
+    distribution: list[PhaseDistribution]
+    pending_validations: list[PendingValidation]
+
+
+# The fields named "date" hide the class inside these models, hence datetime.date.
+class Contact(ApiModel):
+    id: int
+    date: datetime.date
+    channel: ContactChannel
+    note: str | None
+    by: str | None
+    source: ContactSource
+
+
+class TeacherContacts(ApiModel):
+    teacher_code: str
+    last_contact: Contact | None
+    contacts: list[Contact]
+
+
+class ContactRequest(ApiModel):
+    date: datetime.date
+    channel: ContactChannel
+    note: ContactNote | None = None
+
+    @model_validator(mode="after")
+    def blank_note_is_no_note(self) -> "ContactRequest":
+        self.note = self.note or None
+        return self

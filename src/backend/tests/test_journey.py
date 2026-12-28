@@ -12,8 +12,12 @@ TODAY = date(2026, 12, 26)
 CASE = TeacherCase(
     id=1,
     code="PN-TEST23",
+    program_id=1,
     program="Primaria",
+    country="IE",
+    country_name="Irlanda",
     status="activa",
+    status_since=CASE_START,
     start_date=CASE_START,
     version_id=1,
 )

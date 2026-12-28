@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getTeacherJourney, setTaskCompleted } from './api.js'
+import { getTeacherJourney, setTaskCompleted, getTeacherNews, markNewsAsRead } from './api.js'
 import TrafficLight from './components/TrafficLight.jsx'
 import ProgressBar from './components/ProgressBar.jsx'
 import PhaseTimeline from './components/PhaseTimeline.jsx'
@@ -52,21 +52,23 @@ function withTaskStatus(journey, taskId, isCompleted) {
   return { ...journey, phases }
 }
 
-function Header({ program }) {
+function Header({ program, country }) {
+  const meta = [program, country].filter(Boolean).join(' · ')
   return (
     <header className="app-header">
       <p className="brand">Profes <span className="brand__star" aria-hidden="true">★</span> Nómadas</p>
-      {program && <p className="app-header__meta">{program} · Irlanda</p>}
+      {meta && <p className="app-header__meta">{meta}</p>}
     </header>
   )
 }
+
 
 function StatusCard({ journey, currentPhase, isTeamView }) {
   const [showPace, setShowPace] = useState(false)
   if (journey.status === 'trabajando') {
     return (
       <section className="card card--hero" aria-labelledby="status-title">
-        <h1 id="status-title" className="status__title">{isTeamView ? 'Ya trabaja en Irlanda' : '¡Ya estás trabajando en Irlanda!'}</h1>
+        <h1 id="status-title" className="status__title">{isTeamView ? `Ya trabaja en ${journey.countryName}` : `¡Ya estás trabajando en ${journey.countryName}!`}</h1>
         <p className="status__pace status__pace--on_track">{isTeamView ? 'Recorrido completado.' : 'Has completado todo el recorrido. Enhorabuena.'}</p>
         <ProgressBar percent={journey.progressPercent} />
       </section>
@@ -136,21 +138,72 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
   )
 }
 
+const NEWS_LABELS = {
+  alta: 'Nueva tarea',
+  archivo: 'Tarea archivada',
+  extraordinaria: 'Pedido adicional',
+}
+
+function formatNewsDate(iso) {
+  if (!iso) return ''
+  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+}
+
+function NewsCard({ news, onDismiss, isReadOnly }) {
+  if (!news.length) return null
+  const sorted = [...news].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  return (
+    <section className="card" aria-labelledby="news-title">
+      <h2 id="news-title" className="eyebrow">Novedades del recorrido</h2>
+      <ul className="news-list">
+        {sorted.map((item) => (
+          <li key={item.id} className="news-item">
+            <div className="news-item__meta">
+              <span className="tag">{NEWS_LABELS[item.type] ?? 'Novedad'}</span>
+              {item.createdAt && <span className="news-item__date">{formatNewsDate(item.createdAt)}</span>}
+            </div>
+            {(item.phaseName || item.taskName) && (
+              <p className="news-item__context">
+                {[item.phaseName, item.taskName].filter(Boolean).join(' · ')}
+              </p>
+            )}
+            <p className="news-item__message">{item.message}</p>
+            {!isReadOnly && (
+              <button
+                type="button"
+                className="chip news-item__btn"
+                onClick={() => onDismiss(item.id)}
+              >
+                Entendido
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export default function TeacherProgress({ teacherCode, isTeamView = false }) {
   const [journey, setJourney] = useState(undefined)
   const [expandedPhaseId, setExpandedPhaseId] = useState(null)
   const [activePhaseId, setActivePhaseId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
+  const [news, setNews] = useState([])
 
   useEffect(() => {
-    getTeacherJourney(teacherCode)
-      .then((loaded) => {
-        setJourney(loaded)
-        setExpandedPhaseId(loaded?.currentPhaseId ?? null)
-        setActivePhaseId(null)
-      })
-      .catch(() => setErrorMessage(LOAD_ERROR))
-  }, [teacherCode])
+  getTeacherJourney(teacherCode)
+    .then((loaded) => {
+      setJourney(loaded)
+      setExpandedPhaseId(loaded?.currentPhaseId ?? null)
+      setActivePhaseId(null)
+    })
+    .catch(() => setErrorMessage(LOAD_ERROR))
+
+  getTeacherNews(teacherCode)
+    .then((items) => setNews(items ?? []))
+    .catch(() => setNews([]))
+}, [teacherCode])
 
   async function handleToggle(taskId, isCompleted) {
     const previous = journey
@@ -160,6 +213,16 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
       setJourney(await setTaskCompleted(teacherCode, taskId, isCompleted))
     } catch {
       setJourney(previous)
+      setErrorMessage(SAVE_ERROR)
+    }
+  }
+  async function handleDismissNews(newsId) {
+    const previous = news
+    setNews((prev) => prev.filter((item) => item.id !== newsId))
+    try {
+      await markNewsAsRead(teacherCode, newsId)
+    } catch {
+      setNews(previous)
       setErrorMessage(SAVE_ERROR)
     }
   }
@@ -194,7 +257,7 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
 
   return (
     <div className="page teacher-page">
-      <Header program={journey.program} />
+      <Header program={journey.program} country={journey.countryName} />
       {isTeamView && (
         <div className="team-banner" role="note">
           <a className="team-banner__back" href="?vista=admin">← Volver al panel</a>
@@ -206,6 +269,7 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
         {!activePhase ? (
           <>
             <StatusCard journey={journey} currentPhase={currentPhase} isTeamView={isTeamView} />
+            <NewsCard news={news} onDismiss={handleDismissNews} isReadOnly={isTeamView} />
 
             {!isWorking && currentPhase && currentPhase.tasks.length > 0 && (
               <section className="card" aria-labelledby="current-tasks-title">

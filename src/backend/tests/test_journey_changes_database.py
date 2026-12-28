@@ -445,6 +445,29 @@ def test_impact_says_who_will_be_notified(
     assert impact["pendingTeachers"] == result["notifiedTeachers"] > 0
 
 
+@pytest.mark.parametrize("kind", ["phases", "tasks"])
+def test_recovery_impact_says_who_gets_it_and_who_as_an_extra(
+    client: TestClient, database: psycopg.Connection, kind: str
+) -> None:
+    if kind == "phases":
+        item_id = find_phase(database, SECUNDARIA, 2)
+        post(client, f"/admin/phases/{item_id}/archive", REASON)
+    else:
+        _, item_id = teacher_past_an_archived_task(client, database)
+    before = read_open_journeys(client, database, SECUNDARIA)
+
+    impact = client.get(f"/admin/{kind}/{item_id}/recovery-impact").json()
+    assert read_open_journeys(client, database, SECUNDARIA) == before
+    result = post(client, f"/admin/{kind}/{item_id}/unarchive")
+
+    after = read_open_journeys(client, database, SECUNDARIA)
+    with_extras = [c for c in after if extra_ids(after[c]) > extra_ids(before[c])]
+    assert impact["pendingTeachers"] == result["notifiedTeachers"] > 0
+    assert impact["extraTeachers"] == len(with_extras) > 0
+    again = client.get(f"/admin/{kind}/{item_id}/recovery-impact")
+    assert error_codes(again) == ["not_archived"]
+
+
 def test_validation_can_change_in_a_published_version_without_losing_progress(
     client: TestClient, database: psycopg.Connection
 ) -> None:
@@ -503,14 +526,16 @@ def test_new_material_in_a_published_version_notifies_who_has_not_done_the_task(
     assert messages(done) == []
 
 
-def test_archived_material_is_hidden_and_can_come_back_without_news(
+def test_archived_material_is_hidden_without_news_and_comes_back_with_it(
     client: TestClient, database: psycopg.Connection
 ) -> None:
     task_id = add_required_task(database, find_phase(database, SECUNDARIA, 1))
-    code = in_phase(read_open_journeys(client, database, SECUNDARIA), 1)[0]
+    done, code = in_phase(read_open_journeys(client, database, SECUNDARIA), 1)[:2]
+    client.put(f"/teachers/{done}/tasks/{task_id}", json={"isCompleted": True})
     material_id = post(client, f"/admin/tasks/{task_id}/materials", LINK)["id"]
     url = f"/admin/materials/{material_id}"
     news = client.get(f"/teachers/{code}/news").json()
+    news_of_done = client.get(f"/teachers/{done}/news").json()
 
     def titles() -> list[str]:
         task = next(
@@ -525,11 +550,25 @@ def test_archived_material_is_hidden_and_can_come_back_without_news(
     assert titles() == []
     again = client.post(f"{url}/archive", json=REASON)
     assert error_codes(again) == ["already_archived"]
+    assert client.get(f"/teachers/{code}/news").json() == news
 
-    post(client, f"{url}/unarchive")
+    result = post(client, f"{url}/unarchive")
     assert titles() == [LINK["title"]]
     assert error_codes(client.post(f"{url}/unarchive")) == ["not_archived"]
-    assert client.get(f"/teachers/{code}/news").json() == news
+    latest, *older = client.get(f"/teachers/{code}/news").json()
+    assert older == news
+    assert (latest["type"], latest["message"]) == (
+        "alta",
+        f"El material «{LINK['title']}» de «Trámite nuevo» vuelve a estar disponible.",
+    )
+    assert client.get(f"/teachers/{done}/news").json() == news_of_done
+    told = find_one(
+        database,
+        "SELECT count(*) AS total FROM novedad WHERE tarea_id = %(t)s "
+        "AND mensaje LIKE '%%vuelve a estar disponible.'",
+        t=task_id,
+    )
+    assert result["notifiedTeachers"] == told["total"] > 0
 
 
 def test_material_changes_reach_the_extra_copies(

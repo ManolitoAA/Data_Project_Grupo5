@@ -7,11 +7,13 @@ A teacher who had already gone past an unarchived task gets it as an extra task 
 import psycopg
 
 # Open cases with something of this phase (or this task) still to do. Doing her copy counts.
+# An archived task only counts when it is the one asked about: who it would reach if it came back.
 PENDING_CASES = """
 SELECT DISTINCT p.id
 FROM profesor p
 JOIN fase f  ON f.programa_version_id = p.programa_version_id
-JOIN tarea t ON t.fase_id = f.id AND t.profesor_id IS NULL AND t.archivado_en IS NULL
+JOIN tarea t ON t.fase_id = f.id AND t.profesor_id IS NULL
+            AND (t.archivado_en IS NULL OR t.id = %(task_id)s)
 WHERE p.estado IN ('activa', 'pausada')
   AND f.id = %(phase_id)s AND (%(task_id)s::int IS NULL OR t.id = %(task_id)s)
   AND (t.obligatoria OR %(task_id)s::int IS NOT NULL)

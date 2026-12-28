@@ -4,6 +4,7 @@ Nothing is deleted: what a teacher had done stays in her journey, and what she h
 counting. Every teacher with something pending there gets a piece of news.
 """
 
+from dataclasses import dataclass
 from datetime import date
 from typing import Annotated
 
@@ -21,9 +22,10 @@ from app.journey_config import (
     load_version_tree,
     not_found,
 )
+from app.journey_data import CASE_COLUMNS, load_journey
 from app.news import create_news
 from app.schemas import ApiModel, Journey
-from app.teachers import Today, load_journey
+from app.teachers import Today
 
 router = APIRouter(prefix="/admin", tags=["cambios del recorrido"])
 
@@ -58,18 +60,24 @@ class TaskImpact(Impact):
     completed_teachers: int
 
 
+class RecoveryImpact(Impact):
+    # Of those, the ones who get it as an extra task because they had gone past it.
+    extra_teachers: int
+
+
 class ChangeResult(ApiModel):
     version: VersionTree
     notified_teachers: int
 
 
-OPEN_CASES_OF_VERSION = """
-SELECT p.id, p.codigo AS code, pr.nombre AS program, p.estado AS status,
-       p.fecha_inicio AS start_date, p.programa_version_id AS version_id
-FROM profesor p JOIN programa pr ON pr.id = p.programa_id
+# Same columns as every other TeacherCase (journey_data.CASE_COLUMNS), so the two never drift apart.
+OPEN_CASES_OF_VERSION = (
+    CASE_COLUMNS
+    + """
 WHERE p.programa_version_id = %(version_id)s AND p.estado IN ('activa', 'pausada')
 ORDER BY p.id
 """
+)
 
 # Milestones the team validates, mandatory, still in the journey and that no open case has done.
 FINAL_CANDIDATES = """
@@ -155,6 +163,7 @@ SUBJECTS = {"phase": "La fase", "task": "La tarea"}
 
 MATERIAL_QUERY = """
 SELECT m.id, m.tarea_id AS task_id, m.titulo AS title, m.ruta_gcs AS url,
+       t.nombre AS task_name, f.id AS phase_id,
        m.archivado_en IS NOT NULL AS is_archived, v.id AS version_id, v.estado AS version_status
 FROM material m
 JOIN tarea t            ON t.id = m.tarea_id AND t.profesor_id IS NULL AND t.archivado_en IS NULL
@@ -382,36 +391,67 @@ def fetch_done_tasks(
     return {row["id"] for row in rows}
 
 
-def unarchive(
-    connection: psycopg.Connection, kind: str, node_id: int, today: date
-) -> ChangeResult:
-    node = find_node(connection, kind, node_id)
-    if not node["is_archived"]:
-        raise conflict("not_archived", "No estaba archivada.")
-    # Where each teacher is before the change: afterwards the phase would count again.
-    journeys = {
-        case: load_journey(connection, case, today)
-        for case in fetch_open_cases(connection, node["version_id"]).values()
-    }
-    set_archived(connection, TABLES[kind], [node_id], None)
+@dataclass(frozen=True)
+class Recovery:
+    affected: list[int]
+    # What each teacher who had gone past it gets as extra tasks, in her current phase.
+    extras: list[tuple[TeacherCase, int, list[int]]]
+
+
+def plan_recovery(connection: psycopg.Connection, node: dict, today: date) -> Recovery:
+    """Who gets it back and how. Read before the change: afterwards the phase would count again."""
     affected = fetch_pending_cases(connection, node["phase_id"], node["task_id"])
     params = {"task_ids": tasks_of(connection, node)}
     required = [row["id"] for row in connection.execute(REQUIRED_TASKS, params)]
-    for case, journey in journeys.items():
-        if case.id in affected and has_gone_past(journey, node["phase_order"]):
-            done = fetch_done_tasks(connection, case, required)
-            missing = [task_id for task_id in required if task_id not in done]
-            for task_id in missing:
-                give_back_as_extra(connection, case, journey.current_phase_id, task_id)
-            if not missing:  # Only optional work, from a phase she has left behind.
-                affected.remove(case.id)
-    return announce(connection, kind, node, affected, None)
+    extras = []
+    for case in fetch_open_cases(connection, node["version_id"]).values():
+        if case.id not in affected:
+            continue
+        journey = load_journey(connection, case, today)
+        if not has_gone_past(journey, node["phase_order"]):
+            continue
+        done = fetch_done_tasks(connection, case, required)
+        missing = [task_id for task_id in required if task_id not in done]
+        if missing:
+            extras.append((case, journey.current_phase_id, missing))
+        else:  # Only optional work, from a phase she has left behind.
+            affected.remove(case.id)
+    return Recovery(affected, extras)
+
+
+def find_archived_node(connection: psycopg.Connection, kind: str, node_id: int) -> dict:
+    node = find_node(connection, kind, node_id)
+    if not node["is_archived"]:
+        raise conflict("not_archived", "No estaba archivada.")
+    return node
+
+
+def get_recovery_impact(
+    connection: psycopg.Connection, kind: str, node_id: int, today: date
+) -> RecoveryImpact:
+    node = find_archived_node(connection, kind, node_id)
+    recovery = plan_recovery(connection, node, today)
+    return RecoveryImpact(
+        pending_teachers=len(recovery.affected), extra_teachers=len(recovery.extras)
+    )
+
+
+def unarchive(
+    connection: psycopg.Connection, kind: str, node_id: int, today: date
+) -> ChangeResult:
+    node = find_archived_node(connection, kind, node_id)
+    recovery = plan_recovery(connection, node, today)
+    set_archived(connection, TABLES[kind], [node_id], None)
+    for case, current_phase_id, task_ids in recovery.extras:
+        for task_id in task_ids:
+            give_back_as_extra(connection, case, current_phase_id, task_id)
+    return announce(connection, kind, node, recovery.affected, None)
 
 
 def set_material_archived(
     connection: psycopg.Connection, material_id: int, reason: str | None
 ) -> ChangeResult:
-    """Archives a material (with a reason) or brings it back (without one). It creates no news."""
+    """Archives a material (with a reason) or brings it back (without one). Only the latter creates news."""
     material = connection.execute(MATERIAL_QUERY, {"id": material_id}).fetchone()
     if material is None:
         raise not_found("material_not_found")
@@ -425,12 +465,32 @@ def set_material_archived(
     in_copies = connection.execute(MATERIAL_IN_COPIES, params).fetchall()
     ids = [material_id, *(row["id"] for row in in_copies)]
     set_archived(connection, "material", ids, reason)
+    notified: list[int] = []
     if reason is None:
         connection.execute(ADD_TO_COPIES_WITHOUT_IT, params)
+        notified = announce_recovered_material(connection, material)
     return ChangeResult(
         version=load_version_tree(connection, material["version_id"]),
-        notified_teachers=0,
+        notified_teachers=len(notified),
     )
+
+
+def announce_recovered_material(
+    connection: psycopg.Connection, material: dict
+) -> list[int]:
+    """Tells the same teachers as a new material: those who have not done the task."""
+    case_ids = fetch_pending_cases(
+        connection, material["phase_id"], material["task_id"]
+    )
+    create_news(
+        connection,
+        case_ids,
+        "alta",
+        f"El material «{material['title']}» de «{material['task_name']}» vuelve a estar disponible.",
+        DEMO_STAFF_USER_ID,
+        task_id=material["task_id"],
+    )
+    return case_ids
 
 
 @router.get("/versions/{version_id}/final-task-candidates")
@@ -474,6 +534,22 @@ def archive_task(
     return archive(connection, "task", task_id, request, today)
 
 
+@router.get("/phases/{phase_id}/recovery-impact")
+def get_phase_recovery_impact(
+    phase_id: int, connection: Connection, today: Today
+) -> RecoveryImpact:
+    """A cuántas profes se avisaría al recuperar esta fase, y a cuántas les llegaría como extra."""
+    return get_recovery_impact(connection, "phase", phase_id, today)
+
+
+@router.get("/tasks/{task_id}/recovery-impact")
+def get_task_recovery_impact(
+    task_id: int, connection: Connection, today: Today
+) -> RecoveryImpact:
+    """A cuántas profes se avisaría al recuperar esta tarea, y a cuántas les llegaría como extra."""
+    return get_recovery_impact(connection, "task", task_id, today)
+
+
 @router.post("/phases/{phase_id}/unarchive")
 def unarchive_phase(
     phase_id: int, connection: Connection, today: Today
@@ -498,5 +574,5 @@ def archive_material(
 
 @router.post("/materials/{material_id}/unarchive")
 def unarchive_material(material_id: int, connection: Connection) -> ChangeResult:
-    """Recupera un material archivado, sin novedad."""
+    """Recupera un material archivado y avisa a las profes que aún no han hecho la tarea."""
     return set_material_archived(connection, material_id, None)
