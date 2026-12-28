@@ -48,13 +48,27 @@ def is_phase_complete(phase: JourneyPhase) -> bool:
     return all(is_task_done(task) for task in phase.tasks if counts_towards_phase(task))
 
 
+def pending_work_archived_on(phase: JourneyPhase) -> list[date]:
+    """Days on which required work she had not done was archived, with its task or its phase."""
+    return [
+        min(archive_dates)
+        for task in phase.tasks
+        if task.is_required
+        and not task.is_extra
+        and not is_task_done(task)
+        and (archive_dates := [d for d in (task.archived_at, phase.archived_at) if d])
+    ]
+
+
 def phase_completion_date(phase: JourneyPhase, started_at: date) -> date:
-    dates = [
+    completed = [
         task.completed_at
         for task in phase.tasks
         if counts_towards_phase(task) and task.completed_at is not None
     ]
-    return max(dates, default=started_at)
+    # Work archived before she got to the phase never held her back.
+    archived = [day for day in pending_work_archived_on(phase) if day > started_at]
+    return max(completed + archived, default=started_at)
 
 
 def with_phase_states(
@@ -67,6 +81,8 @@ def with_phase_states(
     for phase in phases:
         if phase.is_archived:
             result.append(phase.model_copy(update={"state": "archived"}))
+            # If she was still in it, the next phase starts the day it was archived.
+            started_at = max([started_at, *pending_work_archived_on(phase)])
         elif has_current:
             result.append(phase.model_copy(update={"state": "next"}))
         elif is_phase_complete(phase):
@@ -83,6 +99,24 @@ def with_phase_states(
             update = {"state": "current", "started_at": started_at}
             result.append(phase.model_copy(update=update))
     return result
+
+
+def without_unseen_archived_work(phases: list[JourneyPhase]) -> list[JourneyPhase]:
+    """She only sees archived work if she had already done it ("ya no es necesaria")."""
+    visible = [
+        phase.model_copy(
+            update={
+                "tasks": [
+                    task
+                    for task in phase.tasks
+                    if task.progress_id is not None
+                    or not (phase.is_archived or task.is_archived)
+                ]
+            }
+        )
+        for phase in phases
+    ]
+    return [phase for phase in visible if phase.tasks]
 
 
 def progress_percent(phases: list[JourneyPhase]) -> int:
@@ -103,7 +137,8 @@ def days_since(start: date, today: date) -> int:
 def build_journey(
     case: TeacherCase, phases: list[JourneyPhase], today: date
 ) -> Journey:
-    phases = with_phase_states(phases, case.start_date)
+    # Archived work she never did is dropped after dating the phases, which depend on it.
+    phases = without_unseen_archived_work(with_phase_states(phases, case.start_date))
     current_phase = next((phase for phase in phases if phase.state == "current"), None)
     return Journey(
         teacher_code=case.code,

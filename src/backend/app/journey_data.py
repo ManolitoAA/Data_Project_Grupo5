@@ -32,23 +32,24 @@ ORDER BY p.codigo
 """
 )
 
-# Each case's own version (ADR-010): her extra tasks only, and archived work only if she had
-# already done it ("ya no es necesaria"); an archived phase only if it holds such work.
+# Each case's own version (ADR-010), with her extra tasks only. Archived work comes too, because
+# it dates the phases; app/journey.py decides which of it she sees.
 JOURNEY_TASKS = """
 SELECT p.id AS case_id,
        f.id AS phase_id, f.nombre AS phase_name, f.orden AS phase_order,
-       f.archivado_en IS NOT NULL AS phase_is_archived,
+       f.archivado_en IS NOT NULL AS phase_is_archived, f.archivado_en::date AS phase_archived_at,
        t.id, t.nombre AS name, t.descripcion AS description, t.orden AS "order",
        t.obligatoria AS is_required, t.es_hito AS is_milestone,
        t.requiere_validacion AS requires_validation, t.es_final AS is_final,
        t.profesor_id IS NOT NULL AS is_extra, t.archivado_en IS NOT NULL AS is_archived,
-       g.id AS progress_id, g.estado AS progress_status, g.fecha_real AS completed_at, g.nota AS note
+       t.archivado_en::date AS archived_at,
+       g.id AS progress_id, g.estado AS progress_status, g.fecha_real AS completed_at,
+       g.validada_en::date AS reviewed_at, g.nota AS note
 FROM profesor p
 JOIN fase f  ON f.programa_version_id = p.programa_version_id
 JOIN tarea t ON t.fase_id = f.id AND (t.profesor_id IS NULL OR t.profesor_id = p.id)
 LEFT JOIN progreso g ON g.tarea_id = t.id AND g.profesor_id = p.id
 WHERE p.id = ANY(%(case_ids)s)
-  AND ((f.archivado_en IS NULL AND t.archivado_en IS NULL) OR g.id IS NOT NULL)
 ORDER BY p.id, f.orden, t.profesor_id IS NOT NULL, t.orden, t.id
 """
 
@@ -91,6 +92,7 @@ def phase_from_row(row: dict) -> JourneyPhase:
         name=row["phase_name"],
         order=row["phase_order"],
         is_archived=row["phase_is_archived"],
+        archived_at=row["phase_archived_at"],
         tasks=[],
     )
 

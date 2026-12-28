@@ -23,7 +23,7 @@ tags: [adr, semaforo, analitica]
   - Los recorridos tienen versiones y tareas extraordinarias ([ADR-010](<ADR-010 - Versiones del recorrido.md>)).
 
 ## La regla
-1. **Desde cuándo se cuenta:** desde que empezó la **fase** de la tarea, con la misma fecha que ya usa el recorrido (`startedAt`).
+1. **Desde cuándo se cuenta:** desde que empezó la **fase** de la tarea, con la misma fecha que ya usa el recorrido (`startedAt`). Si la profe pasó de fase porque se **archivó** lo que le faltaba (la tarea o la fase entera), la fase nueva empieza el día del archivo. Vale igual para su recorrido y para el histórico.
 2. **Lo habitual:** los días que tardaron en esa tarea las profes del mismo programa que ya la hicieron, contados igual. De ahí salen el p75 y el p90.
 3. **Color de una tarea pendiente** de la fase actual:
    - hasta el p75: **Normal** (`on_track`);
@@ -31,7 +31,7 @@ tags: [adr, semaforo, analitica]
    - más del p90: **Parado** (`stalled`).
 4. **Mínimo de 20 casos** por tarea, como en el ADR-005. Con menos no hay color y la tarea no cuenta en el consolidado.
 5. **Color de la fase y del recorrido:** el de su peor tarea pendiente con color. Si ninguna tiene color, no hay semáforo.
-6. **Lo que espera al equipo no cuenta:** si la profe ya ha marcado la tarea, no sale como lenta aunque falte validarla. Si se la rechazan, vuelve a contar.
+6. **Lo que espera al equipo no cuenta:** si la profe ya ha marcado la tarea, no sale como lenta aunque falte validarla. Si se la rechazan, vuelve a contar **sin los días que esperó la revisión** (de `fecha_real` a `validada_en`): si entrega el día 40 y se la rechazamos el 61, ese día lleva 40, no 61.
 7. **Solo casos `activa`** (ADR-005) y solo tareas obligatorias. Las extraordinarias, opcionales y archivadas no dan aviso.
 8. **Qué histórico no se usa:** fechas con `fiabilidad = baja`, fechas anteriores al inicio de la fase y tareas de fases que la profe aún no había empezado.
 9. **Versiones:** la copia de una tarea en otra versión comparte la historia de la original (`tarea.origen_id`).
@@ -82,6 +82,7 @@ La regla descrita arriba, en un solo sitio: `src/backend/app/pace.py`. La alerta
 - Negativas / deuda que asumimos:
   - Al principio, con el histórico de Sonia, las tareas que no son hitos saldrán sin color hasta juntar 20 casos en la app.
   - Los umbrales suben si el proceso empeora para todas: compara con las demás profes, no con un objetivo.
+  - Solo se descuenta la espera del último rechazo mientras la tarea sigue rechazada. Al reenviarla se borran las fechas de la entrega anterior (`progreso` guarda una sola fila por tarea), así que en el histórico, y si se rechaza otra vez, esa primera espera cuenta como días de la profe.
   - Los días en pausa cuentan, porque no se guarda cuánto duró cada pausa (ADR-005).
   - Se recalcula en cada petición. El histórico se lee una sola vez para todas las profes: con el seed, la lista del equipo (151 casos) tarda unos 0,3 s y la ficha menos de 0,1 s. Si crece mucho, habría que guardar los umbrales.
 - Qué tendría que pasar para revisarla:

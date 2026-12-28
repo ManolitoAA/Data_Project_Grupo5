@@ -8,6 +8,7 @@ from app.journey import TeacherCase, build_journey
 from app.pace import (
     MIN_FINISHED_CASES,
     PaceThresholds,
+    days_with_teacher,
     finished_task_days,
     pace_for,
     pace_thresholds,
@@ -130,6 +131,51 @@ def test_work_handed_in_waits_for_the_team_and_a_rejection_counts_again() -> Non
 
     sent_back = journey_after(70, [make_phase(1, rejected)], thresholds)
     assert sent_back.pace == "stalled"
+
+
+@pytest.mark.parametrize(
+    ("handed_in", "reviewed", "today", "expected_days"),
+    [
+        (40, 61, 61, 40),  # The team took 21 days: they are not hers.
+        (40, 61, 65, 44),  # Since the rejection it counts again.
+        (40, 40, 61, 61),  # Rejected the same day: nothing to subtract.
+        (
+            -10,
+            5,
+            20,
+            15,
+        ),  # Handed in before the phase started: only 5 days were inside it.
+        (-10, -5, 20, 20),  # Reviewed before the phase started: nothing was counted.
+    ],
+)
+def test_a_late_rejection_does_not_count_the_days_she_waited_for_the_team(
+    handed_in: int, reviewed: int, today: int, expected_days: int
+) -> None:
+    rejected = make_task(
+        1,
+        days=handed_in,
+        progress_status="rechazada",
+        reviewed_at=START + timedelta(days=reviewed),
+    )
+
+    days = days_with_teacher(rejected, START, START + timedelta(days=today))
+
+    assert days == expected_days
+
+
+def test_the_wait_of_a_rejected_task_is_not_subtracted_from_the_others() -> None:
+    rejected = make_task(
+        1,
+        days=40,
+        progress_status="rechazada",
+        reviewed_at=START + timedelta(days=61),
+    )
+
+    journey = journey_after(
+        61, [make_phase(1, rejected, make_task(2))], {1: USUAL, 2: USUAL}
+    )
+
+    assert [task.pace for task in journey.phases[0].tasks] == ["slow", "stalled"]
 
 
 def test_extra_and_optional_tasks_never_raise_the_alert() -> None:

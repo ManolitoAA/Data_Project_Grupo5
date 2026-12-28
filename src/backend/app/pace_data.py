@@ -18,10 +18,11 @@ from app.schemas import Journey, JourneyPhase, JourneyTask
 # history of the original one (ADR-010).
 PROGRAM_HISTORY = """
 SELECT p.id AS case_id, p.fecha_inicio AS case_start, f.id AS phase_id,
-       f.archivado_en IS NOT NULL AS phase_is_archived,
+       f.archivado_en IS NOT NULL AS phase_is_archived, f.archivado_en::date AS phase_archived_at,
        t.id, COALESCE(t.origen_id, t.id) AS origin_id,
        t.obligatoria AS is_required, t.es_final AS is_final,
        FALSE AS is_extra, t.archivado_en IS NOT NULL AS is_archived,
+       t.archivado_en::date AS archived_at,
        g.estado AS progress_status, g.fecha_real AS completed_at,
        COALESCE(g.fiabilidad <> 'baja', FALSE) AS has_reliable_date
 FROM profesor p
@@ -44,6 +45,7 @@ def history_phases(case_rows: list[dict]) -> list[JourneyPhase]:
         JourneyPhase.model_construct(
             id=rows[0]["phase_id"],
             is_archived=rows[0]["phase_is_archived"],
+            archived_at=rows[0]["phase_archived_at"],
             tasks=[JourneyTask.model_construct(**row) for row in rows],
         )
         for rows in group_rows(case_rows, "phase_id")

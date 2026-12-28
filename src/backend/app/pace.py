@@ -72,12 +72,28 @@ def is_waiting_for_teacher(task: JourneyTask) -> bool:
     return counts_towards_phase(task) and task.progress_status in (None, "rechazada")
 
 
+def days_with_teacher(task: JourneyTask, phase_started_at: date, today: date) -> int:
+    """Days since the phase started, minus those a rejected task spent waiting for the review."""
+    days = days_since(phase_started_at, today)
+    if task.progress_status != "rechazada" or task.reviewed_at is None:
+        return days
+    # Handed in before the phase started: only the wait inside the phase was being counted.
+    handed_in_at = max(task.completed_at, phase_started_at)
+    return max(0, days - days_since(handed_in_at, task.reviewed_at))
+
+
 def with_task_paces(
     phase: JourneyPhase, thresholds: dict[int, PaceThresholds | None], today: date
 ) -> JourneyPhase:
-    days = days_since(phase.started_at, today)
     tasks = [
-        task.model_copy(update={"pace": pace_for(days, thresholds.get(task.id))})
+        task.model_copy(
+            update={
+                "pace": pace_for(
+                    days_with_teacher(task, phase.started_at, today),
+                    thresholds.get(task.id),
+                )
+            }
+        )
         if is_waiting_for_teacher(task)
         else task
         for task in phase.tasks

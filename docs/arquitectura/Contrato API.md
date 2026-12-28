@@ -61,6 +61,7 @@
 - `progressStatus`: `null` (sin marcar), `completada` (marcada; si `requiresValidation`, pendiente del equipo), `validada` o `rechazada` (con `note`).
 - `pace` (semáforo, ADR-012): `on_track` (Normal), `slow` (Más lento), `stalled` (Parado) o `null`.
   - En una **tarea**, solo lo llevan las pendientes de la fase actual. Es `null` si menos de 20 profes la han hecho.
+  - En una tarea `rechazada` no cuentan los días que esperó la revisión, así que su color puede ser mejor de lo que sugiere `daysInCurrentPhase`, que sí cuenta todos los días de la fase.
   - En el **recorrido**, es el de su peor tarea pendiente. Es `null` si ninguna tiene color o si el caso no está `activa`.
 
 ### `PendingValidation`
@@ -124,7 +125,7 @@ Viven en `src/backend/app/journey.py` (recorrido), `src/backend/app/pace.py` (se
 3. **Fase actual**: la primera fase no archivada con alguna tarea pendiente. Solo cuentan las tareas **obligatorias, no extraordinarias y no archivadas**, así que una extraordinaria nunca hace retroceder a la profe.
 4. **Una tarea `completada` cuenta ya como hecha para la fase actual, sin esperar a la validación.** Así queda resuelta la decisión abierta de la #13: la profe avanza aunque el equipo tarde en validar.
    - Excepción: **la tarea final solo cuenta cuando está `validada`** (ADR-005), porque nadie está trabajando hasta que el equipo lo confirma.
-5. **Fechas.** Una fase empieza el día que se completó la anterior (la fecha más reciente de sus tareas) o, si es la primera, el día de inicio del caso. `daysInCurrentPhase` cuenta desde ese día y nunca es negativo.
+5. **Fechas.** Una fase empieza el día que se completó la anterior (la fecha más reciente de sus tareas) o, si es la primera, el día de inicio del caso. Si pasó de fase porque se archivó lo que le faltaba, la nueva empieza el día del archivo. `daysInCurrentPhase` cuenta desde ese día y nunca es negativo.
 6. **Avance**: el porcentaje de tareas obligatorias del recorrido que ya están hechas (mismas tareas que en la regla 3).
 7. **Marcar y desmarcar**:
    - Solo en casos abiertos (`activa` o `pausada`).
