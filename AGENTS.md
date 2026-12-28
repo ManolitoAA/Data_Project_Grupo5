@@ -16,7 +16,7 @@ Cada decisión tiene su ADR en `docs/decisiones/` (índice: `docs/decisiones/Dec
 | Backend / API | **Python + FastAPI** (OpenAPI autogenerado en `/docs`) | ✅ acordado |
 | Base de datos | **PostgreSQL** (+ JSONB para lo semiestructurado). Local: Docker. GCP: Cloud SQL | ✅ aceptado — ADR-001 |
 | Acceso a datos | **SQL directo con psycopg 3**, sin ORM ni migraciones; el esquema solo cambia en `db/schema.sql` | 🟡 propuesta — ADR-011 |
-| Frontend | ⏳ PENDIENTE (stack-tecnologico) | |
+| Frontend | **React + Vite** en versión mínima (CSS propio, `fetch` nativo) | 🟡 propuesta — ADR-007 |
 | Librería de gráficas | ⏳ PENDIENTE — **una sola** para todo el proyecto | |
 | Auth / login | ⏳ PENDIENTE (hito 20/01) | |
 | Despliegue | GCP · Cloud Run (previsto) · ⏳ resto pendiente de ADR | 🟡 |
@@ -37,7 +37,7 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 ├── PROJECT_INFO.md      ← qué es el proyecto: negocio, glosario, hitos, equipo
 ├── CONTRIBUTING.md      ← ramas, PRs, aprobaciones y CI
 ├── CLAUDE.md            ← importa PROJECT_INFO.md y AGENTS.md
-├── docker-compose.yml   ← entorno local completo (BBDD + API + front)
+├── docker-compose.yml   ← entorno local: BBDD + API (el frontend se arranca aparte)
 ├── .env.example         ← variables necesarias, sin valores reales
 ├── db/                  ← esquema, migraciones y seed de datos simulados      (21/12) ⏳ lo define bbdd-docker
 ├── src/backend/         ← API FastAPI (un servicio Cloud Run)                 (31/12)
@@ -54,19 +54,22 @@ Monorepo: una carpeta por pieza desplegable. **Cada carpeta se crea cuando su hi
 
 ## 3. Comandos
 
-> ⏳ Se completan cuando exista el código. Mantén esta sección al día: es lo primero que lee un agente.
+> Mantén esta sección al día: es lo primero que lee un agente. El arranque paso a paso está en `README.md` (§Cómo arrancarlo).
+> **Antes de nada, crea el `.env`** copiando `.env.example`: sin él, `docker compose` falla y el frontend usa mocks sin avisar.
+> **El frontend no va en Docker:** se arranca aparte, en otra terminal.
 
 | Qué | Comando |
 |---|---|
-| Levantar todo en local | `docker compose up -d` |
+| Levantar BBDD y API en local | `docker compose up -d --build --wait` → http://localhost:8000/docs |
+| Regenerar los datos simulados con fecha de hoy | `python db/generate_seed.py` y después recrear la BBDD |
 | Consola SQL de la BBDD | `docker compose exec db psql -U profes -d profes_nomadas` |
-| Recrear la BBDD desde cero (borra los datos locales) | `docker compose down -v && docker compose up -d` |
-| API en local (con la BBDD) | `docker compose up -d --build` → http://localhost:8000/docs |
+| Recrear la BBDD desde cero (borra los datos locales) | `docker compose down -v` y después `docker compose up -d --build --wait` |
 | Instalar dependencias del backend | `pip install -r src/backend/requirements.txt pytest` |
 | Regenerar el lockfile del backend | `uv pip compile src/backend/requirements.in -o src/backend/requirements.txt --python-version 3.12 --python-platform linux` |
 | Tests backend | `pytest src/backend` (los de integración con la BBDD: ver `src/backend/README.md`) |
 | Lint / formato backend | `ruff format src/backend && ruff check src/backend` |
-| Arrancar frontend | `cd src/frontend && npm ci && npm run dev` |
+| Arrancar frontend (aparte de Docker) | `cd src/frontend && npm ci && npm run dev` → http://localhost:5173 |
+| Tests del frontend | `cd src/frontend && npm test` |
 | Plan de infraestructura | `cd infra && terraform plan` |
 | Actualizar grafo de conocimiento | `graphify update .` |
 

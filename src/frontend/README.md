@@ -4,10 +4,11 @@ React + Vite (ADR-007). Mock navegable de la pantalla de la profe (#5) y del pan
 
 ## Arrancar
 
+Los pasos para arrancar la aplicación entera están en el [README principal](../../README.md#cómo-arrancarlo).
+
+Otros comandos, desde `src/frontend`:
+
 ```bash
-cd src/frontend
-npm install
-npm run dev        # http://localhost:5173
 npm run build      # genera dist/
 npm test           # reglas de la vista del equipo (node --test, sin dependencias)
 ```
@@ -28,7 +29,7 @@ npm test           # reglas de la vista del equipo (node --test, sin dependencia
 
 ## Datos
 
-Todo el acceso a datos pasa por `src/api.js`. Con `VITE_API_URL` vacío (ver `.env.example` en la raíz del repo) usa los mocks en memoria de `src/mocks/`; con una URL, llama a la API con `fetch`. Las pantallas no cambian. Los cambios en modo mock se pierden al recargar.
+Todo el acceso a datos pasa por `src/api.js`. Con una URL en `VITE_API_URL` llama a la API con `fetch`; con la variable vacía usa los mocks en memoria de `src/mocks/`, y los cambios se pierden al recargar. Las pantallas no cambian. Las variables se leen del `.env` de la raíz del repositorio (`envDir` en `vite.config.js`), no de esta carpeta: ver el [README principal](../../README.md#cómo-arrancarlo).
 
 Los datos de la vista del equipo (`src/mocks/team.json`) son una muestra de 36 profes: respuestas reales de la API sobre `db/seed.sql` a 27/12/2026. Las tareas pendientes y la rechazada están añadidas a mano, porque el seed no tiene ninguna. `src/mocks/team.js` las sirve con la forma de la API, pero no recalcula la fase actual ni el semáforo.
 

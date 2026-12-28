@@ -2,6 +2,25 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 28/12/2026 · Preparar la demo para el tutor (#57)
+
+### PR 3 · Arranque y guion
+
+**Hecho**
+- README: una sola sección «Cómo arrancarlo», con los requisitos, 5 pasos para PowerShell y Git Bash y una tabla de «Si algo falla». Hasta ahora decía que faltaban la API y el frontend.
+- `.env.example`: apunta a la API real (`VITE_API_URL=http://localhost:8000`) e incluye `VITE_CONTACT_URL`. Se borra `src/frontend/.env.example`.
+- [Guion de la demo](guion-demo.md): preparación, guion de 5 minutos, profes de ejemplo, preguntas probables y casos de prueba.
+- `AGENTS.md`, `docs/ci.md` y el README del frontend, al día. `demo-tutor.html` avisa de que es del 21/12.
+
+**Decisiones y porqué**
+- El `.env` de ejemplo usa la API y no los mocks: con la variable vacía, el frontend funcionaba con datos inventados sin avisar.
+- El `db/seed.sql` que se genera para la demo no se sube: caduca al día siguiente.
+- El botón de contacto lleva a la web hasta que Sonia nos dé el WhatsApp de empresa.
+
+**Problemas y cómo los resolvimos**
+- Vite lee el `.env` de la raíz (`envDir`), así que el de `src/frontend/` no servía para nada y confundía.
+- Si el puerto 5173 está ocupado, Vite usa el 5174 y la API lo rechaza por CORS. Está en «Si algo falla».
+
 ## 27/12/2026 · Copiar, retirar y tareas extraordinarias (#42, prioridad 3, PR 3c)
 
 **Hecho**
