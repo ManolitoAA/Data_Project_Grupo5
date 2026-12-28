@@ -563,6 +563,7 @@ def main() -> None:
     # Tarea archivada en Primaria v1: quien la hizo la conserva; quien no ha llegado recibe la novedad.
     archived_task_id = next(t[0] for t in tasks_rows if t[2] == "Guías docentes traducidas")
     archived_at = NOW_UTC - timedelta(days=10)
+    read_at = archived_at + timedelta(days=2)  # una de cada tres profes ya pulsó «Entendido»
     lines.append("")
     lines.append("-- 8c. ADR-010: tarea archivada con motivo")
     lines.append(
@@ -572,9 +573,9 @@ def main() -> None:
     for t_prof_id, t_prog_id, t_status, done_ids in teacher_records:
         if t_prog_id == 2 and t_status == "activa" and archived_task_id not in done_ids:
             novedad_lines.append(
-                "INSERT INTO novedad (id, profesor_id, fase_id, tarea_id, tipo, mensaje, creada_por, creado_en) VALUES "
+                "INSERT INTO novedad (id, profesor_id, fase_id, tarea_id, tipo, mensaje, creada_por, creado_en, leida_en) VALUES "
                 f"({novedad_id}, {t_prof_id}, NULL, {archived_task_id}, 'archivo', "
-                f"'Ya no hace falta traducir las guías docentes: el Teaching Council ha dejado de pedirlas.', 1, {sql_ts(archived_at)});"
+                f"'Ya no hace falta traducir las guías docentes: el Teaching Council ha dejado de pedirlas.', 1, {sql_ts(archived_at)}, {sql_ts(read_at if novedad_id % 3 == 0 else None)});"
             )
             novedad_id += 1
 

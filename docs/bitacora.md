@@ -2,6 +2,108 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 27/12/2026 · Copiar, retirar y tareas extraordinarias (#42, prioridad 3, PR 3c)
+
+**Hecho**
+- API: copiar una versión o empezarla vacía, crear un programa a partir de otro y retirarlo o reactivarlo (`journey_config.py`); tareas extraordinarias a una profe, a un programa, a un país o a todas, con la lista de envíos y «Deshacer» (`extra_tasks.py`).
+- Esquema: `tarea.envio_id`, que une las tareas de un mismo envío. Hay que recrear la BBDD local.
+- Pantalla: punto de partida al crear un programa, «Empezar con una versión vacía», «Retirar programa» con cuántas profes siguen en curso, «Enviar tarea a varias profes» y la lista de tareas enviadas. Tras la revisión de UX, «Retirar programa» va al final de la página, para que en el móvil las fases se vean antes.
+- Segunda revisión de UX: el país sale en el título y al retirar (puede haber dos «Primaria»), el botón de enviar dice a cuántas profes, la lista de envíos dice a qué programas, un programa copiado avisa de revisar los textos del original y una versión vacía ya no marca reglas como cumplidas.
+- Antes de recuperar una fase o una tarea, la pantalla dice a cuántas profes se avisará y a cuántas les llegará como tarea extra (`recovery-impact`). Usa el mismo cálculo que la recuperación, para que el número coincida.
+- Recuperar un material avisa a las profes que aún no han hecho esa tarea, igual que un material nuevo. Lo pide la #42; archivarlo sigue sin aviso.
+- `GET /teachers/{code}/journey` manda también el nombre del país (`countryName`, como en la configuración; `country` queda para el código, que llega con la #51): la vista de la profe escribía «Irlanda» aunque el programa fuera de Finlandia.
+- 38 tests nuevos (10 sin BBDD y 28 con el seed), incluido el cruce con lo archivado y lo recuperado. Probamos en el navegador, contra la API real y con los datos de prueba: crear Finlandia, copiar Primaria de Irlanda y publicarla; versión vacía; retirar y reactivar; enviar una tarea a 60 profes y deshacerla.
+
+**Decisiones y porqué**
+- Un envío se puede deshacer: es fácil equivocarse de alcance y llega a muchas profes a la vez. Quien ya hizo la tarea la conserva.
+- `envio_id` apunta a la primera tarea del envío, así no hace falta otra tabla.
+- Retirar un programa no lo congela: sus profes en curso siguen, así que se puede corregir, archivar y enviarles tareas. Solo se bloquea copiarlo y publicarlo.
+- Un programa creado a partir de otro no comparte estadísticas con él: es otro recorrido, aunque empiece igual.
+
+**Problemas y cómo los resolvimos**
+- El mensaje previsto para un programa retirado decía «reactívalo antes de cambiarlo», pero sí se puede cambiar. Ahora dice «antes de copiarlo o publicarlo».
+- Un texto con el carácter nulo daba un error 500, porque PostgreSQL no lo admite. Ahora la API responde `422`, con una sola comprobación en `ApiModel` que vale para todos los datos que recibe en el cuerpo de una petición.
+
+**Pendiente**
+- Botón de la tarea extraordinaria para una sola profe, en su ficha (#41).
+- La vista de la profe tiene que usar `countryName` en vez del texto fijo «Irlanda» (#40).
+- Quien haga el alta de profes tiene que comprobar que el programa no está retirado.
+- El diagrama ER se actualiza después de mergear la #45.
+
+## 27/12/2026 · Archivar, recuperar y novedades (#42, prioridad 2, PR 3b)
+
+**Hecho**
+- Esquema: `novedad.leida_en` (cuándo pulsó la profe «Entendido»). En los datos simulados, una de cada tres novedades de archivo ya está leída. Hay que recrear la BBDD local.
+- API: archivar y recuperar fases, tareas y materiales (`journey_changes.py`), novedades de la profe (`news.py`) y añadir materiales a una versión publicada, con aviso a quien no ha hecho la tarea.
+- Pantalla: «Archivar» con motivo en las versiones publicadas y reemplazadas, desplegable para elegir la nueva tarea final, «Avisadas N profes» al terminar y lo archivado plegado en gris con «Recuperar».
+- Revisión de UX: antes de archivar se ve a cuántas profes afecta, «La valida el equipo» se puede cambiar en una versión publicada (con aviso de cuántas entran o salen de la cola), etiqueta «Opcional», lápiz junto al título, «Eliminar» con palabra y el rojo solo para errores.
+- 54 tests nuevos (5 sin BBDD y 49 con el seed). Probamos la pantalla en el navegador contra la API real, en escritorio y en móvil, y también con los datos de prueba.
+
+**Decisiones y porqué**
+- Lo hecho se conserva y lo pendiente desaparece: la profe no pierde su historial ni ve trámites que ya no hacen falta.
+- Los días de la fase nueva cuentan desde que se archivó lo que la frenaba; si no, aparecería como parada desde hace semanas nada más entrar.
+- Al recuperar algo obligatorio, quien ya pasó de esa fase lo recibe como tarea extraordinaria en su fase actual, sin volver atrás. Lo opcional no le llega, y a quien ya trabaja no le aparece nada: lo anterior a su situación actual ya no le hace falta.
+- «La valida el equipo» deja de estar bloqueada en las versiones publicadas: es una herramienta de trabajo del equipo y cambiarla no mueve a nadie de fase.
+- La nueva tarea final se elige en el mismo paso y solo entre las que ninguna profe en curso ha hecho. En Crèche hoy no hay ninguna: la pantalla propone crear una versión nueva.
+
+**Problemas y cómo los resolvimos**
+- Al recuperar una fase, los días de la fase actual daban un salto porque se perdía la fecha de archivo. Ahora esa fecha sale de la novedad que recibió la profe.
+- Archivar y recuperar dos veces duplicaba la tarea a quien ya había hecho su copia. Ahora hacer la copia cuenta como hacer la original.
+- Un material recuperado no llegaba a las copias creadas mientras estaba archivado. Ahora se añade también a ellas.
+
+**Pendiente**
+- PR 3c (copiar versión, retirar programa y tareas extraordinarias).
+- Enseñar las novedades en la vista de la profe (#40) y lo archivado en la del equipo (#41).
+- El diagrama ER sigue sin las tablas de la #42: se actualiza después de mergear la #45.
+
+## 27/12/2026 · Editar, ordenar y eliminar en la configuración del recorrido (#42, prioridad 2, PR 3a)
+
+**Hecho**
+- API (`src/backend/app/journey_edit.py`): editar países, programas, fases, tareas y materiales (`PATCH`), eliminar de un borrador (`DELETE`) y ordenar fases y tareas (`PUT`). CORS admite `PATCH` y `DELETE`; sin eso el navegador los bloqueaba.
+- Pantalla: lápiz para editar, flechas para ordenar y «Eliminar» con confirmación. En una versión publicada solo se corrigen textos y materiales, y las casillas salen bloqueadas. Se puede desactivar un país y cambiar el nombre de un programa.
+- `api.js`: acepta respuestas sin contenido (`204`) y trata como error un `404` al guardar (antes la pantalla lo daba por guardado).
+- 38 tests nuevos (12 sin BBDD y 26 con el seed). Probamos la pantalla en el navegador contra la API real, en escritorio y en móvil, y también con los datos de prueba.
+
+**Decisiones y porqué**
+- Partimos las prioridades 2 y 3 en tres PR (3a, 3b y 3c): una sola era demasiado grande para revisarla bien. La #42 queda en 6 PR.
+- Un `PATCH` con un campo que no se puede editar da `422` en vez de ignorarlo, para que nadie crea que ha cambiado algo.
+- Al ordenar se envía la lista completa: si otra persona ha añadido o quitado algo mientras tanto, la API avisa en vez de guardar un orden a medias.
+- Ordenamos con flechas y no arrastrando: funciona igual en el móvil y con teclado, y no necesita librerías.
+
+**Problemas y cómo los resolvimos**
+- La posición es única en la BBDD y numerar directamente chocaba con las posiciones ocupadas. Primero movemos todo detrás de la última y luego numeramos 1, 2, 3…
+- El seed no tiene materiales copiados entre versiones: el test que comprueba que corregir un material solo cambia su versión los crea él mismo.
+
+**Pendiente**
+- PR 3b (archivar y novedades). Hasta entonces, lo archivado se sigue viendo en la pantalla como una tarea más, sin botones para editarlo.
+- PR 3c (copiar versión, retirar programa y tareas extraordinarias).
+
+## 26/12/2026 · API de configuración del recorrido `/admin` (#42, prioridad 1, PR 2)
+
+**Hecho**
+- Endpoints del contrato `docs/api/contrato-admin.md` en `src/backend/app/journey_config.py`, con sus modelos Pydantic en `config_schemas.py`: países, programas (con su v1 en borrador), fases, tareas y materiales de un borrador, árbol de una versión con `publishIssues` y publicar.
+- Publicar comprueba todo y devuelve todos los problemas a la vez (`409`). Si todo está bien, en una sola transacción la versión publicada anterior pasa a `reemplazada`.
+- 36 tests nuevos (20 unitarios y 16 de integración): reglas de publicar y validaciones sin BBDD (los que pasa el CI) y el recorrido completo contra la BBDD de Docker con el seed (crear Finlandia, montar un programa y publicarlo; publicar Crèche v2; errores `409` y `404`).
+- Probamos la pantalla de la PR #49 contra la API real: carga países, programas y el árbol de Crèche v2 desde la BBDD, y muestra el error de país duplicado.
+- ADR-010: añadimos cómo partimos la #42 en 4 PR y para qué sirve cada una.
+- Revisión de tech lead antes del commit (sin bloqueantes). Aplicamos sus arreglos: añadir a un borrador espera a que termine una publicación en curso (bloqueo `FOR SHARE` frente al `FOR UPDATE` de publicar), no se puede añadir dentro de algo archivado (`404`), mensaje propio al publicar una versión `reemplazada`, y tests de versión publicada, reemplazada, lo archivado y las tareas extraordinarias.
+
+**Decisiones y porqué**
+- Lo archivado cuenta como si no existiera: no suma en los recuentos ni en las reglas de publicar. Se archiva para no perder el histórico y poder deshacer, no para que siga en el recorrido.
+- Las posiciones ocupadas (`order_taken`) se comprueban antes de guardar: el mensaje sale siempre claro. La restricción de la BBDD sigue como red de seguridad.
+- La rama sale de la PR 1 (#49) con la base de la API de la #48 mergeada. Así trabajamos ya sobre su código sin esperar al merge; cuando entren las dos en `develop`, la PR solo enseña lo nuestro.
+- Router y modelos en ficheros propios (`journey_config.py`, `config_schemas.py`) para no chocar con los de la #48 (`admin.py`, `schemas.py`) mientras sigue en revisión.
+- Las prioridades 2 y 3 irán juntas en una sola PR: 4 PR en total para la #42.
+- Dejamos para el equipo: alias en inglés en el SQL (`AGENTS.md` dice que no, pero la #48 ya los usa), `isMandatory` aquí frente a `isRequired` en la #48, y pasar a `409` los choques de dos peticiones a la vez (hoy dan `500`, caso muy raro).
+
+**Problemas y cómo los resolvimos**
+- Al entrar la #47, la #48 y la #49 en `develop` (squash), mergeamos `develop` en la rama: los conflictos eran copias antiguas de sus ficheros, y nos quedamos con las de `develop` más nuestros añadidos (router en `main.py`, README del backend, bitácora).
+- Ruff 0.17.7 (la versión del CI) marcaba como mutables las listas por defecto de los modelos que heredan de `ApiModel` en otro fichero: usamos `Field(default_factory=list)`.
+- El puerto 5173 estaba ocupado por otro servidor del frontend: probamos la pantalla con una build servida en el 5174 y ese origen añadido a `CORS_ORIGINS`.
+
+**Pendiente**
+- PR 3: prioridades 2 y 3 de la #42.
+
 ## 26/12/2026 · Pantalla de configuración del recorrido y contrato `/admin` (#42, prioridad 1)
 
 **Hecho**
