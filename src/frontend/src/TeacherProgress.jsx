@@ -68,7 +68,7 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
   if (journey.status === 'trabajando') {
     return (
       <section className="card card--hero" aria-labelledby="status-title">
-        <h1 id="status-title" className="status__title">{isTeamView ? `Ya trabaja en ${journey.country}` : `¡Ya estás trabajando en ${journey.country}!`}</h1>
+        <h1 id="status-title" className="status__title">{isTeamView ? `Ya trabaja en ${journey.countryName}` : `¡Ya estás trabajando en ${journey.countryName}!`}</h1>
         <p className="status__pace status__pace--on_track">{isTeamView ? 'Recorrido completado.' : 'Has completado todo el recorrido. Enhorabuena.'}</p>
         <ProgressBar percent={journey.progressPercent} />
       </section>
@@ -257,7 +257,7 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
 
   return (
     <div className="page teacher-page">
-      <Header program={journey.program} country={journey.country} />
+      <Header program={journey.program} country={journey.countryName} />
       {isTeamView && (
         <div className="team-banner" role="note">
           <a className="team-banner__back" href="?vista=admin">← Volver al panel</a>

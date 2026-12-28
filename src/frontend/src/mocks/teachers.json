@@ -2,7 +2,7 @@
   "PN-7K3QX9": {
     "teacherCode": "PN-7K3QX9",
     "program": "Primaria",
-    "country": "Irlanda",
+    "countryName": "Irlanda",
     "status": "activa",
     "progressPercent": 44,
     "daysInCurrentPhase": 38,
@@ -280,7 +280,7 @@
   "PN-4M8RT2": {
     "teacherCode": "PN-4M8RT2",
     "program": "Crèche",
-    "country": "Irlanda",
+    "countryName": "Irlanda",
     "status": "activa",
     "progressPercent": 31,
     "daysInCurrentPhase": 52,
@@ -532,7 +532,7 @@
   "PN-9B5LP6": {
     "teacherCode": "PN-9B5LP6",
     "program": "Secundaria",
-    "country": "Irlanda",
+    "countryName": "Irlanda",
     "status": "activa",
     "progressPercent": 18,
     "daysInCurrentPhase": 64,
@@ -793,7 +793,7 @@
   "PN-2V6NW8": {
     "teacherCode": "PN-2V6NW8",
     "program": "Crèche",
-    "country": "Irlanda",
+    "countryName": "Irlanda",
     "status": "trabajando",
     "progressPercent": 100,
     "daysInCurrentPhase": 0,
@@ -1045,7 +1045,7 @@
   "PN-6C3JY4": {
     "teacherCode": "PN-6C3JY4",
     "program": "Primaria",
-    "country": "Irlanda",
+    "countryName": "Irlanda",
     "status": "pausada",
     "progressPercent": 62,
     "daysInCurrentPhase": 0,
