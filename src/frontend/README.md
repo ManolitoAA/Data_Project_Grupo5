@@ -9,19 +9,41 @@ cd src/frontend
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # genera dist/
+npm test           # reglas de la vista del equipo (node --test, sin dependencias)
 ```
 
 ## Pantallas
 
 | URL | Qué enseña |
 |---|---|
-| `/?codigo=P-001` (por defecto) | Primaria, al día. La fase «Llegada a Irlanda» no tiene tareas. |
-| `/?codigo=P-002` | Crèche, parada 52 días en «Búsqueda». |
-| `/?codigo=P-003` | Secundaria, con «Registro aprobado» rechazada y su nota. |
-| `/?codigo=P-004` | Primaria, ya trabajando en Irlanda. |
-| `/?codigo=P-999` | Código inexistente. |
-| `/?vista=admin` | Panel del equipo. |
+| `/?codigo=PN-7K3QX9` (por defecto) | Primaria, al ritmo normal, en «Espera y número». |
+| `/?codigo=PN-4M8RT2` | Crèche, parada 52 días en «Búsqueda». |
+| `/?codigo=PN-9B5LP6` | Secundaria, con «Guías docentes traducidas» rechazada. |
+| `/?codigo=PN-2V6NW8` | Crèche, ya trabajando en Irlanda. |
+| `/?codigo=PN-6C3JY4` | Primaria, en pausa. |
+| `/?codigo=PN-000000` | Código inexistente. |
+| `/?vista=admin&profe=PN-…` | La vista del equipo con la ficha de esa profe abierta. |
+| `/?vista=admin` | Vista del equipo (#41): «Profes» (pendientes de validar, lista y ficha) y «Resumen» (semáforo por fase, sin datos personales). |
+| `/?vista=configuracion` | Configuración del recorrido (#42). |
 
 ## Datos
 
 Todo el acceso a datos pasa por `src/api.js`. Con `VITE_API_URL` vacío (ver `.env.example` en la raíz del repo) usa los mocks en memoria de `src/mocks/`; con una URL, llama a la API con `fetch`. Las pantallas no cambian. Los cambios en modo mock se pierden al recargar.
+
+Los datos de la vista del equipo (`src/mocks/team.json`) son una muestra de 36 profes: respuestas reales de la API sobre `db/seed.sql` a 27/12/2026. Las tareas pendientes y la rechazada están añadidas a mano, porque el seed no tiene ninguna. `src/mocks/team.js` las sirve con la forma de la API, pero no recalcula la fase actual ni el semáforo.
+
+### País y programa
+
+El panel identifica cada programa por su `programId`, porque «Primaria» puede existir en varios países. El selector de país solo aparece cuando hay más de uno; con los mocks solo está Irlanda. Al elegir un país salen sus programas. El nombre del país lo pone el navegador a partir del código (`IE`).
+
+### Endpoints que usa la vista del equipo
+
+El contrato está en `docs/arquitectura/Contrato API.md`.
+
+| Endpoint | Para qué |
+|---|---|
+| `GET /admin/overview` | Lista, cola, resumen, países, semáforo y tarea lenta (ADR-012) |
+| `GET /admin/teachers/{code}` | Ficha con todo el recorrido |
+| `GET /admin/teachers/{code}/contacts` | Contactos de la ficha |
+| `POST /admin/validations/{progressId}` | Validar, rechazar con nota y deshacer |
+| `POST /admin/teachers/{code}/extra-tasks` | Añadir una tarea extra |
