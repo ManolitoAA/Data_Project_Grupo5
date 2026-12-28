@@ -42,7 +42,7 @@ El contrato está en `docs/arquitectura/Contrato API.md`.
 
 | Endpoint | Para qué |
 |---|---|
-| `GET /admin/overview` | Lista, cola, resumen y países. El semáforo llega con la PR #52; hasta entonces sale vacío |
+| `GET /admin/overview` | Lista, cola, resumen, países, semáforo y tarea lenta (ADR-012) |
 | `GET /admin/teachers/{code}` | Ficha con todo el recorrido |
 | `GET /admin/teachers/{code}/contacts` | Contactos de la ficha |
 | `POST /admin/validations/{progressId}` | Validar, rechazar con nota y deshacer |
