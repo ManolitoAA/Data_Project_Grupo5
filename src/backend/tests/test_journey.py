@@ -13,6 +13,7 @@ CASE = TeacherCase(
     id=1,
     code="PN-TEST23",
     program="Primaria",
+    country_name="Irlanda",
     status="activa",
     start_date=CASE_START,
     version_id=1,

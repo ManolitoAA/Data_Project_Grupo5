@@ -2,6 +2,34 @@
 
 Qué hemos hecho, qué decidimos y por qué, qué problemas tuvimos y qué queda pendiente. Lo más reciente, arriba.
 
+## 27/12/2026 · Copiar, retirar y tareas extraordinarias (#42, prioridad 3, PR 3c)
+
+**Hecho**
+- API: copiar una versión o empezarla vacía, crear un programa a partir de otro y retirarlo o reactivarlo (`journey_config.py`); tareas extraordinarias a una profe, a un programa, a un país o a todas, con la lista de envíos y «Deshacer» (`extra_tasks.py`).
+- Esquema: `tarea.envio_id`, que une las tareas de un mismo envío. Hay que recrear la BBDD local.
+- Pantalla: punto de partida al crear un programa, «Empezar con una versión vacía», «Retirar programa» con cuántas profes siguen en curso, «Enviar tarea a varias profes» y la lista de tareas enviadas. Tras la revisión de UX, «Retirar programa» va al final de la página, para que en el móvil las fases se vean antes.
+- Segunda revisión de UX: el país sale en el título y al retirar (puede haber dos «Primaria»), el botón de enviar dice a cuántas profes, la lista de envíos dice a qué programas, un programa copiado avisa de revisar los textos del original y una versión vacía ya no marca reglas como cumplidas.
+- Antes de recuperar una fase o una tarea, la pantalla dice a cuántas profes se avisará y a cuántas les llegará como tarea extra (`recovery-impact`). Usa el mismo cálculo que la recuperación, para que el número coincida.
+- Recuperar un material avisa a las profes que aún no han hecho esa tarea, igual que un material nuevo. Lo pide la #42; archivarlo sigue sin aviso.
+- `GET /teachers/{code}/journey` manda también el nombre del país (`countryName`, como en la configuración; `country` queda para el código, que llega con la #51): la vista de la profe escribía «Irlanda» aunque el programa fuera de Finlandia.
+- 38 tests nuevos (10 sin BBDD y 28 con el seed), incluido el cruce con lo archivado y lo recuperado. Probamos en el navegador, contra la API real y con los datos de prueba: crear Finlandia, copiar Primaria de Irlanda y publicarla; versión vacía; retirar y reactivar; enviar una tarea a 60 profes y deshacerla.
+
+**Decisiones y porqué**
+- Un envío se puede deshacer: es fácil equivocarse de alcance y llega a muchas profes a la vez. Quien ya hizo la tarea la conserva.
+- `envio_id` apunta a la primera tarea del envío, así no hace falta otra tabla.
+- Retirar un programa no lo congela: sus profes en curso siguen, así que se puede corregir, archivar y enviarles tareas. Solo se bloquea copiarlo y publicarlo.
+- Un programa creado a partir de otro no comparte estadísticas con él: es otro recorrido, aunque empiece igual.
+
+**Problemas y cómo los resolvimos**
+- El mensaje previsto para un programa retirado decía «reactívalo antes de cambiarlo», pero sí se puede cambiar. Ahora dice «antes de copiarlo o publicarlo».
+- Un texto con el carácter nulo daba un error 500, porque PostgreSQL no lo admite. Ahora la API responde `422`, con una sola comprobación en `ApiModel` que vale para todos los datos que recibe en el cuerpo de una petición.
+
+**Pendiente**
+- Botón de la tarea extraordinaria para una sola profe, en su ficha (#41).
+- La vista de la profe tiene que usar `countryName` en vez del texto fijo «Irlanda» (#40).
+- Quien haga el alta de profes tiene que comprobar que el programa no está retirado.
+- El diagrama ER se actualiza después de mergear la #45.
+
 ## 27/12/2026 · Archivar, recuperar y novedades (#42, prioridad 2, PR 3b)
 
 **Hecho**

@@ -90,6 +90,7 @@ class Program(ApiModel):
 class ProgramCreate(ApiModel):
     country_id: int
     name: Name100
+    copy_from_version_id: int | None = None
 
 
 class ProgramUpdate(UpdateModel):
@@ -182,6 +183,7 @@ class VersionTree(ApiModel):
     program_id: int
     program_name: str
     country_name: str
+    is_program_active: bool
     number: int
     status: VersionStatus
     published_at: datetime | None
