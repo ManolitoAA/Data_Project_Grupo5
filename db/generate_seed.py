@@ -46,6 +46,11 @@ DEMO_TARGET_PHASES = {
     "PN-C4AU6T": 6,
 }
 DEMO_DAYS_IN_TARGET_PHASE = 8
+# Ya vivían en Irlanda: siguen con el alta sin marcar «Llega a Irlanda» (no obligatoria)
+DEMO_ALREADY_IN_IRELAND_TASKS = [
+    ("PN-PRC3CH", "Alta en Educación", 3),
+    ("PN-C4AU6T", "Alta en Educación", 3),
+]
 
 
 def sql_str(value: str | None) -> str:
@@ -144,6 +149,7 @@ def build_demo_lines(
     rows: list[tuple[int, int, str, date, str | None]] = []
     submitted_tasks = [(*task, "completada", None) for task in DEMO_PENDING_TASKS]
     submitted_tasks.append((*DEMO_REJECTED_TASK, "rechazada", DEMO_REJECTED_NOTE))
+    submitted_tasks.extend((*task, "validada", None) for task in DEMO_ALREADY_IN_IRELAND_TASKS)
     for code, task_name, days_ago, status, note in submitted_tasks:
         teacher_id, program_id, _done_ids, _last_done_on = teachers_by_code[code]
         task_id = next(t[0] for t in tasks_by_program[program_id] if t[2] == task_name)
@@ -684,7 +690,7 @@ def main() -> None:
     lines.extend(novedad_lines)
 
     lines.append("")
-    lines.append("-- 8f. DEMO (#57): 5 tareas por validar, 1 rechazada y 8 profes que avanzan de fase")
+    lines.append("-- 8f. DEMO (#57): 5 tareas por validar, 1 rechazada y 8 profes que avanzan de fase (2 ya vivían en Irlanda)")
     phase_orders = {phase[0]: phase[3] for phase in phases_rows}
     demo_lines = build_demo_lines(
         progress_id, teachers_by_code, tasks_by_program, phase_orders, archived_task_id
