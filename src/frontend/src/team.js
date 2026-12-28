@@ -38,6 +38,11 @@ export function countryName(code) {
   return countryNames.of(code)
 }
 
+// A flag emoji is the two letters of the code as "regional indicators". Chrome on Windows shows the letters instead.
+export function countryFlag(code) {
+  return String.fromCodePoint(...[...code].map((letter) => letter.codePointAt(0) - 'A'.codePointAt(0) + 0x1f1e6))
+}
+
 // Phases are matched by position: a teacher on an older version of the program has other phase ids (ADR-010).
 export function findTeachers(teachers, { pace, phase, search = '' }) {
   const text = search.trim().toLowerCase()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as mock from './mocks/team.js'
-import { contactsInPhase, describeWait, findTeachers, findWorstPhase, inScope, listPrograms, phaseHistory, summarize } from './team.js'
+import { contactsInPhase, countryFlag, describeWait, findTeachers, findWorstPhase, inScope, listPrograms, phaseHistory, summarize } from './team.js'
 
 const teachers = [
   { teacherCode: 'PN-AAA', programId: 2, program: 'Primaria', country: 'IE', phaseOrder: 1, pace: 'on_track', daysInPhase: 5 },
@@ -38,6 +38,11 @@ test('programs with the same name in two countries are never mixed', () => {
   assert.deepEqual(inScope(both, { country: 'FI' }), [finnish])
   assert.deepEqual(inScope(both, { country: 'IE', programId: 2 }), [irish])
   assert.equal(findTeachers([{ ...irish, teacherCode: 'PN-IE' }, { ...finnish, teacherCode: 'PN-FI' }], { phase: finnish })[0].teacherCode, 'PN-FI')
+})
+
+test('the flag comes from the country code', () => {
+  assert.equal(countryFlag('IE'), '🇮🇪')
+  assert.equal(countryFlag('FI'), '🇫🇮')
 })
 
 test('the summary counts teachers without colour and finds the worst phase', () => {

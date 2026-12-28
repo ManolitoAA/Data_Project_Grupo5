@@ -5,7 +5,7 @@ import TeacherFile from './components/TeacherFile.jsx'
 import TeacherList from './components/TeacherList.jsx'
 import TeamSummary from './components/TeamSummary.jsx'
 import ValidationQueue from './components/ValidationQueue.jsx'
-import { ALL, countryName, findTeachers, inScope, listPrograms } from './team.js'
+import { ALL, countryFlag, countryName, findTeachers, inScope, listPrograms } from './team.js'
 import './team.css'
 
 const VIEWS = [{ id: 'teachers', label: 'Profes' }, { id: 'summary', label: 'Resumen' }]
@@ -57,7 +57,7 @@ function CountrySelect({ countries, selected, onSelect }) {
       <span className="field__label">País</span>
       <select className="field__input country__select" value={selected} onChange={(event) => onSelect(event.target.value)}>
         <option value={ALL}>Todos los países</option>
-        {countries.map((code) => <option key={code} value={code}>{countryName(code)}</option>)}
+        {countries.map((code) => <option key={code} value={code}>{countryFlag(code)} {countryName(code)}</option>)}
       </select>
     </label>
   )
