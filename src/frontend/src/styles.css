@@ -917,4 +917,5 @@ a { color: var(--color-accent-ink); }
 .news-item__btn {
   justify-self: start;
   margin-top: 0.25rem;
+  border: 0;
 }
