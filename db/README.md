@@ -44,6 +44,16 @@ docker compose exec db psql -U profes -d profes_nomadas
 
 Dentro de psql: `\dt` lista las tablas, `\d profesor` muestra una tabla con sus reglas y `\q` sale.
 
+## El seed caduca: regenerarlo
+
+Las fechas de `seed.sql` se calculan respecto al día en que se genera, pero el semáforo cuenta hasta hoy. Cada día que pasa hay más profes en «Parado» y las tareas por validar parecen más antiguas. Regenéralo **el mismo día de una demo** (solo necesita Python, sin instalar nada):
+
+```bash
+python db/generate_seed.py
+```
+
+Después hay que recrear la base (siguiente apartado). Al regenerarlo solo cambian las fechas: los códigos de las profes y sus casos son siempre los mismos. Los casos de la demo (tareas por validar, la rechazada y las profes que avanzan de fase) están en las constantes `DEMO_…` del script.
+
 ## Cambiar el esquema o el seed
 
 Los scripts de inicio **solo se ejecutan con el volumen vacío**. Después de tocar `schema.sql` o `seed.sql` hay que recrear la base:

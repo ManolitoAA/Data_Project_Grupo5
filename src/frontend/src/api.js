@@ -11,7 +11,7 @@ const DONE_STATUSES = ['completada', 'validada']
 const mockTeachers = structuredClone(teachersMock)
 const mockConfig = structuredClone(configMock)
 const mockNews = {
-  'PN-7K3QX9': [
+  'PN-6LJFWD': [
     {
       id: 1,
       type: 'extraordinaria',
