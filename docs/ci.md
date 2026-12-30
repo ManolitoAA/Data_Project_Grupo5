@@ -61,7 +61,7 @@ Instala `src/backend/requirements.txt` (si existe) y ejecuta `pytest src/backend
 3. `docker compose up -d --build --wait`: levanta los servicios y espera a que los que tienen *healthcheck* estén sanos. Por eso el servicio de PostgreSQL debe tener un `healthcheck`.
 4. Si algo falla, muestra el estado y los logs. Al terminar, apaga los contenedores y borra los volúmenes.
 
-Cuando exista la API, se añadirán aquí comprobaciones de sus endpoints con `curl`, como en el proyecto de referencia.
+Como el servicio de la API tiene un *healthcheck* sobre `/health`, este job también comprueba que la API arranca y llega a la base de datos. Pendiente: comprobar más endpoints con `curl`, como en el proyecto de referencia.
 
 ## Informe en la PR
 
