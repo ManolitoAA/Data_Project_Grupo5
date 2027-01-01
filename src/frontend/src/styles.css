@@ -181,6 +181,9 @@ a { color: var(--color-accent-ink); }
 }
 .chip:hover { transform: translateY(-2px); background: var(--color-surface-soft); }
 .chip:active { transform: translateY(1px); }
+.chip--outline { gap: var(--space-2); background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-line); }
+.chip__icon { flex: none; width: 18px; height: 18px; }
+.chip__icon path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 
 .tag {
   display: inline-block;
@@ -252,7 +255,6 @@ a { color: var(--color-accent-ink); }
 
 .status__pace--on_track { color: var(--color-ok); }
 .status__pace--slow { color: #8a5a12; }
-.status__pace--stalled { color: var(--color-stop); }
 .status__pace--panel {
   font-size: 1.05rem;
   margin-bottom: 6px;
@@ -269,7 +271,7 @@ a { color: var(--color-accent-ink); }
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--color-sage), var(--color-ok));
-  transition: width 400ms var(--ease);
+  transition: width 200ms var(--ease);
 }
 .progress__label { margin-top: var(--space-2); font-size: 0.9rem; color: var(--color-muted); }
 
@@ -381,6 +383,11 @@ a { color: var(--color-accent-ink); }
   background: var(--color-ok);
   border-color: var(--color-ok);
   color: #fff;
+}
+.timeline__step--awaiting .timeline__marker {
+  background: var(--color-surface);
+  border-color: var(--color-ok);
+  color: var(--color-ok);
 }
 .timeline__step--current .timeline__button {
   background: #f3f7f3;
@@ -541,10 +548,14 @@ a { color: var(--color-accent-ink); }
   color: #48734d;
 }
 
-/* Botón «¿Cómo voy?» */
-.status__pace-toggle {
+/* Botones «¿Cómo voy?» y «Contactar con el equipo» */
+.status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: 12px;
 }
+.status__actions:empty { display: none; }
 
 .status__pace-panel {
   margin-top: 10px;
@@ -552,6 +563,19 @@ a { color: var(--color-accent-ink); }
   border-top: 1px solid #ece7dd;
 }
 
+
+/* Avisos de la profe: corregir una tarea y fase lista por confirmar */
+.callout { display: grid; gap: var(--space-2); }
+.callout--correct { background: #fff4df; border-color: #ecd3a0; }
+.callout--awaiting { background: #f3f7f3; border-color: var(--color-sage); }
+.callout__title { font-size: 1.1rem; font-weight: 600; }
+.callout--awaiting .callout__title { color: var(--color-ok); }
+.callout__list { list-style: none; margin: 0; display: grid; gap: var(--space-3); }
+.callout__list:not(.card) { padding: 0; }
+.callout__name { font-weight: 600; }
+.callout__hint { color: var(--color-muted); font-size: 0.95rem; }
+/* Out of the grid while empty, so it adds no gap; display: none would silence the announcement. */
+.live-region:empty { position: absolute; }
 
 /* Etiquetas de estado en el checklist */
 .tag--ok {
@@ -579,17 +603,8 @@ a { color: var(--color-accent-ink); }
   color: #8a5a00;
 }
 
-/* Botón de contactar dentro de la fase actual */
 .timeline__subitem--action {
   margin-top: 4px;
-}
-
-.timeline__contact-btn {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  font-size: 0.8rem;
-  white-space: nowrap;
 }
 
 /* Vista centrada tipo seguimiento (padre -> hija) */
@@ -621,7 +636,7 @@ a { color: var(--color-accent-ink); }
 }
 
 
-.status__pace-toggle .chip {
+.status__actions button.chip {
   border: 0;
   cursor: pointer;
 }

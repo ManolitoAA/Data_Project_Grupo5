@@ -38,6 +38,9 @@ async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...options.headers },
+  }).catch((cause) => {
+    // The browser's own message is in English, and the configuration screen shows it as is.
+    throw new Error('No hemos podido conectar con el servidor. Inténtalo de nuevo en un momento.', { cause })
   })
   // Reading something that does not exist is an empty result; saving on it is an error.
   if (response.status === 404 && !options.method) return null

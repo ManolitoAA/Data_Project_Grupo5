@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react'
 import { getTeacherJourney, setTaskCompleted, getTeacherNews, markNewsAsRead } from './api.js'
+import { findTasksToCorrect, formatShortDate, getHandedInDate, isPhaseAwaitingConfirmation } from './journey.js'
+import { plural } from './team.js'
 import TrafficLight from './components/TrafficLight.jsx'
 import ProgressBar from './components/ProgressBar.jsx'
 import PhaseTimeline from './components/PhaseTimeline.jsx'
 import TaskChecklist, { countDoneTasks } from './components/TaskChecklist.jsx'
 
+const CONTACT_URL = import.meta.env.VITE_CONTACT_URL
 const PACE_MESSAGES = {
   on_track: 'Vas al ritmo de la mayoría',
   slow: 'Esta fase suele llevar algo más; sigue así',
-  stalled: 'Llevas un tiempo aquí. Escríbenos si te has atascado',
+  // Without the link there is no contact button, so the message must not ask her to use it.
+  stalled: `Esta fase te está llevando más de lo habitual.${CONTACT_URL ? ' Si te has atascado y necesitas ayuda, contáctanos y nuestro equipo te ayudará.' : ''}`,
+  unknown: 'Aún no tenemos datos para comparar esta fase',
 }
 
 // shortcut: the next step is decided here from the mock; with the API this rule lives in the backend.
@@ -46,7 +51,7 @@ function withTaskStatus(journey, taskId, isCompleted) {
   const phases = journey.phases.map((phase) => ({
     ...phase,
     tasks: phase.tasks.map((task) =>
-      task.id === taskId ? { ...task, progressStatus: isCompleted ? 'completada' : null, note: null } : task,
+      task.id === taskId ? { ...task, progressStatus: isCompleted ? 'completada' : null, completedAt: null, note: null } : task,
     ),
   }))
   return { ...journey, phases }
@@ -62,9 +67,57 @@ function Header({ program, country }) {
   )
 }
 
+function ContactLink() {
+  if (!CONTACT_URL) return null
+  return (
+    <a className="chip chip--outline" href={CONTACT_URL}>
+      <svg className="chip__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z" /></svg>
+      Contactar con el equipo
+    </a>
+  )
+}
+
+function CorrectionNotice({ tasks }) {
+  if (!tasks.length) return null
+  const isSingle = tasks.length === 1
+  return (
+    <section className="card callout callout--correct" aria-labelledby="correction-title">
+      <h2 id="correction-title" className="callout__title">
+        {isSingle ? `El equipo te pide corregir “${tasks[0].name}”` : `El equipo te pide corregir ${tasks.length} tareas`}
+      </h2>
+      <ul className="callout__list">
+        {tasks.map((task) => (
+          <li key={task.id}>
+            {!isSingle && <p className="callout__name">{task.name}</p>}
+            {task.note && <p>{task.note}</p>}
+            <p className="callout__hint">Cuando esté corregida, vuelve a marcarla en {task.phaseName}.</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function AwaitingNotice({ phases }) {
+  if (!phases.length) return null
+  return (
+    <ul className="card callout callout--awaiting callout__list">
+      {phases.map((phase) => {
+        const handedInDate = formatShortDate(getHandedInDate(phase))
+        return (
+          <li key={phase.id}>
+            <h2 className="callout__title">Fase {phase.name} lista <span aria-hidden="true">✓</span></h2>
+            <p>{handedInDate && `La entregaste el ${handedInDate}. `}Falta que el equipo la confirme.</p>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 function StatusCard({ journey, currentPhase, isTeamView }) {
   const [showPace, setShowPace] = useState(false)
+  const pace = journey.pace ?? 'unknown'
   if (journey.status === 'trabajando') {
     return (
       <section className="card card--hero" aria-labelledby="status-title">
@@ -83,6 +136,7 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
           {isTeamView ? ' Sin semáforo mientras esté pausada.' : ' Cuando quieras retomarlo, escríbenos y lo reactivamos.'}
         </p>
         <ProgressBar percent={journey.progressPercent} />
+        {!isTeamView && <div className="status__actions"><ContactLink /></div>}
       </section>
     )
   }
@@ -110,7 +164,7 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
         <p className="status__depends">Ahora depende <strong>{currentPhase.dependsOn}</strong></p>
       )}
       <ProgressBar percent={journey.progressPercent} />
-      <div className="status__pace-toggle">
+      <div className="status__actions">
         <button
           type="button"
           className="chip"
@@ -119,14 +173,15 @@ function StatusCard({ journey, currentPhase, isTeamView }) {
         >
           ¿Cómo voy? <span aria-hidden="true">{showPace ? '▾' : '▸'}</span>
         </button>
+        <ContactLink />
       </div>
       {showPace && (
         <div className="status__pace-panel">
-          <p className={`status__pace status__pace--${journey.pace} status__pace--panel`}>
-            {PACE_MESSAGES[journey.pace]}
+          <p className={`status__pace status__pace--${pace} status__pace--panel`}>
+            {PACE_MESSAGES[pace]}
           </p>
           <p className="status__day">
-            {journey.daysInCurrentPhase} días en esta fase
+            {plural(journey.daysInCurrentPhase, 'día', 'días')} en esta fase
             {currentPhase.normalDays && (
               <span className="status__normal"> · habitual hasta {currentPhase.normalDays} días</span>
             )}
@@ -254,6 +309,8 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
   const currentPhase = phases.find((phase) => phase.id === journey.currentPhaseId)
   const activePhase = phases.find((phase) => phase.id === activePhaseId) ?? null
   const isWorking = journey.status === 'trabajando'
+  const isCaseOpen = ['activa', 'pausada'].includes(journey.status)
+  const awaitingPhases = isCaseOpen && !isTeamView ? phases.filter(isPhaseAwaitingConfirmation) : []
 
   return (
     <div className="page teacher-page">
@@ -268,7 +325,12 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
       <main className="teacher-layout teacher-layout--centered">
         {!activePhase ? (
           <>
+            {!isTeamView && <CorrectionNotice tasks={findTasksToCorrect(journey)} />}
             <StatusCard journey={journey} currentPhase={currentPhase} isTeamView={isTeamView} />
+            {/* Always mounted, so screen readers announce it when she hands in her last task. */}
+            <div className="live-region" role="status">
+              {journey.status === 'activa' && <AwaitingNotice phases={awaitingPhases} />}
+            </div>
             <NewsCard news={news} onDismiss={handleDismissNews} isReadOnly={isTeamView} />
 
             {!isWorking && currentPhase && currentPhase.tasks.length > 0 && (
@@ -291,6 +353,7 @@ export default function TeacherProgress({ teacherCode, isTeamView = false }) {
               <h2 id="journey-title" className="eyebrow">{isTeamView ? 'Recorrido' : 'Tu recorrido'}</h2>
               <PhaseTimeline
                 phases={phases}
+                awaitingPhases={awaitingPhases}
                 selectedPhaseId={expandedPhaseId}
                 onSelect={(phaseId) =>
                   setExpandedPhaseId((prev) => (prev === phaseId ? null : phaseId))
