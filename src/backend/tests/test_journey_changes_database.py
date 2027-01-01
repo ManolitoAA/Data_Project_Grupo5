@@ -84,6 +84,18 @@ def find_final(database: psycopg.Connection, version_id: int) -> dict:
     return find_one(database, query, v=version_id)
 
 
+def free_final_candidate(database: psycopg.Connection, version_id: int) -> None:
+    """El seed de la demo tiene una profe en cada fase: sin esto, ninguna tarea puede ser la nueva final."""
+    database.execute(
+        "DELETE FROM progreso WHERE tarea_id = (SELECT t.id FROM tarea t "
+        "JOIN fase f ON f.id = t.fase_id WHERE f.programa_version_id = %(v)s "
+        "AND t.profesor_id IS NULL AND t.es_hito AND t.obligatoria "
+        "AND t.requiere_validacion AND NOT t.es_final "
+        "ORDER BY f.orden DESC, t.orden DESC LIMIT 1)",
+        {"v": version_id},
+    )
+
+
 def in_phase(journeys: dict[str, dict], order: int) -> list[str]:
     codes = [code for code, j in journeys.items() if current_order(j) == order]
     assert codes, "el seed no tiene profes en esa fase"
@@ -268,6 +280,7 @@ def test_archiving_the_final_task_needs_a_valid_new_one(
     client: TestClient, database: psycopg.Connection
 ) -> None:
     final = find_final(database, PRIMARIA)
+    free_final_candidate(database, PRIMARIA)
     candidates = client.get(f"/admin/versions/{PRIMARIA}/final-task-candidates").json()
     task_url = f"/admin/tasks/{final['id']}/archive"
     phase_url = f"/admin/phases/{final['phase_id']}/archive"
@@ -293,6 +306,7 @@ def test_a_new_final_task_does_not_reopen_the_journey_of_who_already_works(
     client: TestClient, database: psycopg.Connection
 ) -> None:
     final = find_final(database, PRIMARIA)
+    free_final_candidate(database, PRIMARIA)
     codes = [
         row["codigo"]
         for row in database.execute(
