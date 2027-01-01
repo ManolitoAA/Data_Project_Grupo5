@@ -1,29 +1,21 @@
-import { countDoneTasks, getTaskStatusLabel, isTaskDone } from './TaskChecklist.jsx'
+import { formatShortDate, isTaskDone } from '../journey.js'
+import { countDoneTasks, getTaskStatusLabel } from './TaskChecklist.jsx'
 
 const STATE_LABELS = { done: 'Hecha', current: 'Estás aquí', next: 'Más adelante' }
-const shortDateFormatter = new Intl.DateTimeFormat('es-ES', {
-  day: 'numeric',
-  month: 'short',
-})
 
-function formatShortDate(value) {
-  if (!value) return ''
-  const date = new Date(`${value}T00:00:00`)
-  return Number.isNaN(date.getTime()) ? value : shortDateFormatter.format(date)
-}
-
-export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpenDetail }) {
+export default function PhaseTimeline({ phases, awaitingPhases, selectedPhaseId, onSelect, onOpenDetail }) {
   return (
     <ol className="timeline">
       {phases.map((phase) => {
         const isExpanded = phase.id === selectedPhaseId
+        const isAwaiting = awaitingPhases.includes(phase)
         const tasks = phase.tasks ?? []
         const doneCount = countDoneTasks(tasks)
 
         return (
           <li
             key={phase.id}
-            className={`timeline__step timeline__step--${phase.state} ${isExpanded ? 'timeline__step--expanded' : ''}`}
+            className={`timeline__step timeline__step--${phase.state} ${isAwaiting ? 'timeline__step--awaiting' : ''} ${isExpanded ? 'timeline__step--expanded' : ''}`}
           >
             <button
               type="button"
@@ -33,12 +25,12 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
               onClick={() => onSelect(phase.id)}
             >
               <span className="timeline__marker" aria-hidden="true">
-                {phase.state === 'done' ? '✓' : phase.order}
+                {phase.state === 'done' || isAwaiting ? '✓' : phase.order}
               </span>
               <span className="timeline__text">
                 <span className="timeline__name">{phase.name}</span>
                 <span className="timeline__state">
-                  {STATE_LABELS[phase.state]}
+                  {isAwaiting ? 'Lista · por confirmar' : STATE_LABELS[phase.state]}
                   {tasks.length > 0 ? ` · ${doneCount}/${tasks.length}` : ''}
                   {phase.startedAt ? ` · Desde ${formatShortDate(phase.startedAt)}` : ''}
                 </span>
@@ -103,14 +95,6 @@ export default function PhaseTimeline({ phases, selectedPhaseId, onSelect, onOpe
                       >
                         Ver detalle de la fase
                       </button>
-                    )}
-                    {phase.state === 'current' && import.meta.env.VITE_CONTACT_URL && (
-                      <a
-                        className="chip timeline__contact-btn"
-                        href={import.meta.env.VITE_CONTACT_URL}
-                      >
-                        Contactar con el equipo
-                      </a>
                     )}
                   </div>
                 </li>

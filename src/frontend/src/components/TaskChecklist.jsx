@@ -1,13 +1,12 @@
-const MATERIAL_LABELS = { video: 'Vídeo', pdf: 'PDF', imagen: 'Imagen' }
-const CHECKED_STATUSES = ['completada', 'validada']
+import { formatShortDate, isAwaitingValidation, isTaskDone } from '../journey.js'
 
-export function isTaskDone(task) {
-  return CHECKED_STATUSES.includes(task.progressStatus)
-}
+export { isTaskDone }
+
+const MATERIAL_LABELS = { video: 'Vídeo', pdf: 'PDF', imagen: 'Imagen' }
 
 export function getTaskStatusLabel(task) {
   if (task.progressStatus === 'validada') return '✓ Validada'
-  if (task.progressStatus === 'completada' && task.requiresValidation) return 'Pendiente de validar'
+  if (isAwaitingValidation(task)) return 'Pendiente de validar'
   if (task.progressStatus === 'completada') return 'Hecha'
   if (task.progressStatus === 'rechazada') return 'Rechazada'
   return ''
@@ -18,12 +17,17 @@ export function countDoneTasks(tasks) {
   return tasks.filter(isTaskDone).length
 }
 
-function TaskStatusTag({ task }) {
+function TaskStatusTag({ task, showsDate }) {
   if (task.progressStatus === 'validada') {
     return <span className="tag tag--ok">{getTaskStatusLabel(task)}</span>
   }
-  if (task.progressStatus === 'completada' && task.requiresValidation) {
-    return <span className="tag tag--wait">{getTaskStatusLabel(task)}</span>
+  if (isAwaitingValidation(task)) {
+    return (
+      <span className="tag tag--wait">
+        {getTaskStatusLabel(task)}
+        {showsDate && task.completedAt ? ` · ${formatShortDate(task.completedAt)}` : ''}
+      </span>
+    )
   }
   if (task.progressStatus === 'rechazada') {
     return (
@@ -72,7 +76,7 @@ export default function TaskChecklist({ tasks, onToggle, isReadOnly = false }) {
                   {task.isArchived && isChecked && (
                     <span className="tag tag--archived">Ya no es necesaria</span>
                   )}
-                  <TaskStatusTag task={task} />
+                  <TaskStatusTag task={task} showsDate={!isReadOnly} />
                 </span>
               </span>
             </label>
