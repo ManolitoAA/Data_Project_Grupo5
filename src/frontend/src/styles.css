@@ -271,7 +271,7 @@ a { color: var(--color-accent-ink); }
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--color-sage), var(--color-ok));
-  transition: width 400ms var(--ease);
+  transition: width 200ms var(--ease);
 }
 .progress__label { margin-top: var(--space-2); font-size: 0.9rem; color: var(--color-muted); }
 

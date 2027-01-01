@@ -7,13 +7,14 @@ import ProgressBar from './components/ProgressBar.jsx'
 import PhaseTimeline from './components/PhaseTimeline.jsx'
 import TaskChecklist, { countDoneTasks } from './components/TaskChecklist.jsx'
 
+const CONTACT_URL = import.meta.env.VITE_CONTACT_URL
 const PACE_MESSAGES = {
   on_track: 'Vas al ritmo de la mayoría',
   slow: 'Esta fase suele llevar algo más; sigue así',
-  stalled: 'Llevas un tiempo en esta fase, y a veces pasa. Si te has atascado, el equipo de Profes Nómadas te ayuda',
+  // Without the link there is no contact button, so the message must not ask her to use it.
+  stalled: `Esta fase te está llevando más de lo habitual.${CONTACT_URL ? ' Si te has atascado y necesitas ayuda, contáctanos y nuestro equipo te ayudará.' : ''}`,
   unknown: 'Aún no tenemos datos para comparar esta fase',
 }
-const CONTACT_URL = import.meta.env.VITE_CONTACT_URL
 
 // shortcut: the next step is decided here from the mock; with the API this rule lives in the backend.
 function getTeamNextStep(journey, phase) {
